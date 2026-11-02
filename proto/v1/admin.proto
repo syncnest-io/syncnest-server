@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package syncnest.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/syncnest-io/syncnest-server/pkg/proto/v1;syncnestv1";
+
+// AdminService contains operations used by the web administration console.
+service AdminService {
+  rpc GetSystemInfo(GetSystemInfoRequest) returns (GetSystemInfoResponse);
+}
+
+message GetSystemInfoRequest {}
+
+message GetSystemInfoResponse {
+  string service_name = 1;
+  string version = 2;
+  google.protobuf.Timestamp started_at = 3;
+}

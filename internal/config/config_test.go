@@ -1,0 +1,56 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.toml")
+	contents := []byte(`[admin]
+host = "127.0.0.1"
+port = 8080
+[desktop]
+host = "127.0.0.1"
+port = 8081
+[server]
+shutdown_timeout = "5s"
+[log]
+level = "info"
+`)
+	if err := os.WriteFile(path, contents, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SYNCNEST_ADMIN_PORT", "9080")
+	t.Setenv("SYNCNEST_SERVER_SHUTDOWN_TIMEOUT", "3s")
+	t.Setenv("SYNCNEST_LOG_LEVEL", "debug")
+
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.Admin.Port != 9080 {
+		t.Fatalf("Admin.Port = %d, want 9080", cfg.Admin.Port)
+	}
+	if cfg.Server.ShutdownTimeout != 3*time.Second {
+		t.Fatalf("ShutdownTimeout = %s, want 3s", cfg.Server.ShutdownTimeout)
+	}
+	if cfg.Log.Level != "debug" {
+		t.Fatalf("Log.Level = %q, want debug", cfg.Log.Level)
+	}
+}
+
+func TestValidateRejectsSharedAddress(t *testing.T) {
+	cfg := Config{
+		Admin:   Endpoint{Host: "127.0.0.1", Port: 8080},
+		Desktop: Endpoint{Host: "127.0.0.1", Port: 8080},
+		Server:  Server{ShutdownTimeout: time.Second},
+		Log:     Log{Level: "info"},
+	}
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("Validate() error = nil, want shared address error")
+	}
+}
