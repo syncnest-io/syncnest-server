@@ -1,0 +1,16 @@
+appname: "syncnest-server"
+run_cmd: "./syncnest-server"
+cmd_args:
+  - "serve"
+  - "--app_path=./"
+watch_exts:
+  - .go
+  - .toml
+  - .env
+vendor_watch: false
+excluded_paths:
+  - web
+build_pkg: "cmd/main.go"
+build_tags: ""
+disable_run: false
+log_level: "debug"

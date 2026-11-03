@@ -1,0 +1,21 @@
+package dao
+
+import (
+	"github.com/samber/do/v2"
+	"gorm.io/gorm"
+
+	"github.com/syncnest-io/syncnest-server/internal/drive"
+	"github.com/syncnest-io/syncnest-server/internal/drive/model"
+	"github.com/syncnest-io/syncnest-server/pkg/db"
+)
+
+type EntryDao struct {
+	*db.BaseDAO[model.Blob, model.BlobFilter]
+}
+
+func NewEntryDao(i do.Injector) (drive.EntryDAO, error) {
+	dbConn := do.MustInvoke[*gorm.DB](i)
+	return &EntryDao{
+		BaseDAO: db.NewBaseDAO[model.Entry, model.EntryFilter](dbConn),
+	}, nil
+}

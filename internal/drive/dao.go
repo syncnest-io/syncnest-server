@@ -1,0 +1,57 @@
+//go:generate mockgen -source $GOFILE -destination ./dao_mock.go -package $GOPACKAGE
+package drive
+
+import (
+	"context"
+
+	"github.com/syncnest-io/syncnest-server/internal/drive/model"
+	"github.com/syncnest-io/syncnest-server/pkg/db"
+)
+
+type BlobDAO interface {
+	Create(ctx context.Context, m *model.Blob, opts ...db.Option) error
+	Update(ctx context.Context, filter *model.BlobFilter, update map[string]any) (int64, error)
+	UpdateOne(ctx context.Context, m *model.Blob, update map[string]any) error
+	Count(ctx context.Context, filter *model.BlobFilter, opts ...db.Option) (int64, error)
+	Find(ctx context.Context, filter *model.BlobFilter, opts ...db.Option) ([]*model.Blob, error)
+	FindOneByID(ctx context.Context, id int64) (*model.Blob, error)
+	FindOne(ctx context.Context, filter *model.BlobFilter, opts ...db.Option) (*model.Blob, error)
+	Delete(ctx context.Context, filter *model.BlobFilter) (int64, error)
+	DeleteOne(ctx context.Context, m *model.Blob) error
+}
+
+type EntryDAO interface {
+	Create(ctx context.Context, m *model.Entry, opts ...db.Option) error
+	Update(ctx context.Context, filter *model.EntryFilter, update map[string]any) (int64, error)
+	UpdateOne(ctx context.Context, m *model.Entry, update map[string]any) error
+	Count(ctx context.Context, filter *model.EntryFilter, opts ...db.Option) (int64, error)
+	Find(ctx context.Context, filter *model.EntryFilter, opts ...db.Option) ([]*model.Entry, error)
+	FindOneByID(ctx context.Context, id int64) (*model.Entry, error)
+	FindOne(ctx context.Context, filter *model.EntryFilter, opts ...db.Option) (*model.Entry, error)
+	Delete(ctx context.Context, filter *model.EntryFilter) (int64, error)
+	DeleteOne(ctx context.Context, m *model.Entry) error
+}
+
+type UploadSessionDAO interface {
+	Create(ctx context.Context, m *model.UploadSession, opts ...db.Option) error
+	Update(ctx context.Context, filter *model.UploadSessionFilter, update map[string]any) (int64, error)
+	UpdateOne(ctx context.Context, m *model.UploadSession, update map[string]any) error
+	Count(ctx context.Context, filter *model.UploadSessionFilter, opts ...db.Option) (int64, error)
+	Find(ctx context.Context, filter *model.UploadSessionFilter, opts ...db.Option) ([]*model.UploadSession, error)
+	FindOneByID(ctx context.Context, id int64) (*model.UploadSession, error)
+	FindOne(ctx context.Context, filter *model.UploadSessionFilter, opts ...db.Option) (*model.UploadSession, error)
+	Delete(ctx context.Context, filter *model.UploadSessionFilter) (int64, error)
+	DeleteOne(ctx context.Context, m *model.UploadSession) error
+}
+
+type UploadPartDAO interface {
+	Create(ctx context.Context, m *model.UploadPart, opts ...db.Option) error
+	Update(ctx context.Context, filter *model.UploadPartFilter, update map[string]any) (int64, error)
+	UpdateOne(ctx context.Context, m *model.UploadPart, update map[string]any) error
+	Count(ctx context.Context, filter *model.UploadPartFilter, opts ...db.Option) (int64, error)
+	Find(ctx context.Context, filter *model.UploadPartFilter, opts ...db.Option) ([]*model.UploadPart, error)
+	FindOneByID(ctx context.Context, id int64) (*model.UploadPart, error)
+	FindOne(ctx context.Context, filter *model.UploadPartFilter, opts ...db.Option) (*model.UploadPart, error)
+	Delete(ctx context.Context, filter *model.UploadPartFilter) (int64, error)
+	DeleteOne(ctx context.Context, m *model.UploadPart) error
+}
