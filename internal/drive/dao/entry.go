@@ -10,7 +10,7 @@ import (
 )
 
 type EntryDao struct {
-	*db.BaseDAO[model.Blob, model.BlobFilter]
+	*db.BaseDAO[model.Entry, model.EntryFilter]
 }
 
 func NewEntryDao(i do.Injector) (drive.EntryDAO, error) {
