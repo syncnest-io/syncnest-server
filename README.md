@@ -17,9 +17,8 @@ internal/config/              TOML 与环境变量配置
 internal/module/user/         用户、凭据校验与登录会话
 internal/module/drive/        云盘领域模型与数据访问
 internal/server/              双端口 HTTP/2、路由及优雅关闭
-internal/transport/admin/     管理后台 ConnectRPC 实现
+internal/transport/admin/     管理后台与认证 ConnectRPC 实现
 internal/transport/desktop/   Desktop ConnectRPC 实现
-internal/transport/web/       Web 登录 REST 接口
 pkg/db/                       GORM 泛型 DAO、过滤 DSL 与查询选项
 web/                          Vue 3 管理控制台
 ```
@@ -29,6 +28,7 @@ web/                          Vue 3 管理控制台
 ## 开发
 
 ```bash
+make web-install
 make generate
 make test
 make run
@@ -37,12 +37,11 @@ make run
 另开一个终端启动 Web 开发服务器：
 
 ```bash
-make web-install
 make web-dev
 ```
 
-浏览器访问 `http://localhost:5173`。开发服务器会将 `/api` 代理到管理服务的
-`http://127.0.0.1:8080`。默认管理员用户名为 `admin`，密码为 `syncnest`。
+浏览器访问 `http://localhost:5173`。开发服务器会将 AdminService ConnectRPC
+请求代理到 `http://127.0.0.1:8080`。默认管理员用户名为 `admin`，密码为 `syncnest`。
 生产环境应通过 `SYNCNEST_AUTH_USERNAME`、`SYNCNEST_AUTH_PASSWORD` 和
 `SYNCNEST_AUTH_SESSION_TTL` 覆盖登录配置。
 
@@ -56,14 +55,14 @@ make web-dev
 ```bash
 SYNCNEST_ADMIN_PORT=9080 \
 SYNCNEST_DESKTOP_PORT=9081 \
-go run ./cmd/syncnest serve --config configs/config.toml
+go run ./cmd serve --config configs/config.toml
 ```
 
 Web 管理端允许的来源由 `admin.allowed_origins` 配置，也可以用逗号分隔的
 `SYNCNEST_ADMIN_ALLOWED_ORIGINS` 覆盖。生产环境应配置为管理前端的准确来源。
 
-Web 认证接口：
+Web 认证使用 `syncnest.v1.AdminService` 的 ConnectRPC 方法：
 
-- `POST /api/auth/login`
-- `GET /api/auth/me`
-- `POST /api/auth/logout`
+- `Login`
+- `GetCurrentUser`
+- `Logout`

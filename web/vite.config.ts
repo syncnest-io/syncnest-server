@@ -7,9 +7,8 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     proxy: {
-      '/api': {
+      '/syncnest.v1.AdminService': {
         target: 'http://127.0.0.1:8080',
-        changeOrigin: true,
       },
     },
   },

@@ -1,58 +1,34 @@
-export interface User {
-  id: string
-  username: string
-  display_name: string
-  role: string
-}
+import { Code, ConnectError, createClient } from '@connectrpc/connect'
+import { createConnectTransport } from '@connectrpc/connect-web'
+import { AdminService, type User } from './gen/v1/admin_pb'
 
-interface UserResponse {
-  user: User
-}
+const transport = createConnectTransport({
+  baseUrl: window.location.origin,
+  fetch: (input, init) => fetch(input, { ...init, credentials: 'include' }),
+})
 
-export class ApiError extends Error {
-  constructor(public readonly status: number, message: string) {
-    super(message)
-  }
-}
+const client = createClient(AdminService, transport)
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    credentials: 'include',
-    headers: {
-      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
-      ...init?.headers,
-    },
-  })
-  if (!response.ok) {
-    let message = `Request failed with status ${response.status}`
-    try {
-      const body = (await response.json()) as { error?: string }
-      if (body.error) message = body.error
-    } catch {
-      // The status code remains the source of truth for non-JSON failures.
-    }
-    throw new ApiError(response.status, message)
-  }
-  if (response.status === 204) return undefined as T
-  return response.json() as Promise<T>
+function requireUser(currentUser: User | undefined): User {
+  if (!currentUser) throw new ConnectError('response did not include a user', Code.Internal)
+  return currentUser
 }
 
 export const authApi = {
   async login(username: string, password: string): Promise<User> {
-    const response = await request<UserResponse>('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ username, password }),
-    })
-    return response.user
+    const response = await client.login({ username, password })
+    return requireUser(response.user)
   },
 
   async currentUser(): Promise<User> {
-    const response = await request<UserResponse>('/api/auth/me')
-    return response.user
+    const response = await client.getCurrentUser({})
+    return requireUser(response.user)
   },
 
-  logout(): Promise<void> {
-    return request<void>('/api/auth/logout', { method: 'POST' })
+  async logout(): Promise<void> {
+    await client.logout({})
   },
 }
+
+export { Code, ConnectError }
+export type { User }

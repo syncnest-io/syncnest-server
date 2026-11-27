@@ -1,0 +1,30 @@
+package model
+
+import (
+	"database/sql"
+	"time"
+
+	"github.com/syncnest-io/syncnest-server/pkg/db"
+)
+
+// Session stores only a hash of the browser token so a database leak cannot
+// be used to impersonate an active user.
+type Session struct {
+	db.Model
+	UserID    int64        `gorm:"type:bigint unsigned;not null;index:idx_user_sessions_user_expires,priority:1" json:"user_id,string"`
+	TokenHash string       `gorm:"type:char(64);not null;uniqueIndex:uk_user_sessions_token_hash" json:"-"`
+	ExpiresAt time.Time    `gorm:"type:datetime(3);not null;index:idx_user_sessions_user_expires,priority:2;index:idx_user_sessions_expires" json:"expires_at"`
+	RevokedAt sql.NullTime `gorm:"type:datetime(3);index:idx_user_sessions_revoked" json:"revoked_at"`
+}
+
+func (Session) TableName() string {
+	return "user_sessions"
+}
+
+type SessionFilter struct {
+	ID        db.F[int64]
+	UserID    db.F[int64]
+	TokenHash db.F[string]
+	ExpiresAt db.F[time.Time]
+	RevokedAt db.F[sql.NullTime]
+}

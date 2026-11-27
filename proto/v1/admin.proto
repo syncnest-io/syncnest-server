@@ -9,6 +9,9 @@ option go_package = "github.com/syncnest-io/syncnest-server/pkg/proto/v1;syncnes
 // AdminService contains operations used by the web administration console.
 service AdminService {
   rpc GetSystemInfo(GetSystemInfoRequest) returns (GetSystemInfoResponse);
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc GetCurrentUser(GetCurrentUserRequest) returns (GetCurrentUserResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
 }
 
 message GetSystemInfoRequest {}
@@ -18,3 +21,29 @@ message GetSystemInfoResponse {
   string version = 2;
   google.protobuf.Timestamp started_at = 3;
 }
+
+message User {
+  string id = 1;
+  string username = 2;
+  string display_name = 3;
+  string role = 4;
+}
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  User user = 1;
+}
+
+message GetCurrentUserRequest {}
+
+message GetCurrentUserResponse {
+  User user = 1;
+}
+
+message LogoutRequest {}
+
+message LogoutResponse {}

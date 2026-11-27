@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
 	"github.com/syncnest-io/syncnest-server/internal/transport/desktop"
 	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
@@ -16,7 +17,7 @@ import (
 
 func TestHandlersExposeOnlyTheirOwnService(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	adminHandler := NewAdminHandler(admin.New("test", time.Unix(1, 0)), nil, nil, logger)
+	adminHandler := NewAdminHandler(newAdminService(t), nil, logger)
 	desktopHandler := NewDesktopHandler(desktop.New("test"), logger)
 
 	tests := []struct {
@@ -46,7 +47,7 @@ func TestHandlersExposeOnlyTheirOwnService(t *testing.T) {
 
 func TestHealth(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	handler := NewAdminHandler(admin.New("test", time.Unix(1, 0)), nil, nil, logger)
+	handler := NewAdminHandler(newAdminService(t), nil, logger)
 	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
@@ -58,8 +59,7 @@ func TestHealth(t *testing.T) {
 func TestAdminCORSPreflight(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	handler := NewAdminHandler(
-		admin.New("test", time.Unix(1, 0)),
-		nil,
+		newAdminService(t),
 		[]string{"http://localhost:5173"},
 		logger,
 	)
@@ -75,4 +75,13 @@ func TestAdminCORSPreflight(t *testing.T) {
 	if got := response.Header().Get("Access-Control-Allow-Origin"); got != "http://localhost:5173" {
 		t.Fatalf("Access-Control-Allow-Origin = %q", got)
 	}
+}
+
+func newAdminService(t *testing.T) *admin.Service {
+	t.Helper()
+	users, err := userservice.NewMemoryService(userservice.SeedUser{ID: 1, Username: "admin"}, "secret", time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return admin.New("test", time.Unix(1, 0), users)
 }

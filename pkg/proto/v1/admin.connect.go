@@ -25,6 +25,13 @@ const (
 const (
 	// AdminServiceGetSystemInfoProcedure is the procedure name of the AdminService's GetSystemInfo RPC.
 	AdminServiceGetSystemInfoProcedure = "/syncnest.v1.AdminService/GetSystemInfo"
+	// AdminServiceLoginProcedure is the procedure name of the AdminService's Login RPC.
+	AdminServiceLoginProcedure = "/syncnest.v1.AdminService/Login"
+	// AdminServiceGetCurrentUserProcedure is the procedure name of the AdminService's GetCurrentUser
+	// RPC.
+	AdminServiceGetCurrentUserProcedure = "/syncnest.v1.AdminService/GetCurrentUser"
+	// AdminServiceLogoutProcedure is the procedure name of the AdminService's Logout RPC.
+	AdminServiceLogoutProcedure = "/syncnest.v1.AdminService/Logout"
 )
 
 var (
@@ -35,11 +42,35 @@ var (
 			Procedure:  AdminServiceGetSystemInfoProcedure,
 		}
 	})
+	adminServiceLoginSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("Login"),
+			Procedure:  AdminServiceLoginProcedure,
+		}
+	})
+	adminServiceGetCurrentUserSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("GetCurrentUser"),
+			Procedure:  AdminServiceGetCurrentUserProcedure,
+		}
+	})
+	adminServiceLogoutSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("Logout"),
+			Procedure:  AdminServiceLogoutProcedure,
+		}
+	})
 )
 
 // AdminServiceClient is a client for the syncnest.v1.AdminService service.
 type AdminServiceClient interface {
 	GetSystemInfo(context.Context, *GetSystemInfoRequest) (*GetSystemInfoResponse, error)
+	Login(context.Context, *LoginRequest) (*LoginResponse, error)
+	GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error)
+	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
 }
 
 // NewAdminServiceClient constructs a client for the syncnest.v1.AdminService service. Multiple
@@ -51,6 +82,9 @@ func NewAdminServiceClient(client *connect.Client) AdminServiceClient {
 // AdminServiceHandler is an implementation of the syncnest.v1.AdminService service.
 type AdminServiceHandler interface {
 	GetSystemInfo(context.Context, *GetSystemInfoRequest) (*GetSystemInfoResponse, error)
+	Login(context.Context, *LoginRequest) (*LoginResponse, error)
+	GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error)
+	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
 }
 
 // RegisterAdminServiceHandler registers svc as the syncnest.v1.AdminService implementation on
@@ -59,6 +93,9 @@ func RegisterAdminServiceHandler(server *connect.Server, svc AdminServiceHandler
 	adapter := adminServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: adminServiceGetSystemInfoSpec(), Handler: adapter.getSystemInfo},
+		connect.Method{Spec: adminServiceLoginSpec(), Handler: adapter.login},
+		connect.Method{Spec: adminServiceGetCurrentUserSpec(), Handler: adapter.getCurrentUser},
+		connect.Method{Spec: adminServiceLogoutSpec(), Handler: adapter.logout},
 	)
 }
 
@@ -67,6 +104,18 @@ type UnimplementedAdminServiceHandler struct{}
 
 func (UnimplementedAdminServiceHandler) GetSystemInfo(context.Context, *GetSystemInfoRequest) (*GetSystemInfoResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.AdminService.GetSystemInfo is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) Login(context.Context, *LoginRequest) (*LoginResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.AdminService.Login is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.AdminService.GetCurrentUser is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) Logout(context.Context, *LogoutRequest) (*LogoutResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.AdminService.Logout is not implemented")
 }
 
 type adminServiceClient struct {
@@ -81,6 +130,30 @@ func (c *adminServiceClient) GetSystemInfo(ctx context.Context, req *GetSystemIn
 	return &res, nil
 }
 
+func (c *adminServiceClient) Login(ctx context.Context, req *LoginRequest) (*LoginResponse, error) {
+	var res LoginResponse
+	if err := c.client.CallUnary(ctx, adminServiceLoginSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) GetCurrentUser(ctx context.Context, req *GetCurrentUserRequest) (*GetCurrentUserResponse, error) {
+	var res GetCurrentUserResponse
+	if err := c.client.CallUnary(ctx, adminServiceGetCurrentUserSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) Logout(ctx context.Context, req *LogoutRequest) (*LogoutResponse, error) {
+	var res LogoutResponse
+	if err := c.client.CallUnary(ctx, adminServiceLogoutSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
 type adminServiceHandler struct{ svc AdminServiceHandler }
 
 func (h adminServiceHandler) getSystemInfo(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
@@ -89,6 +162,42 @@ func (h adminServiceHandler) getSystemInfo(ctx context.Context, _ connect.Spec, 
 		return err
 	}
 	res, err := h.svc.GetSystemInfo(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) login(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req LoginRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Login(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) getCurrentUser(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req GetCurrentUserRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetCurrentUser(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) logout(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req LogoutRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Logout(ctx, &req)
 	if err != nil {
 		return err
 	}

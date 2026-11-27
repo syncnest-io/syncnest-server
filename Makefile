@@ -4,6 +4,7 @@ build:
 	go build ./...
 
 generate:
+	@test -x web/node_modules/.bin/protoc-gen-es || (echo "run 'make web-install' before 'make generate'"; exit 1)
 	buf generate
 
 test:

@@ -7,11 +7,10 @@ import (
 	"time"
 
 	"github.com/syncnest-io/syncnest-server/internal/config"
-	"github.com/syncnest-io/syncnest-server/internal/module/user"
+	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
 	"github.com/syncnest-io/syncnest-server/internal/server"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
 	"github.com/syncnest-io/syncnest-server/internal/transport/desktop"
-	webtransport "github.com/syncnest-io/syncnest-server/internal/transport/web"
 )
 
 type BuildInfo struct {
@@ -26,10 +25,9 @@ type App struct {
 
 func New(cfg config.Config, build BuildInfo, logger *slog.Logger) (*App, error) {
 	startedAt := time.Now()
-	adminService := admin.New(build.Version, startedAt)
 	desktopService := desktop.New(build.Version)
-	userService, err := user.NewMemoryService(user.User{
-		ID:          "1",
+	userService, err := userservice.NewMemoryService(userservice.SeedUser{
+		ID:          1,
 		Username:    cfg.Auth.Username,
 		DisplayName: cfg.Auth.DisplayName,
 		Role:        "admin",
@@ -37,14 +35,14 @@ func New(cfg config.Config, build BuildInfo, logger *slog.Logger) (*App, error) 
 	if err != nil {
 		return nil, fmt.Errorf("initialize user service: %w", err)
 	}
-	authHandler := webtransport.NewAuthHandler(userService)
+	adminService := admin.New(build.Version, startedAt, userService)
 
 	return &App{
 		servers: server.NewGroup([]server.Endpoint{
 			{
 				Name:    "admin",
 				Addr:    cfg.Admin.Addr(),
-				Handler: server.NewAdminHandler(adminService, authHandler, cfg.Admin.AllowedOrigins, logger.With("server", "admin")),
+				Handler: server.NewAdminHandler(adminService, cfg.Admin.AllowedOrigins, logger.With("server", "admin")),
 			},
 			{
 				Name:    "desktop",

@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   UserRound,
 } from '@lucide/vue'
-import { ApiError, authApi, type User } from './api'
+import { Code, ConnectError, authApi, type User } from './api'
 
 type AuthState = 'checking' | 'anonymous' | 'authenticated'
 
@@ -26,7 +26,7 @@ const submitting = ref(false)
 const errorMessage = ref('')
 
 const initials = computed(() => {
-  const source = user.value?.display_name || user.value?.username || ''
+  const source = user.value?.displayName || user.value?.username || ''
   return source.trim().slice(0, 2).toUpperCase()
 })
 
@@ -48,7 +48,7 @@ async function login() {
     password.value = ''
     authState.value = 'authenticated'
   } catch (error) {
-    errorMessage.value = error instanceof ApiError && error.status === 401
+    errorMessage.value = error instanceof ConnectError && error.code === Code.Unauthenticated
       ? '用户名或密码错误'
       : '暂时无法登录，请稍后重试'
   } finally {
@@ -172,7 +172,7 @@ async function logout() {
       <div class="sidebar-user">
         <span class="avatar avatar-small">{{ initials }}</span>
         <div>
-          <strong>{{ user?.display_name }}</strong>
+          <strong>{{ user?.displayName }}</strong>
           <span>{{ user?.username }}</span>
         </div>
       </div>
@@ -211,7 +211,7 @@ async function logout() {
           <div class="profile-summary">
             <span class="avatar">{{ initials }}</span>
             <div>
-              <strong>{{ user?.display_name }}</strong>
+              <strong>{{ user?.displayName }}</strong>
               <span>@{{ user?.username }}</span>
             </div>
           </div>
