@@ -8,6 +8,7 @@ require (
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/samber/do/v2 v2.1.0
 	github.com/samber/lo v1.53.0
+	golang.org/x/crypto v0.58.0
 	golang.org/x/net v0.61.0
 	google.golang.org/protobuf v1.36.12
 	gorm.io/driver/mysql v1.6.0

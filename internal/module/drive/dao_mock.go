@@ -9,7 +9,7 @@ import (
 	reflect "reflect"
 
 	gomock "github.com/golang/mock/gomock"
-	model "github.com/syncnest-io/syncnest-server/internal/drive/model"
+	model "github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	db "github.com/syncnest-io/syncnest-server/pkg/db"
 )
 

@@ -55,11 +55,14 @@ func run(args []string, stderr io.Writer) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	application := app.New(cfg, app.BuildInfo{
+	application, err := app.New(cfg, app.BuildInfo{
 		Version:   version,
 		BuildTime: buildTime,
 		GitCommit: gitCommit,
 	}, logger)
+	if err != nil {
+		return err
+	}
 	return application.Run(ctx)
 }
 

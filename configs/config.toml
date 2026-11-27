@@ -7,6 +7,12 @@ allowed_origins = ["http://localhost:3000", "http://localhost:5173"]
 host = "0.0.0.0"
 port = 8081
 
+[auth]
+username = "admin"
+password = "syncnest"
+display_name = "SyncNest Administrator"
+session_ttl = "24h"
+
 [server]
 shutdown_timeout = "10s"
 

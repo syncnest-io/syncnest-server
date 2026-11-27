@@ -34,3 +34,5 @@ go.work.sum
 
 graphify-out
 syncnest-server
+web/node_modules/
+web/dist/

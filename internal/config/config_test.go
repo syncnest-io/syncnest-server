@@ -27,6 +27,8 @@ level = "info"
 	t.Setenv("SYNCNEST_ADMIN_PORT", "9080")
 	t.Setenv("SYNCNEST_SERVER_SHUTDOWN_TIMEOUT", "3s")
 	t.Setenv("SYNCNEST_LOG_LEVEL", "debug")
+	t.Setenv("SYNCNEST_AUTH_USERNAME", "operator")
+	t.Setenv("SYNCNEST_AUTH_SESSION_TTL", "2h")
 
 	cfg, err := Load(path)
 	if err != nil {
@@ -41,14 +43,22 @@ level = "info"
 	if cfg.Log.Level != "debug" {
 		t.Fatalf("Log.Level = %q, want debug", cfg.Log.Level)
 	}
+	if cfg.Auth.Username != "operator" || cfg.Auth.SessionTimeout != 2*time.Hour {
+		t.Fatalf("Auth = %#v", cfg.Auth)
+	}
 }
 
 func TestValidateRejectsSharedAddress(t *testing.T) {
 	cfg := Config{
 		Admin:   Endpoint{Host: "127.0.0.1", Port: 8080},
 		Desktop: Endpoint{Host: "127.0.0.1", Port: 8080},
-		Server:  Server{ShutdownTimeout: time.Second},
-		Log:     Log{Level: "info"},
+		Auth: Auth{
+			Username:       "admin",
+			Password:       "secret",
+			SessionTimeout: time.Hour,
+		},
+		Server: Server{ShutdownTimeout: time.Second},
+		Log:    Log{Level: "info"},
 	}
 	if err := cfg.Validate(); err == nil {
 		t.Fatal("Validate() error = nil, want shared address error")

@@ -11,25 +11,28 @@ import (
 	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
 )
 
-func NewAdminHandler(service syncnestv1.AdminServiceHandler, allowedOrigins []string, logger *slog.Logger) http.Handler {
+func NewAdminHandler(service syncnestv1.AdminServiceHandler, apiHandler http.Handler, allowedOrigins []string, logger *slog.Logger) http.Handler {
 	connectServer := connect.NewServer()
 	syncnestv1.RegisterAdminServiceHandler(connectServer, service)
-	return corsMiddleware(allowedOrigins, newHandler(connectServer, logger))
+	return corsMiddleware(allowedOrigins, newHandler(connectServer, apiHandler, logger))
 }
 
 func NewDesktopHandler(service syncnestv1.DesktopServiceHandler, logger *slog.Logger) http.Handler {
 	connectServer := connect.NewServer()
 	syncnestv1.RegisterDesktopServiceHandler(connectServer, service)
-	return newHandler(connectServer, logger)
+	return newHandler(connectServer, nil, logger)
 }
 
-func newHandler(connectServer *connect.Server, logger *slog.Logger) http.Handler {
+func newHandler(connectServer *connect.Server, apiHandler http.Handler, logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok\n"))
 	})
+	if apiHandler != nil {
+		mux.Handle("/api/", apiHandler)
+	}
 	connecthttp.Mount(mux, connectServer)
 	return recoverMiddleware(logger, requestLoggerMiddleware(logger, mux))
 }

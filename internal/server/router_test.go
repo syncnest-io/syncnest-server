@@ -16,7 +16,7 @@ import (
 
 func TestHandlersExposeOnlyTheirOwnService(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	adminHandler := NewAdminHandler(admin.New("test", time.Unix(1, 0)), nil, logger)
+	adminHandler := NewAdminHandler(admin.New("test", time.Unix(1, 0)), nil, nil, logger)
 	desktopHandler := NewDesktopHandler(desktop.New("test"), logger)
 
 	tests := []struct {
@@ -46,7 +46,7 @@ func TestHandlersExposeOnlyTheirOwnService(t *testing.T) {
 
 func TestHealth(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	handler := NewAdminHandler(admin.New("test", time.Unix(1, 0)), nil, logger)
+	handler := NewAdminHandler(admin.New("test", time.Unix(1, 0)), nil, nil, logger)
 	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
@@ -59,6 +59,7 @@ func TestAdminCORSPreflight(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	handler := NewAdminHandler(
 		admin.New("test", time.Unix(1, 0)),
+		nil,
 		[]string{"http://localhost:5173"},
 		logger,
 	)

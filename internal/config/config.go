@@ -17,6 +17,7 @@ const envPrefix = "SYNCNEST_"
 type Config struct {
 	Admin   Endpoint `toml:"admin"`
 	Desktop Endpoint `toml:"desktop"`
+	Auth    Auth     `toml:"auth"`
 	Server  Server   `toml:"server"`
 	Log     Log      `toml:"log"`
 }
@@ -36,6 +37,14 @@ type Server struct {
 	Shutdown        string        `toml:"shutdown_timeout"`
 }
 
+type Auth struct {
+	Username       string        `toml:"username"`
+	Password       string        `toml:"password"`
+	DisplayName    string        `toml:"display_name"`
+	Session        string        `toml:"session_ttl"`
+	SessionTimeout time.Duration `toml:"-"`
+}
+
 type Log struct {
 	Level string `toml:"level"`
 }
@@ -48,6 +57,13 @@ func Load(path string) (Config, error) {
 			AllowedOrigins: []string{"http://localhost:3000", "http://localhost:5173"},
 		},
 		Desktop: Endpoint{Host: "0.0.0.0", Port: 8081},
+		Auth: Auth{
+			Username:       "admin",
+			Password:       "syncnest",
+			DisplayName:    "SyncNest Administrator",
+			Session:        "24h",
+			SessionTimeout: 24 * time.Hour,
+		},
 		Server: Server{
 			Shutdown:        "10s",
 			ShutdownTimeout: 10 * time.Second,
@@ -75,6 +91,13 @@ func Load(path string) (Config, error) {
 		}
 		cfg.Server.ShutdownTimeout = duration
 	}
+	if cfg.Auth.Session != "" {
+		duration, err := time.ParseDuration(cfg.Auth.Session)
+		if err != nil {
+			return Config{}, fmt.Errorf("parse auth.session_ttl: %w", err)
+		}
+		cfg.Auth.SessionTimeout = duration
+	}
 	if err := cfg.Validate(); err != nil {
 		return Config{}, err
 	}
@@ -90,6 +113,12 @@ func (c Config) Validate() error {
 	}
 	if c.Admin.Addr() == c.Desktop.Addr() {
 		return errors.New("admin and desktop endpoints must use different addresses")
+	}
+	if strings.TrimSpace(c.Auth.Username) == "" || c.Auth.Password == "" {
+		return errors.New("auth username and password are required")
+	}
+	if c.Auth.SessionTimeout <= 0 {
+		return errors.New("auth.session_ttl must be positive")
 	}
 	if c.Server.ShutdownTimeout <= 0 {
 		return errors.New("server.shutdown_timeout must be positive")
@@ -124,6 +153,18 @@ func applyEnvironment(cfg *Config) error {
 		return err
 	}
 	if cfg.Desktop.Port, err = envInt("DESKTOP_PORT", cfg.Desktop.Port); err != nil {
+		return err
+	}
+	if cfg.Auth.Username, err = envString("AUTH_USERNAME", cfg.Auth.Username); err != nil {
+		return err
+	}
+	if cfg.Auth.Password, err = envString("AUTH_PASSWORD", cfg.Auth.Password); err != nil {
+		return err
+	}
+	if cfg.Auth.DisplayName, err = envString("AUTH_DISPLAY_NAME", cfg.Auth.DisplayName); err != nil {
+		return err
+	}
+	if cfg.Auth.Session, err = envString("AUTH_SESSION_TTL", cfg.Auth.Session); err != nil {
 		return err
 	}
 	if cfg.Server.Shutdown, err = envString("SERVER_SHUTDOWN_TIMEOUT", cfg.Server.Shutdown); err != nil {

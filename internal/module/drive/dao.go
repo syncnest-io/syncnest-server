@@ -4,7 +4,7 @@ package drive
 import (
 	"context"
 
-	"github.com/syncnest-io/syncnest-server/internal/drive/model"
+	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
 )
 

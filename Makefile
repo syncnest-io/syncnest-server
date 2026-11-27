@@ -1,4 +1,4 @@
-.PHONY: build generate test run
+.PHONY: build generate test run web-install web-build web-dev
 
 build:
 	go build ./...
@@ -10,4 +10,13 @@ test:
 	go test ./...
 
 run:
-	go run ./cmd/syncnest serve --config configs/config.toml
+	go run ./cmd serve --config configs/config.toml
+
+web-install:
+	npm --prefix web install
+
+web-build:
+	npm --prefix web run build
+
+web-dev:
+	npm --prefix web run dev
