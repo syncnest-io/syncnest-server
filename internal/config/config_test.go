@@ -15,7 +15,7 @@ func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
 	t.Setenv("SYNCNEST_SERVER_SHUTDOWN_TIMEOUT", "3s")
 	t.Setenv("SYNCNEST_LOG_LEVEL", "debug")
 	t.Setenv("SYNCNEST_AUTH_USERNAME", "operator")
-	t.Setenv("SYNCNEST_AUTH_SESSION_TTL", "2h")
+	t.Setenv("SYNCNEST_AUTH_JWT_SECRET", "environment-jwt-secret-at-least-32-bytes")
 	t.Setenv("SYNCNEST_DATABASE_DSN", "syncnest:secret@tcp(database.internal:3306)/syncnest?parseTime=True")
 	t.Setenv("SYNCNEST_DATABASE_MAX_IDLE_CONNS", "4")
 	t.Setenv("SYNCNEST_DATABASE_MAX_OPEN_CONNS", "20")
@@ -39,7 +39,7 @@ func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
 	if cfg.Log.Level != "debug" {
 		t.Fatalf("Log.Level = %q, want debug", cfg.Log.Level)
 	}
-	if cfg.Auth.Username != "operator" || cfg.Auth.SessionTimeout != 2*time.Hour {
+	if cfg.Auth.Username != "operator" || cfg.Auth.JWTSecret != "environment-jwt-secret-at-least-32-bytes" {
 		t.Fatalf("Auth = %#v", cfg.Auth)
 	}
 	if cfg.Database.MaxIdleConns != 4 || cfg.Database.MaxOpenConns != 20 || cfg.Database.ConnMaxLifetimeDuration != 30*time.Minute {
@@ -76,9 +76,9 @@ func TestValidateRejectsSharedAddress(t *testing.T) {
 		Admin:   Endpoint{Host: "127.0.0.1", Port: 8080},
 		Desktop: Endpoint{Host: "127.0.0.1", Port: 8080},
 		Auth: Auth{
-			Username:       "admin",
-			Password:       "secret",
-			SessionTimeout: time.Hour,
+			Username:  "admin",
+			Password:  "secret",
+			JWTSecret: "test-jwt-secret-at-least-32-bytes",
 		},
 		Server: Server{ShutdownTimeout: time.Second},
 		Log:    Log{Level: "info"},
@@ -104,7 +104,7 @@ port = 8081
 username = "admin"
 password = "secret"
 display_name = "Administrator"
-session_ttl = "1h"
+jwt_secret = "test-jwt-secret-at-least-32-bytes"
 
 [database]
 dsn = "syncnest:secret@tcp(127.0.0.1:3306)/syncnest?parseTime=True"

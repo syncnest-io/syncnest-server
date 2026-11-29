@@ -36,26 +36,26 @@ func (m *MockService) EXPECT() *MockServiceMockRecorder {
 }
 
 // Current mocks base method.
-func (m *MockService) Current(ctx context.Context, token string) (model.User, error) {
+func (m *MockService) Current(ctx context.Context, accessToken string) (model.User, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Current", ctx, token)
+	ret := m.ctrl.Call(m, "Current", ctx, accessToken)
 	ret0, _ := ret[0].(model.User)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Current indicates an expected call of Current.
-func (mr *MockServiceMockRecorder) Current(ctx, token interface{}) *gomock.Call {
+func (mr *MockServiceMockRecorder) Current(ctx, accessToken interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Current", reflect.TypeOf((*MockService)(nil).Current), ctx, token)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Current", reflect.TypeOf((*MockService)(nil).Current), ctx, accessToken)
 }
 
 // Login mocks base method.
-func (m *MockService) Login(ctx context.Context, username, password string) (model.User, Session, error) {
+func (m *MockService) Login(ctx context.Context, username, password string) (model.User, TokenPair, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Login", ctx, username, password)
 	ret0, _ := ret[0].(model.User)
-	ret1, _ := ret[1].(Session)
+	ret1, _ := ret[1].(TokenPair)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2
 }
@@ -67,15 +67,30 @@ func (mr *MockServiceMockRecorder) Login(ctx, username, password interface{}) *g
 }
 
 // Logout mocks base method.
-func (m *MockService) Logout(ctx context.Context, token string) error {
+func (m *MockService) Logout(ctx context.Context, refreshToken string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Logout", ctx, token)
+	ret := m.ctrl.Call(m, "Logout", ctx, refreshToken)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // Logout indicates an expected call of Logout.
-func (mr *MockServiceMockRecorder) Logout(ctx, token interface{}) *gomock.Call {
+func (mr *MockServiceMockRecorder) Logout(ctx, refreshToken interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Logout", reflect.TypeOf((*MockService)(nil).Logout), ctx, token)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Logout", reflect.TypeOf((*MockService)(nil).Logout), ctx, refreshToken)
+}
+
+// Refresh mocks base method.
+func (m *MockService) Refresh(ctx context.Context, refreshToken string) (TokenPair, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Refresh", ctx, refreshToken)
+	ret0, _ := ret[0].(TokenPair)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Refresh indicates an expected call of Refresh.
+func (mr *MockServiceMockRecorder) Refresh(ctx, refreshToken interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Refresh", reflect.TypeOf((*MockService)(nil).Refresh), ctx, refreshToken)
 }

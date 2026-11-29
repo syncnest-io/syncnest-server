@@ -2,7 +2,6 @@ package admin_test
 
 import (
 	"context"
-	"net/http"
 	"testing"
 	"time"
 
@@ -26,7 +25,7 @@ func TestAuthenticationRPCs(t *testing.T) {
 		Username:    "admin",
 		DisplayName: "Administrator",
 		Role:        "admin",
-	}, "secret", time.Hour)
+	}, "secret", "test-jwt-secret-at-least-32-bytes")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,18 +48,19 @@ func TestAuthenticationRPCs(t *testing.T) {
 		t.Fatalf("Login() error = %v, want unauthenticated", err)
 	}
 
-	loginContext, loginCall := connect.NewClientContext(context.Background())
-	loginResponse, err := rpcClient.Login(loginContext, &syncnestv1.LoginRequest{Username: "admin", Password: "secret"})
+	loginResponse, err := rpcClient.Login(context.Background(), &syncnestv1.LoginRequest{Username: "admin", Password: "secret"})
 	if err != nil {
 		t.Fatalf("Login() error = %v", err)
 	}
 	if loginResponse.GetUser().GetUsername() != "admin" {
 		t.Fatalf("Login() user = %#v", loginResponse.GetUser())
 	}
-	sessionCookie := responseCookie(t, loginCall.ResponseHeader().Values("Set-Cookie"))
+	if loginResponse.GetAccessToken() == "" || loginResponse.GetRefreshToken() == "" {
+		t.Fatalf("Login() tokens = %q, %q", loginResponse.GetAccessToken(), loginResponse.GetRefreshToken())
+	}
 
 	currentContext, currentCall := connect.NewClientContext(context.Background())
-	currentCall.RequestHeader().Set("Cookie", sessionCookie.Name+"="+sessionCookie.Value)
+	currentCall.RequestHeader().Set("Authorization", "Bearer "+loginResponse.GetAccessToken())
 	currentResponse, err := rpcClient.GetCurrentUser(currentContext, &syncnestv1.GetCurrentUserRequest{})
 	if err != nil {
 		t.Fatalf("GetCurrentUser() error = %v", err)
@@ -69,29 +69,21 @@ func TestAuthenticationRPCs(t *testing.T) {
 		t.Fatalf("GetCurrentUser() user = %#v", currentResponse.GetUser())
 	}
 
-	logoutContext, logoutCall := connect.NewClientContext(context.Background())
-	logoutCall.RequestHeader().Set("Cookie", sessionCookie.Name+"="+sessionCookie.Value)
-	if _, err := rpcClient.Logout(logoutContext, &syncnestv1.LogoutRequest{}); err != nil {
-		t.Fatalf("Logout() error = %v", err)
+	refreshResponse, err := rpcClient.RefreshToken(context.Background(), &syncnestv1.RefreshTokenRequest{RefreshToken: loginResponse.GetRefreshToken()})
+	if err != nil || refreshResponse.GetAccessToken() == "" || refreshResponse.GetRefreshToken() == "" {
+		t.Fatalf("RefreshToken() = %#v, %v", refreshResponse, err)
 	}
-	clearedCookie := responseCookie(t, logoutCall.ResponseHeader().Values("Set-Cookie"))
-	if clearedCookie.MaxAge != -1 {
-		t.Fatalf("Logout() cookie MaxAge = %d, want -1", clearedCookie.MaxAge)
+	if _, err := rpcClient.RefreshToken(context.Background(), &syncnestv1.RefreshTokenRequest{RefreshToken: loginResponse.GetRefreshToken()}); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Fatalf("RefreshToken(old token) error = %v, want unauthenticated", err)
+	}
+
+	if _, err := rpcClient.Logout(context.Background(), &syncnestv1.LogoutRequest{RefreshToken: refreshResponse.GetRefreshToken()}); err != nil {
+		t.Fatalf("Logout() error = %v", err)
 	}
 
 	staleContext, staleCall := connect.NewClientContext(context.Background())
-	staleCall.RequestHeader().Set("Cookie", sessionCookie.Name+"="+sessionCookie.Value)
+	staleCall.RequestHeader().Set("Authorization", "Bearer "+refreshResponse.GetAccessToken())
 	if _, err := rpcClient.GetCurrentUser(staleContext, &syncnestv1.GetCurrentUserRequest{}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetCurrentUser() after logout error = %v, want unauthenticated", err)
 	}
-}
-
-func responseCookie(t *testing.T, values []string) *http.Cookie {
-	t.Helper()
-	response := http.Response{Header: http.Header{"Set-Cookie": values}}
-	cookies := response.Cookies()
-	if len(cookies) != 1 {
-		t.Fatalf("Set-Cookie values = %#v", values)
-	}
-	return cookies[0]
 }

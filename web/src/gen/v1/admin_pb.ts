@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file v1/admin.proto.
  */
 export const file_v1_admin: GenFile = /*@__PURE__*/
-  fileDesc("Cg52MS9hZG1pbi5wcm90bxILc3luY25lc3QudjEiFgoUR2V0U3lzdGVtSW5mb1JlcXVlc3QibgoVR2V0U3lzdGVtSW5mb1Jlc3BvbnNlEhQKDHNlcnZpY2VfbmFtZRgBIAEoCRIPCgd2ZXJzaW9uGAIgASgJEi4KCnN0YXJ0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkgKBFVzZXISCgoCaWQYASABKAkSEAoIdXNlcm5hbWUYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEgwKBHJvbGUYBCABKAkiMgoMTG9naW5SZXF1ZXN0EhAKCHVzZXJuYW1lGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIjAKDUxvZ2luUmVzcG9uc2USHwoEdXNlchgBIAEoCzIRLnN5bmNuZXN0LnYxLlVzZXIiFwoVR2V0Q3VycmVudFVzZXJSZXF1ZXN0IjkKFkdldEN1cnJlbnRVc2VyUmVzcG9uc2USHwoEdXNlchgBIAEoCzIRLnN5bmNuZXN0LnYxLlVzZXIiDwoNTG9nb3V0UmVxdWVzdCIQCg5Mb2dvdXRSZXNwb25zZTLEAgoMQWRtaW5TZXJ2aWNlElYKDUdldFN5c3RlbUluZm8SIS5zeW5jbmVzdC52MS5HZXRTeXN0ZW1JbmZvUmVxdWVzdBoiLnN5bmNuZXN0LnYxLkdldFN5c3RlbUluZm9SZXNwb25zZRI+CgVMb2dpbhIZLnN5bmNuZXN0LnYxLkxvZ2luUmVxdWVzdBoaLnN5bmNuZXN0LnYxLkxvZ2luUmVzcG9uc2USWQoOR2V0Q3VycmVudFVzZXISIi5zeW5jbmVzdC52MS5HZXRDdXJyZW50VXNlclJlcXVlc3QaIy5zeW5jbmVzdC52MS5HZXRDdXJyZW50VXNlclJlc3BvbnNlEkEKBkxvZ291dBIaLnN5bmNuZXN0LnYxLkxvZ291dFJlcXVlc3QaGy5zeW5jbmVzdC52MS5Mb2dvdXRSZXNwb25zZUJAWj5naXRodWIuY29tL3N5bmNuZXN0LWlvL3N5bmNuZXN0LXNlcnZlci9wa2cvcHJvdG8vdjE7c3luY25lc3R2MWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("Cg52MS9hZG1pbi5wcm90bxILc3luY25lc3QudjEiFgoUR2V0U3lzdGVtSW5mb1JlcXVlc3QibgoVR2V0U3lzdGVtSW5mb1Jlc3BvbnNlEhQKDHNlcnZpY2VfbmFtZRgBIAEoCRIPCgd2ZXJzaW9uGAIgASgJEi4KCnN0YXJ0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkgKBFVzZXISCgoCaWQYASABKAkSEAoIdXNlcm5hbWUYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEgwKBHJvbGUYBCABKAkiMgoMTG9naW5SZXF1ZXN0EhAKCHVzZXJuYW1lGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJItgBCg1Mb2dpblJlc3BvbnNlEh8KBHVzZXIYASABKAsyES5zeW5jbmVzdC52MS5Vc2VyEhQKDGFjY2Vzc190b2tlbhgCIAEoCRIVCg1yZWZyZXNoX3Rva2VuGAMgASgJEjsKF2FjY2Vzc190b2tlbl9leHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI8ChhyZWZyZXNoX3Rva2VuX2V4cGlyZXNfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIiwKE1JlZnJlc2hUb2tlblJlcXVlc3QSFQoNcmVmcmVzaF90b2tlbhgBIAEoCSK+AQoUUmVmcmVzaFRva2VuUmVzcG9uc2USFAoMYWNjZXNzX3Rva2VuGAEgASgJEhUKDXJlZnJlc2hfdG9rZW4YAiABKAkSOwoXYWNjZXNzX3Rva2VuX2V4cGlyZXNfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjwKGHJlZnJlc2hfdG9rZW5fZXhwaXJlc19hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiFwoVR2V0Q3VycmVudFVzZXJSZXF1ZXN0IjkKFkdldEN1cnJlbnRVc2VyUmVzcG9uc2USHwoEdXNlchgBIAEoCzIRLnN5bmNuZXN0LnYxLlVzZXIiJgoNTG9nb3V0UmVxdWVzdBIVCg1yZWZyZXNoX3Rva2VuGAEgASgJIhAKDkxvZ291dFJlc3BvbnNlMpkDCgxBZG1pblNlcnZpY2USVgoNR2V0U3lzdGVtSW5mbxIhLnN5bmNuZXN0LnYxLkdldFN5c3RlbUluZm9SZXF1ZXN0GiIuc3luY25lc3QudjEuR2V0U3lzdGVtSW5mb1Jlc3BvbnNlEj4KBUxvZ2luEhkuc3luY25lc3QudjEuTG9naW5SZXF1ZXN0Ghouc3luY25lc3QudjEuTG9naW5SZXNwb25zZRJTCgxSZWZyZXNoVG9rZW4SIC5zeW5jbmVzdC52MS5SZWZyZXNoVG9rZW5SZXF1ZXN0GiEuc3luY25lc3QudjEuUmVmcmVzaFRva2VuUmVzcG9uc2USWQoOR2V0Q3VycmVudFVzZXISIi5zeW5jbmVzdC52MS5HZXRDdXJyZW50VXNlclJlcXVlc3QaIy5zeW5jbmVzdC52MS5HZXRDdXJyZW50VXNlclJlc3BvbnNlEkEKBkxvZ291dBIaLnN5bmNuZXN0LnYxLkxvZ291dFJlcXVlc3QaGy5zeW5jbmVzdC52MS5Mb2dvdXRSZXNwb25zZUJAWj5naXRodWIuY29tL3N5bmNuZXN0LWlvL3N5bmNuZXN0LXNlcnZlci9wa2cvcHJvdG8vdjE7c3luY25lc3R2MWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message syncnest.v1.GetSystemInfoRequest
@@ -116,6 +116,26 @@ export type LoginResponse = Message<"syncnest.v1.LoginResponse"> & {
    * @generated from field: syncnest.v1.User user = 1;
    */
   user?: User | undefined;
+
+  /**
+   * @generated from field: string access_token = 2;
+   */
+  accessToken: string;
+
+  /**
+   * @generated from field: string refresh_token = 3;
+   */
+  refreshToken: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp access_token_expires_at = 4;
+   */
+  accessTokenExpiresAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp refresh_token_expires_at = 5;
+   */
+  refreshTokenExpiresAt?: Timestamp | undefined;
 };
 
 /**
@@ -124,6 +144,55 @@ export type LoginResponse = Message<"syncnest.v1.LoginResponse"> & {
  */
 export const LoginResponseSchema: GenMessage<LoginResponse> = /*@__PURE__*/
   messageDesc(file_v1_admin, 4);
+
+/**
+ * @generated from message syncnest.v1.RefreshTokenRequest
+ */
+export type RefreshTokenRequest = Message<"syncnest.v1.RefreshTokenRequest"> & {
+  /**
+   * @generated from field: string refresh_token = 1;
+   */
+  refreshToken: string;
+};
+
+/**
+ * Describes the message syncnest.v1.RefreshTokenRequest.
+ * Use `create(RefreshTokenRequestSchema)` to create a new message.
+ */
+export const RefreshTokenRequestSchema: GenMessage<RefreshTokenRequest> = /*@__PURE__*/
+  messageDesc(file_v1_admin, 5);
+
+/**
+ * @generated from message syncnest.v1.RefreshTokenResponse
+ */
+export type RefreshTokenResponse = Message<"syncnest.v1.RefreshTokenResponse"> & {
+  /**
+   * @generated from field: string access_token = 1;
+   */
+  accessToken: string;
+
+  /**
+   * @generated from field: string refresh_token = 2;
+   */
+  refreshToken: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp access_token_expires_at = 3;
+   */
+  accessTokenExpiresAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp refresh_token_expires_at = 4;
+   */
+  refreshTokenExpiresAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message syncnest.v1.RefreshTokenResponse.
+ * Use `create(RefreshTokenResponseSchema)` to create a new message.
+ */
+export const RefreshTokenResponseSchema: GenMessage<RefreshTokenResponse> = /*@__PURE__*/
+  messageDesc(file_v1_admin, 6);
 
 /**
  * @generated from message syncnest.v1.GetCurrentUserRequest
@@ -136,7 +205,7 @@ export type GetCurrentUserRequest = Message<"syncnest.v1.GetCurrentUserRequest">
  * Use `create(GetCurrentUserRequestSchema)` to create a new message.
  */
 export const GetCurrentUserRequestSchema: GenMessage<GetCurrentUserRequest> = /*@__PURE__*/
-  messageDesc(file_v1_admin, 5);
+  messageDesc(file_v1_admin, 7);
 
 /**
  * @generated from message syncnest.v1.GetCurrentUserResponse
@@ -153,12 +222,16 @@ export type GetCurrentUserResponse = Message<"syncnest.v1.GetCurrentUserResponse
  * Use `create(GetCurrentUserResponseSchema)` to create a new message.
  */
 export const GetCurrentUserResponseSchema: GenMessage<GetCurrentUserResponse> = /*@__PURE__*/
-  messageDesc(file_v1_admin, 6);
+  messageDesc(file_v1_admin, 8);
 
 /**
  * @generated from message syncnest.v1.LogoutRequest
  */
 export type LogoutRequest = Message<"syncnest.v1.LogoutRequest"> & {
+  /**
+   * @generated from field: string refresh_token = 1;
+   */
+  refreshToken: string;
 };
 
 /**
@@ -166,7 +239,7 @@ export type LogoutRequest = Message<"syncnest.v1.LogoutRequest"> & {
  * Use `create(LogoutRequestSchema)` to create a new message.
  */
 export const LogoutRequestSchema: GenMessage<LogoutRequest> = /*@__PURE__*/
-  messageDesc(file_v1_admin, 7);
+  messageDesc(file_v1_admin, 9);
 
 /**
  * @generated from message syncnest.v1.LogoutResponse
@@ -179,7 +252,7 @@ export type LogoutResponse = Message<"syncnest.v1.LogoutResponse"> & {
  * Use `create(LogoutResponseSchema)` to create a new message.
  */
 export const LogoutResponseSchema: GenMessage<LogoutResponse> = /*@__PURE__*/
-  messageDesc(file_v1_admin, 8);
+  messageDesc(file_v1_admin, 10);
 
 /**
  * AdminService contains operations used by the web administration console.
@@ -202,6 +275,14 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof LoginRequestSchema;
     output: typeof LoginResponseSchema;
+  },
+  /**
+   * @generated from rpc syncnest.v1.AdminService.RefreshToken
+   */
+  refreshToken: {
+    methodKind: "unary";
+    input: typeof RefreshTokenRequestSchema;
+    output: typeof RefreshTokenResponseSchema;
   },
   /**
    * @generated from rpc syncnest.v1.AdminService.GetCurrentUser

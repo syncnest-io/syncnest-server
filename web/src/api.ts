@@ -1,13 +1,68 @@
-import { Code, ConnectError, createClient } from '@connectrpc/connect'
+import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
 import { AdminService, type User } from './gen/v1/admin_pb'
 
-const transport = createConnectTransport({
-  baseUrl: window.location.origin,
-  fetch: (input, init) => fetch(input, { ...init, credentials: 'include' }),
-})
+const accessTokenKey = 'syncnest_access_token'
+const refreshTokenKey = 'syncnest_refresh_token'
 
-const client = createClient(AdminService, transport)
+const publicTransport = createConnectTransport({
+  baseUrl: window.location.origin,
+})
+const publicClient = createClient(AdminService, publicTransport)
+
+let refreshPromise: Promise<string> | null = null
+
+function clearTokens() {
+  localStorage.removeItem(accessTokenKey)
+  localStorage.removeItem(refreshTokenKey)
+}
+
+async function refreshAccessToken(): Promise<string> {
+  if (refreshPromise) return refreshPromise
+  refreshPromise = (async () => {
+    const refreshToken = localStorage.getItem(refreshTokenKey)
+    if (!refreshToken) throw new ConnectError('refresh token is missing', Code.Unauthenticated)
+    try {
+      const response = await publicClient.refreshToken({ refreshToken })
+      if (!response.accessToken || !response.refreshToken) {
+        throw new ConnectError('response did not include refreshed tokens', Code.Internal)
+      }
+      localStorage.setItem(accessTokenKey, response.accessToken)
+      localStorage.setItem(refreshTokenKey, response.refreshToken)
+      return response.accessToken
+    } catch (error) {
+      clearTokens()
+      throw error
+    } finally {
+      refreshPromise = null
+    }
+  })()
+  return refreshPromise
+}
+
+const authInterceptor: Interceptor = (next) => async (request) => {
+  const accessToken = localStorage.getItem(accessTokenKey)
+  if (accessToken) request.header.set('Authorization', `Bearer ${accessToken}`)
+  try {
+    return await next(request)
+  } catch (error) {
+    if (!(error instanceof ConnectError) || error.code !== Code.Unauthenticated || request.stream) throw error
+    const refreshedAccessToken = await refreshAccessToken()
+    request.header.set('Authorization', `Bearer ${refreshedAccessToken}`)
+    try {
+      return await next(request)
+    } catch (retryError) {
+      if (retryError instanceof ConnectError && retryError.code === Code.Unauthenticated) clearTokens()
+      throw retryError
+    }
+  }
+}
+
+const authenticatedTransport = createConnectTransport({
+  baseUrl: window.location.origin,
+  interceptors: [authInterceptor],
+})
+const authenticatedClient = createClient(AdminService, authenticatedTransport)
 
 function requireUser(currentUser: User | undefined): User {
   if (!currentUser) throw new ConnectError('response did not include a user', Code.Internal)
@@ -16,17 +71,28 @@ function requireUser(currentUser: User | undefined): User {
 
 export const authApi = {
   async login(username: string, password: string): Promise<User> {
-    const response = await client.login({ username, password })
-    return requireUser(response.user)
+    const response = await publicClient.login({ username, password })
+    if (!response.accessToken || !response.refreshToken) {
+      throw new ConnectError('response did not include tokens', Code.Internal)
+    }
+    const currentUser = requireUser(response.user)
+    localStorage.setItem(accessTokenKey, response.accessToken)
+    localStorage.setItem(refreshTokenKey, response.refreshToken)
+    return currentUser
   },
 
   async currentUser(): Promise<User> {
-    const response = await client.getCurrentUser({})
+    const response = await authenticatedClient.getCurrentUser({})
     return requireUser(response.user)
   },
 
   async logout(): Promise<void> {
-    await client.logout({})
+    const refreshToken = localStorage.getItem(refreshTokenKey) ?? ''
+    try {
+      await publicClient.logout({ refreshToken })
+    } finally {
+      clearTokens()
+    }
   },
 }
 

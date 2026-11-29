@@ -11,7 +11,7 @@ port = 8081
 username = "admin"
 password = "syncnest"
 display_name = "SyncNest Administrator"
-session_ttl = "24h"
+jwt_secret = "change-this-development-jwt-secret-32bytes"
 
 [database]
 dsn = "root:syncnest@tcp(127.0.0.1:3306)/syncnest?charset=utf8mb4&parseTime=True&loc=Local"

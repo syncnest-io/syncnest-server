@@ -14,13 +14,21 @@ var (
 	ErrInvalidSession     = errors.New("invalid session")
 )
 
-type Session struct {
+type TokenPair struct {
+	AccessToken           string
+	RefreshToken          string
+	AccessTokenExpiresAt  time.Time
+	RefreshTokenExpiresAt time.Time
+}
+
+type AccessToken struct {
 	Token     string
 	ExpiresAt time.Time
 }
 
 type Service interface {
-	Login(ctx context.Context, username, password string) (model.User, Session, error)
-	Current(ctx context.Context, token string) (model.User, error)
-	Logout(ctx context.Context, token string) error
+	Login(ctx context.Context, username, password string) (model.User, TokenPair, error)
+	Refresh(ctx context.Context, refreshToken string) (TokenPair, error)
+	Current(ctx context.Context, accessToken string) (model.User, error)
+	Logout(ctx context.Context, refreshToken string) error
 }

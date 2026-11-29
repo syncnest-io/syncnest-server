@@ -27,6 +27,8 @@ const (
 	AdminServiceGetSystemInfoProcedure = "/syncnest.v1.AdminService/GetSystemInfo"
 	// AdminServiceLoginProcedure is the procedure name of the AdminService's Login RPC.
 	AdminServiceLoginProcedure = "/syncnest.v1.AdminService/Login"
+	// AdminServiceRefreshTokenProcedure is the procedure name of the AdminService's RefreshToken RPC.
+	AdminServiceRefreshTokenProcedure = "/syncnest.v1.AdminService/RefreshToken"
 	// AdminServiceGetCurrentUserProcedure is the procedure name of the AdminService's GetCurrentUser
 	// RPC.
 	AdminServiceGetCurrentUserProcedure = "/syncnest.v1.AdminService/GetCurrentUser"
@@ -49,6 +51,13 @@ var (
 			Procedure:  AdminServiceLoginProcedure,
 		}
 	})
+	adminServiceRefreshTokenSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("RefreshToken"),
+			Procedure:  AdminServiceRefreshTokenProcedure,
+		}
+	})
 	adminServiceGetCurrentUserSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -69,6 +78,7 @@ var (
 type AdminServiceClient interface {
 	GetSystemInfo(context.Context, *GetSystemInfoRequest) (*GetSystemInfoResponse, error)
 	Login(context.Context, *LoginRequest) (*LoginResponse, error)
+	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
 	GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error)
 	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
 }
@@ -83,6 +93,7 @@ func NewAdminServiceClient(client *connect.Client) AdminServiceClient {
 type AdminServiceHandler interface {
 	GetSystemInfo(context.Context, *GetSystemInfoRequest) (*GetSystemInfoResponse, error)
 	Login(context.Context, *LoginRequest) (*LoginResponse, error)
+	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
 	GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error)
 	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
 }
@@ -94,6 +105,7 @@ func RegisterAdminServiceHandler(server *connect.Server, svc AdminServiceHandler
 	server.Register(
 		connect.Method{Spec: adminServiceGetSystemInfoSpec(), Handler: adapter.getSystemInfo},
 		connect.Method{Spec: adminServiceLoginSpec(), Handler: adapter.login},
+		connect.Method{Spec: adminServiceRefreshTokenSpec(), Handler: adapter.refreshToken},
 		connect.Method{Spec: adminServiceGetCurrentUserSpec(), Handler: adapter.getCurrentUser},
 		connect.Method{Spec: adminServiceLogoutSpec(), Handler: adapter.logout},
 	)
@@ -108,6 +120,10 @@ func (UnimplementedAdminServiceHandler) GetSystemInfo(context.Context, *GetSyste
 
 func (UnimplementedAdminServiceHandler) Login(context.Context, *LoginRequest) (*LoginResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.AdminService.Login is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.AdminService.RefreshToken is not implemented")
 }
 
 func (UnimplementedAdminServiceHandler) GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error) {
@@ -133,6 +149,14 @@ func (c *adminServiceClient) GetSystemInfo(ctx context.Context, req *GetSystemIn
 func (c *adminServiceClient) Login(ctx context.Context, req *LoginRequest) (*LoginResponse, error) {
 	var res LoginResponse
 	if err := c.client.CallUnary(ctx, adminServiceLoginSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) RefreshToken(ctx context.Context, req *RefreshTokenRequest) (*RefreshTokenResponse, error) {
+	var res RefreshTokenResponse
+	if err := c.client.CallUnary(ctx, adminServiceRefreshTokenSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -174,6 +198,18 @@ func (h adminServiceHandler) login(ctx context.Context, _ connect.Spec, stream c
 		return err
 	}
 	res, err := h.svc.Login(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) refreshToken(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req RefreshTokenRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RefreshToken(ctx, &req)
 	if err != nil {
 		return err
 	}

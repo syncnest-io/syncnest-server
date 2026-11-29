@@ -42,11 +42,10 @@ type Server struct {
 }
 
 type Auth struct {
-	Username       string        `toml:"username" env:"USERNAME"`
-	Password       string        `toml:"password" env:"PASSWORD"`
-	DisplayName    string        `toml:"display_name" env:"DISPLAY_NAME"`
-	Session        string        `toml:"session_ttl" env:"SESSION_TTL"`
-	SessionTimeout time.Duration `toml:"-"`
+	Username    string `toml:"username" env:"USERNAME"`
+	Password    string `toml:"password" env:"PASSWORD"`
+	DisplayName string `toml:"display_name" env:"DISPLAY_NAME"`
+	JWTSecret   string `toml:"jwt_secret" env:"JWT_SECRET"`
 }
 
 type Redis struct {
@@ -99,13 +98,6 @@ func Load(path string) (Config, error) {
 		}
 		cfg.Server.ShutdownTimeout = duration
 	}
-	if cfg.Auth.Session != "" {
-		duration, err := time.ParseDuration(cfg.Auth.Session)
-		if err != nil {
-			return Config{}, fmt.Errorf("parse auth.session_ttl: %w", err)
-		}
-		cfg.Auth.SessionTimeout = duration
-	}
 	if cfg.Database.ConnMaxLifetime != "" {
 		duration, err := time.ParseDuration(cfg.Database.ConnMaxLifetime)
 		if err != nil {
@@ -132,8 +124,8 @@ func (c Config) Validate() error {
 	if strings.TrimSpace(c.Auth.Username) == "" || c.Auth.Password == "" {
 		return errors.New("auth username and password are required")
 	}
-	if c.Auth.SessionTimeout <= 0 {
-		return errors.New("auth.session_ttl must be positive")
+	if len(c.Auth.JWTSecret) < 32 {
+		return errors.New("auth.jwt_secret must be at least 32 bytes")
 	}
 	if strings.TrimSpace(c.Database.DSN) == "" {
 		return errors.New("database.dsn is required")

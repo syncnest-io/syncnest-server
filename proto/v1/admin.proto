@@ -10,6 +10,7 @@ option go_package = "github.com/syncnest-io/syncnest-server/pkg/proto/v1;syncnes
 service AdminService {
   rpc GetSystemInfo(GetSystemInfoRequest) returns (GetSystemInfoResponse);
   rpc Login(LoginRequest) returns (LoginResponse);
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
   rpc GetCurrentUser(GetCurrentUserRequest) returns (GetCurrentUserResponse);
   rpc Logout(LogoutRequest) returns (LogoutResponse);
 }
@@ -36,6 +37,21 @@ message LoginRequest {
 
 message LoginResponse {
   User user = 1;
+  string access_token = 2;
+  string refresh_token = 3;
+  google.protobuf.Timestamp access_token_expires_at = 4;
+  google.protobuf.Timestamp refresh_token_expires_at = 5;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message RefreshTokenResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  google.protobuf.Timestamp access_token_expires_at = 3;
+  google.protobuf.Timestamp refresh_token_expires_at = 4;
 }
 
 message GetCurrentUserRequest {}
@@ -44,6 +60,8 @@ message GetCurrentUserResponse {
   User user = 1;
 }
 
-message LogoutRequest {}
+message LogoutRequest {
+  string refresh_token = 1;
+}
 
 message LogoutResponse {}

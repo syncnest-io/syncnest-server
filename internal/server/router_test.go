@@ -95,7 +95,7 @@ func newAdminService(t *testing.T) *admin.Service {
 	redisServer := miniredis.RunT(t)
 	redisClient := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
 	t.Cleanup(func() { _ = redisClient.Close() })
-	users, err := userservice.NewWithDependencies(redisClient, userservice.SeedUser{ID: 1, Username: "admin"}, "secret", time.Hour)
+	users, err := userservice.NewWithDependencies(redisClient, userservice.SeedUser{ID: 1, Username: "admin"}, "secret", "test-jwt-secret-at-least-32-bytes")
 	if err != nil {
 		t.Fatal(err)
 	}
