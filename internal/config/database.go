@@ -58,3 +58,21 @@ func newDatabaseClient(cfg Database, dialector gorm.Dialector) (*DatabaseClient,
 func (c *DatabaseClient) Shutdown() error {
 	return c.sqlDB.Close()
 }
+
+func checkDatabaseReady(ctx context.Context, i do.Injector) error {
+	gormDB, err := do.Invoke[*gorm.DB](i)
+	if err != nil {
+		return fmt.Errorf("initialize database: %w", err)
+	}
+	sqlDB, err := gormDB.DB()
+	if err != nil {
+		return err
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	if err := sqlDB.PingContext(ctx); err != nil {
+		return fmt.Errorf("check database readiness: %w", err)
+	}
+	return nil
+}

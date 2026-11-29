@@ -9,11 +9,11 @@ import (
 	"github.com/samber/do/v2"
 )
 
-type RedisClient struct {
-	Client *redis.Client
+type CacheClient struct {
+	Redis *redis.Client
 }
 
-func NewRedisClient(i do.Injector) (*RedisClient, error) {
+func NewCacheClient(i do.Injector) (*CacheClient, error) {
 	cfg := do.MustInvoke[Config](i)
 	client := redis.NewClient(&redis.Options{
 		Addr:     cfg.Redis.Addr,
@@ -28,9 +28,30 @@ func NewRedisClient(i do.Injector) (*RedisClient, error) {
 		_ = client.Close()
 		return nil, fmt.Errorf("connect to redis: %w", err)
 	}
-	return &RedisClient{Client: client}, nil
+	return &CacheClient{Redis: client}, nil
 }
 
-func (c *RedisClient) Shutdown() error {
-	return c.Client.Close()
+func (c *CacheClient) Shutdown() error {
+	return c.Redis.Close()
+}
+
+func NewRedisClient(i do.Injector) (*redis.Client, error) {
+	client, err := do.Invoke[*CacheClient](i)
+	if err != nil {
+		return nil, err
+	}
+	return client.Redis, nil
+}
+
+func checkRedisReady(ctx context.Context, i do.Injector) error {
+	redisClient, err := do.Invoke[*redis.Client](i)
+	if err != nil {
+		return fmt.Errorf("initialize redis: %w", err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	if err := redisClient.Ping(ctx).Err(); err != nil {
+		return fmt.Errorf("check redis readiness: %w", err)
+	}
+	return nil
 }

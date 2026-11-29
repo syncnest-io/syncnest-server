@@ -86,12 +86,12 @@ func New(i do.Injector) (user.Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	redisClient, err := do.Invoke[*config.RedisClient](i)
+	redisClient, err := do.Invoke[*redis.Client](i)
 	if err != nil {
 		return nil, err
 	}
 	return NewWithDependencies(
-		redisClient.Client,
+		redisClient,
 		SeedUser{
 			ID:          1,
 			Username:    cfg.Auth.Username,

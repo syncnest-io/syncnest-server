@@ -1,6 +1,7 @@
 package config
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net"
@@ -12,6 +13,7 @@ import (
 	"github.com/caarlos0/env/v8"
 	"github.com/pelletier/go-toml/v2"
 	"github.com/samber/do/v2"
+	"golang.org/x/sync/errgroup"
 )
 
 const envPrefix = "SYNCNEST_"
@@ -67,11 +69,25 @@ type Log struct {
 	Level string `toml:"level" env:"LEVEL"`
 }
 
+// Init 依赖注册
 func (c Config) Init(i do.Injector) {
 	do.ProvideValue(i, c)
 	do.Provide(i, NewDatabaseClient)
 	do.Provide(i, NewGormDB)
+	do.Provide(i, NewCacheClient)
 	do.Provide(i, NewRedisClient)
+}
+
+// CheckReady 检查数据库、Redis连接
+func (c Config) CheckReady(i do.Injector) error {
+	group, ctx := errgroup.WithContext(context.Background())
+	group.Go(func() error {
+		return checkDatabaseReady(ctx, i)
+	})
+	group.Go(func() error {
+		return checkRedisReady(ctx, i)
+	})
+	return group.Wait()
 }
 
 func Load(path string) (Config, error) {

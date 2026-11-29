@@ -131,7 +131,7 @@ func TestInitProvidesService(t *testing.T) {
 			JWTSecret: testJWTSecret,
 		},
 	})
-	do.ProvideValue(injector, &config.RedisClient{Client: redisClient})
+	do.ProvideValue(injector, redisClient)
 	do.ProvideValue(injector, &gorm.DB{})
 	Init(injector)
 

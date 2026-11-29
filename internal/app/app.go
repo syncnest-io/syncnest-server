@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/samber/do/v2"
-	"gorm.io/gorm"
 
 	"github.com/syncnest-io/syncnest-server/internal/config"
 	driveservice "github.com/syncnest-io/syncnest-server/internal/module/drive/service"
@@ -30,24 +29,28 @@ type App struct {
 	injector do.Injector
 }
 
-func New(cfg config.Config, build BuildInfo, logger *slog.Logger) (*App, error) {
+func New(cfg config.Config, build BuildInfo, logger *slog.Logger) (app *App, err error) {
 	startedAt := time.Now()
 	injector := do.New()
+	defer func() {
+		if err != nil {
+			injector.Shutdown()
+			return
+		}
+	}()
 	cfg.Init(injector)
-	if _, err := do.Invoke[*gorm.DB](injector); err != nil {
-		injector.Shutdown()
-		return nil, fmt.Errorf("initialize database: %w", err)
-	}
-	if _, err := do.Invoke[*config.RedisClient](injector); err != nil {
-		injector.Shutdown()
-		return nil, fmt.Errorf("initialize redis: %w", err)
+	if err = cfg.CheckReady(injector); err != nil {
+		return
 	}
 
+	// module service
 	driveservice.Init(injector)
 	userservice.Init(injector)
 
+	// api service
 	admin.Init(injector)
 	desktop.Init(injector)
+
 	do.ProvideValue(injector, admin.Dependencies{Version: build.Version, StartedAt: startedAt})
 	do.ProvideValue(injector, desktop.Dependencies{Version: build.Version})
 	if _, err := do.Invoke[syncnestv1.AdminServiceHandler](injector); err != nil {
