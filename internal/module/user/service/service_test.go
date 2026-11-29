@@ -4,22 +4,18 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/alicebob/miniredis/v2"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 )
 
-func TestMemoryServiceLoginLifecycle(t *testing.T) {
-	service, err := NewMemoryService(SeedUser{
-		ID:          1,
-		Username:    "Admin",
-		DisplayName: "Administrator",
-		Role:        "admin",
-	}, "secret", time.Hour)
-	if err != nil {
-		t.Fatal(err)
-	}
+func TestServiceLoginLifecycle(t *testing.T) {
+	service, redisServer := newTestService(t, time.Hour)
 
 	loggedInUser, session, err := service.Login(context.Background(), " admin ", "secret")
 	if err != nil {
@@ -27,6 +23,13 @@ func TestMemoryServiceLoginLifecycle(t *testing.T) {
 	}
 	if loggedInUser.Username != "admin" || session.Token == "" {
 		t.Fatalf("Login() = %#v, %#v", loggedInUser, session)
+	}
+	keys := redisServer.Keys()
+	if len(keys) != 1 || strings.Contains(keys[0], session.Token) {
+		t.Fatalf("Redis keys = %#v, want one hashed session key", keys)
+	}
+	if ttl := redisServer.TTL(keys[0]); ttl != time.Hour {
+		t.Fatalf("session TTL = %s, want %s", ttl, time.Hour)
 	}
 
 	currentUser, err := service.Current(context.Background(), session.Token)
@@ -41,12 +44,40 @@ func TestMemoryServiceLoginLifecycle(t *testing.T) {
 	}
 }
 
-func TestMemoryServiceRejectsInvalidPassword(t *testing.T) {
-	service, err := NewMemoryService(SeedUser{ID: 1, Username: "admin"}, "secret", time.Hour)
+func TestServiceSessionExpires(t *testing.T) {
+	service, redisServer := newTestService(t, time.Hour)
+	_, session, err := service.Login(context.Background(), "admin", "secret")
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	redisServer.FastForward(time.Hour)
+	if _, err := service.Current(context.Background(), session.Token); !errors.Is(err, user.ErrInvalidSession) {
+		t.Fatalf("Current() error = %v, want ErrInvalidSession", err)
+	}
+}
+
+func TestServiceRejectsInvalidPassword(t *testing.T) {
+	service, _ := newTestService(t, time.Hour)
 	if _, _, err := service.Login(context.Background(), "admin", "wrong"); !errors.Is(err, user.ErrInvalidCredentials) {
 		t.Fatalf("Login() error = %v, want ErrInvalidCredentials", err)
 	}
+}
+
+func newTestService(t *testing.T, sessionTTL time.Duration) (*Service, *miniredis.Miniredis) {
+	t.Helper()
+	redisServer := miniredis.RunT(t)
+	redisClient := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
+	t.Cleanup(func() { _ = redisClient.Close() })
+
+	service, err := NewService(redisClient, SeedUser{
+		ID:          1,
+		Username:    "Admin",
+		DisplayName: "Administrator",
+		Role:        "admin",
+	}, "secret", sessionTTL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return service, redisServer
 }

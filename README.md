@@ -43,7 +43,9 @@ make web-dev
 浏览器访问 `http://localhost:5173`。开发服务器会将 AdminService ConnectRPC
 请求代理到 `http://127.0.0.1:8080`。默认管理员用户名为 `admin`，密码为 `syncnest`。
 生产环境应通过 `SYNCNEST_AUTH_USERNAME`、`SYNCNEST_AUTH_PASSWORD` 和
-`SYNCNEST_AUTH_SESSION_TTL` 覆盖登录配置。
+`SYNCNEST_AUTH_SESSION_TTL` 覆盖登录配置。登录会话存储在 Redis 中，默认连接
+`127.0.0.1:6379`，可通过 `SYNCNEST_REDIS_ADDR`、`SYNCNEST_REDIS_USERNAME`、
+`SYNCNEST_REDIS_PASSWORD` 和 `SYNCNEST_REDIS_DB` 覆盖连接参数。
 
 两个端口均提供 `GET /healthz`。当前基础 RPC：
 

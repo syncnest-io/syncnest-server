@@ -8,13 +8,18 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connectinprocess"
+	"github.com/alicebob/miniredis/v2"
+	"github.com/redis/go-redis/v9"
 	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
 	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
 )
 
 func TestAuthenticationRPCs(t *testing.T) {
-	users, err := userservice.NewMemoryService(userservice.SeedUser{
+	redisServer := miniredis.RunT(t)
+	redisClient := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
+	t.Cleanup(func() { _ = redisClient.Close() })
+	users, err := userservice.NewService(redisClient, userservice.SeedUser{
 		ID:          1,
 		Username:    "admin",
 		DisplayName: "Administrator",

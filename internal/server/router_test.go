@@ -9,6 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alicebob/miniredis/v2"
+	"github.com/redis/go-redis/v9"
+
 	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
 	"github.com/syncnest-io/syncnest-server/internal/transport/desktop"
@@ -79,7 +82,10 @@ func TestAdminCORSPreflight(t *testing.T) {
 
 func newAdminService(t *testing.T) *admin.Service {
 	t.Helper()
-	users, err := userservice.NewMemoryService(userservice.SeedUser{ID: 1, Username: "admin"}, "secret", time.Hour)
+	redisServer := miniredis.RunT(t)
+	redisClient := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
+	t.Cleanup(func() { _ = redisClient.Close() })
+	users, err := userservice.NewService(redisClient, userservice.SeedUser{ID: 1, Username: "admin"}, "secret", time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -18,6 +18,7 @@ type Config struct {
 	Admin   Endpoint `toml:"admin"`
 	Desktop Endpoint `toml:"desktop"`
 	Auth    Auth     `toml:"auth"`
+	Redis   Redis    `toml:"redis"`
 	Server  Server   `toml:"server"`
 	Log     Log      `toml:"log"`
 }
@@ -45,6 +46,13 @@ type Auth struct {
 	SessionTimeout time.Duration `toml:"-"`
 }
 
+type Redis struct {
+	Addr     string `toml:"addr"`
+	Username string `toml:"username"`
+	Password string `toml:"password"`
+	DB       int    `toml:"db"`
+}
+
 type Log struct {
 	Level string `toml:"level"`
 }
@@ -64,6 +72,7 @@ func Load(path string) (Config, error) {
 			Session:        "24h",
 			SessionTimeout: 24 * time.Hour,
 		},
+		Redis: Redis{Addr: "127.0.0.1:6379"},
 		Server: Server{
 			Shutdown:        "10s",
 			ShutdownTimeout: 10 * time.Second,
@@ -120,6 +129,12 @@ func (c Config) Validate() error {
 	if c.Auth.SessionTimeout <= 0 {
 		return errors.New("auth.session_ttl must be positive")
 	}
+	if strings.TrimSpace(c.Redis.Addr) == "" {
+		return errors.New("redis.addr is required")
+	}
+	if c.Redis.DB < 0 {
+		return errors.New("redis.db must not be negative")
+	}
 	if c.Server.ShutdownTimeout <= 0 {
 		return errors.New("server.shutdown_timeout must be positive")
 	}
@@ -165,6 +180,18 @@ func applyEnvironment(cfg *Config) error {
 		return err
 	}
 	if cfg.Auth.Session, err = envString("AUTH_SESSION_TTL", cfg.Auth.Session); err != nil {
+		return err
+	}
+	if cfg.Redis.Addr, err = envString("REDIS_ADDR", cfg.Redis.Addr); err != nil {
+		return err
+	}
+	if cfg.Redis.Username, err = envString("REDIS_USERNAME", cfg.Redis.Username); err != nil {
+		return err
+	}
+	if cfg.Redis.Password, err = envString("REDIS_PASSWORD", cfg.Redis.Password); err != nil {
+		return err
+	}
+	if cfg.Redis.DB, err = envInt("REDIS_DB", cfg.Redis.DB); err != nil {
 		return err
 	}
 	if cfg.Server.Shutdown, err = envString("SERVER_SHUTDOWN_TIMEOUT", cfg.Server.Shutdown); err != nil {
