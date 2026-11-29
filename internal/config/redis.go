@@ -13,10 +13,6 @@ type RedisClient struct {
 	Client *redis.Client
 }
 
-func Init(i do.Injector) {
-	do.Provide(i, NewRedisClient)
-}
-
 func NewRedisClient(i do.Injector) (*RedisClient, error) {
 	cfg := do.MustInvoke[Config](i)
 	client := redis.NewClient(&redis.Options{

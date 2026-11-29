@@ -31,6 +31,10 @@ level = "info"
 	t.Setenv("SYNCNEST_LOG_LEVEL", "debug")
 	t.Setenv("SYNCNEST_AUTH_USERNAME", "operator")
 	t.Setenv("SYNCNEST_AUTH_SESSION_TTL", "2h")
+	t.Setenv("SYNCNEST_DATABASE_DSN", "syncnest:secret@tcp(database.internal:3306)/syncnest?parseTime=True")
+	t.Setenv("SYNCNEST_DATABASE_MAX_IDLE_CONNS", "4")
+	t.Setenv("SYNCNEST_DATABASE_MAX_OPEN_CONNS", "20")
+	t.Setenv("SYNCNEST_DATABASE_CONN_MAX_LIFETIME", "30m")
 	t.Setenv("SYNCNEST_REDIS_ADDR", "redis.internal:6380")
 	t.Setenv("SYNCNEST_REDIS_DB", "2")
 
@@ -52,6 +56,9 @@ level = "info"
 	}
 	if cfg.Auth.Username != "operator" || cfg.Auth.SessionTimeout != 2*time.Hour {
 		t.Fatalf("Auth = %#v", cfg.Auth)
+	}
+	if cfg.Database.MaxIdleConns != 4 || cfg.Database.MaxOpenConns != 20 || cfg.Database.ConnMaxLifetimeDuration != 30*time.Minute {
+		t.Fatalf("Database = %#v", cfg.Database)
 	}
 	if cfg.Redis.Addr != "redis.internal:6380" || cfg.Redis.DB != 2 {
 		t.Fatalf("Redis = %#v", cfg.Redis)

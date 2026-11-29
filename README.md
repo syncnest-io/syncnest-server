@@ -50,6 +50,11 @@ make web-dev
 `127.0.0.1:6379`，可通过 `SYNCNEST_REDIS_ADDR`、`SYNCNEST_REDIS_USERNAME`、
 `SYNCNEST_REDIS_PASSWORD` 和 `SYNCNEST_REDIS_DB` 覆盖连接参数。
 
+MySQL 连接和连接池由 `[database]` 配置，可通过 `SYNCNEST_DATABASE_DSN`、
+`SYNCNEST_DATABASE_MAX_IDLE_CONNS`、`SYNCNEST_DATABASE_MAX_OPEN_CONNS` 和
+`SYNCNEST_DATABASE_CONN_MAX_LIFETIME` 覆盖。应用启动时会检查 MySQL 和 Redis
+连通性，任一依赖不可用时启动失败。
+
 两个端口均提供 `GET /healthz`。当前基础 RPC：
 
 - `syncnest.v1.AdminService/GetSystemInfo`

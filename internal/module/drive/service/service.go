@@ -1,0 +1,49 @@
+package service
+
+import (
+	"github.com/samber/do/v2"
+
+	"github.com/syncnest-io/syncnest-server/internal/module/drive"
+	drivedao "github.com/syncnest-io/syncnest-server/internal/module/drive/dao"
+)
+
+type Service struct {
+	blobs          drive.BlobDAO
+	entries        drive.EntryDAO
+	uploadSessions drive.UploadSessionDAO
+	uploadParts    drive.UploadPartDAO
+}
+
+var _ drive.Service = (*Service)(nil)
+
+func Init(i do.Injector) {
+	drivedao.Init(i)
+	do.Provide(i, New)
+}
+
+func New(i do.Injector) (drive.Service, error) {
+	blobs, err := do.Invoke[drive.BlobDAO](i)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := do.Invoke[drive.EntryDAO](i)
+	if err != nil {
+		return nil, err
+	}
+	uploadSessions, err := do.Invoke[drive.UploadSessionDAO](i)
+	if err != nil {
+		return nil, err
+	}
+	uploadParts, err := do.Invoke[drive.UploadPartDAO](i)
+	if err != nil {
+		return nil, err
+	}
+	return &Service{
+		blobs:          blobs,
+		entries:        entries,
+		uploadSessions: uploadSessions,
+		uploadParts:    uploadParts,
+	}, nil
+}
+
+func (s *Service) Put() {}

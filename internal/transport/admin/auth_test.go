@@ -10,6 +10,8 @@ import (
 	"connectrpc.com/connect/v2/connectinprocess"
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
+	"github.com/samber/do/v2"
+	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
 	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
@@ -19,7 +21,7 @@ func TestAuthenticationRPCs(t *testing.T) {
 	redisServer := miniredis.RunT(t)
 	redisClient := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
 	t.Cleanup(func() { _ = redisClient.Close() })
-	users, err := userservice.NewService(redisClient, userservice.SeedUser{
+	users, err := userservice.NewWithDependencies(redisClient, userservice.SeedUser{
 		ID:          1,
 		Username:    "admin",
 		DisplayName: "Administrator",
@@ -28,8 +30,16 @@ func TestAuthenticationRPCs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	injector := do.New()
+	do.ProvideValue[user.Service](injector, users)
+	do.ProvideValue(injector, admin.Dependencies{Version: "test", StartedAt: time.Unix(1, 0)})
+	admin.Init(injector)
+	adminService, err := do.Invoke[syncnestv1.AdminServiceHandler](injector)
+	if err != nil {
+		t.Fatal(err)
+	}
 	connectServer := connect.NewServer()
-	syncnestv1.RegisterAdminServiceHandler(connectServer, admin.New("test", time.Unix(1, 0), users))
+	syncnestv1.RegisterAdminServiceHandler(connectServer, adminService)
 	rpcClient := syncnestv1.NewAdminServiceClient(connect.NewClient(connectinprocess.New(connectServer)))
 
 	if _, err := rpcClient.GetCurrentUser(context.Background(), &syncnestv1.GetCurrentUserRequest{}); connect.CodeOf(err) != connect.CodeUnauthenticated {

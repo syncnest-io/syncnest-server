@@ -11,17 +11,19 @@ import (
 
 	"github.com/caarlos0/env/v8"
 	"github.com/pelletier/go-toml/v2"
+	"github.com/samber/do/v2"
 )
 
 const envPrefix = "SYNCNEST_"
 
 type Config struct {
-	Admin   Endpoint `toml:"admin" envPrefix:"ADMIN_"`
-	Desktop Endpoint `toml:"desktop" envPrefix:"DESKTOP_"`
-	Auth    Auth     `toml:"auth" envPrefix:"AUTH_"`
-	Redis   Redis    `toml:"redis" envPrefix:"REDIS_"`
-	Server  Server   `toml:"server" envPrefix:"SERVER_"`
-	Log     Log      `toml:"log" envPrefix:"LOG_"`
+	Admin    Endpoint `toml:"admin" envPrefix:"ADMIN_"`
+	Desktop  Endpoint `toml:"desktop" envPrefix:"DESKTOP_"`
+	Auth     Auth     `toml:"auth" envPrefix:"AUTH_"`
+	Database Database `toml:"database" envPrefix:"DATABASE_"`
+	Redis    Redis    `toml:"redis" envPrefix:"REDIS_"`
+	Server   Server   `toml:"server" envPrefix:"SERVER_"`
+	Log      Log      `toml:"log" envPrefix:"LOG_"`
 }
 
 type Endpoint struct {
@@ -54,8 +56,22 @@ type Redis struct {
 	DB       int    `toml:"db" env:"DB"`
 }
 
+type Database struct {
+	DSN                     string        `toml:"dsn" env:"DSN"`
+	MaxIdleConns            int           `toml:"max_idle_conns" env:"MAX_IDLE_CONNS"`
+	MaxOpenConns            int           `toml:"max_open_conns" env:"MAX_OPEN_CONNS"`
+	ConnMaxLifetime         string        `toml:"conn_max_lifetime" env:"CONN_MAX_LIFETIME"`
+	ConnMaxLifetimeDuration time.Duration `toml:"-"`
+}
+
 type Log struct {
 	Level string `toml:"level" env:"LEVEL"`
+}
+
+func Init(i do.Injector) {
+	do.Provide(i, NewDatabaseClient)
+	do.Provide(i, NewGormDB)
+	do.Provide(i, NewRedisClient)
 }
 
 func Load(path string) (Config, error) {
@@ -72,6 +88,13 @@ func Load(path string) (Config, error) {
 			DisplayName:    "SyncNest Administrator",
 			Session:        "24h",
 			SessionTimeout: 24 * time.Hour,
+		},
+		Database: Database{
+			DSN:                     "root:syncnest@tcp(127.0.0.1:3306)/syncnest?charset=utf8mb4&parseTime=True&loc=Local",
+			MaxIdleConns:            10,
+			MaxOpenConns:            100,
+			ConnMaxLifetime:         "1h",
+			ConnMaxLifetimeDuration: time.Hour,
 		},
 		Redis: Redis{Addr: "127.0.0.1:6379"},
 		Server: Server{
@@ -108,6 +131,13 @@ func Load(path string) (Config, error) {
 		}
 		cfg.Auth.SessionTimeout = duration
 	}
+	if cfg.Database.ConnMaxLifetime != "" {
+		duration, err := time.ParseDuration(cfg.Database.ConnMaxLifetime)
+		if err != nil {
+			return Config{}, fmt.Errorf("parse database.conn_max_lifetime: %w", err)
+		}
+		cfg.Database.ConnMaxLifetimeDuration = duration
+	}
 	if err := cfg.Validate(); err != nil {
 		return Config{}, err
 	}
@@ -129,6 +159,21 @@ func (c Config) Validate() error {
 	}
 	if c.Auth.SessionTimeout <= 0 {
 		return errors.New("auth.session_ttl must be positive")
+	}
+	if strings.TrimSpace(c.Database.DSN) == "" {
+		return errors.New("database.dsn is required")
+	}
+	if c.Database.MaxIdleConns < 0 {
+		return errors.New("database.max_idle_conns must not be negative")
+	}
+	if c.Database.MaxOpenConns <= 0 {
+		return errors.New("database.max_open_conns must be positive")
+	}
+	if c.Database.MaxIdleConns > c.Database.MaxOpenConns {
+		return errors.New("database.max_idle_conns must not exceed max_open_conns")
+	}
+	if c.Database.ConnMaxLifetimeDuration < 0 {
+		return errors.New("database.conn_max_lifetime must not be negative")
 	}
 	if strings.TrimSpace(c.Redis.Addr) == "" {
 		return errors.New("redis.addr is required")

@@ -11,6 +11,7 @@ import (
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
+	"github.com/samber/do/v2"
 
 	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
@@ -20,8 +21,9 @@ import (
 
 func TestHandlersExposeOnlyTheirOwnService(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	adminHandler := NewAdminHandler(newAdminService(t), nil, logger)
-	desktopHandler := NewDesktopHandler(desktop.New("test"), logger)
+	injector := newHandlerInjector(t)
+	adminHandler := NewAdminHandler(injector, nil, logger)
+	desktopHandler := NewDesktopHandler(injector, logger)
 
 	tests := []struct {
 		name       string
@@ -50,7 +52,7 @@ func TestHandlersExposeOnlyTheirOwnService(t *testing.T) {
 
 func TestHealth(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	handler := NewAdminHandler(newAdminService(t), nil, logger)
+	handler := NewAdminHandler(newHandlerInjector(t), nil, logger)
 	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
@@ -62,7 +64,7 @@ func TestHealth(t *testing.T) {
 func TestAdminCORSPreflight(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	handler := NewAdminHandler(
-		newAdminService(t),
+		newHandlerInjector(t),
 		[]string{"http://localhost:5173"},
 		logger,
 	)
@@ -80,14 +82,22 @@ func TestAdminCORSPreflight(t *testing.T) {
 	}
 }
 
+func newHandlerInjector(t *testing.T) do.Injector {
+	t.Helper()
+	injector := do.New()
+	do.ProvideValue[syncnestv1.AdminServiceHandler](injector, newAdminService(t))
+	do.ProvideValue[syncnestv1.DesktopServiceHandler](injector, desktop.NewWithDependencies("test"))
+	return injector
+}
+
 func newAdminService(t *testing.T) *admin.Service {
 	t.Helper()
 	redisServer := miniredis.RunT(t)
 	redisClient := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
 	t.Cleanup(func() { _ = redisClient.Close() })
-	users, err := userservice.NewService(redisClient, userservice.SeedUser{ID: 1, Username: "admin"}, "secret", time.Hour)
+	users, err := userservice.NewWithDependencies(redisClient, userservice.SeedUser{ID: 1, Username: "admin"}, "secret", time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return admin.New("test", time.Unix(1, 0), users)
+	return admin.NewWithDependencies("test", time.Unix(1, 0), users)
 }

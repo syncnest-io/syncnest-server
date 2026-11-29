@@ -12,9 +12,11 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
+	"github.com/samber/do/v2"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
+	userdao "github.com/syncnest-io/syncnest-server/internal/module/user/dao"
 	"github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
 )
@@ -26,6 +28,13 @@ type SeedUser struct {
 	Username    string
 	DisplayName string
 	Role        string
+}
+
+type Dependencies struct {
+	Redis      redis.Cmdable
+	Seed       SeedUser
+	Password   string
+	SessionTTL time.Duration
 }
 
 type Service struct {
@@ -42,7 +51,25 @@ type storedUser struct {
 	passwordHash []byte
 }
 
-func NewService(redisClient redis.Cmdable, seed SeedUser, password string, sessionTTL time.Duration) (*Service, error) {
+func Init(i do.Injector) {
+	userdao.Init(i)
+	do.Provide(i, New)
+}
+
+func New(i do.Injector) (user.Service, error) {
+	dependencies, err := do.Invoke[Dependencies](i)
+	if err != nil {
+		return nil, err
+	}
+	return NewWithDependencies(
+		dependencies.Redis,
+		dependencies.Seed,
+		dependencies.Password,
+		dependencies.SessionTTL,
+	)
+}
+
+func NewWithDependencies(redisClient redis.Cmdable, seed SeedUser, password string, sessionTTL time.Duration) (*Service, error) {
 	initialUser := model.User{
 		Model:       db.Model{ID: seed.ID},
 		Username:    seed.Username,

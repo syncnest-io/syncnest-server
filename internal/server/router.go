@@ -8,16 +8,19 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
+	"github.com/samber/do/v2"
 	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
 )
 
-func NewAdminHandler(service syncnestv1.AdminServiceHandler, allowedOrigins []string, logger *slog.Logger) http.Handler {
+func NewAdminHandler(i do.Injector, allowedOrigins []string, logger *slog.Logger) http.Handler {
+	service := do.MustInvoke[syncnestv1.AdminServiceHandler](i)
 	connectServer := connect.NewServer()
 	syncnestv1.RegisterAdminServiceHandler(connectServer, service)
 	return corsMiddleware(allowedOrigins, newHandler(connectServer, logger))
 }
 
-func NewDesktopHandler(service syncnestv1.DesktopServiceHandler, logger *slog.Logger) http.Handler {
+func NewDesktopHandler(i do.Injector, logger *slog.Logger) http.Handler {
+	service := do.MustInvoke[syncnestv1.DesktopServiceHandler](i)
 	connectServer := connect.NewServer()
 	syncnestv1.RegisterDesktopServiceHandler(connectServer, service)
 	return newHandler(connectServer, logger)

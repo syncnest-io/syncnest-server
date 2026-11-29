@@ -10,6 +10,7 @@ import (
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
+	"github.com/samber/do/v2"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 )
@@ -64,13 +65,36 @@ func TestServiceRejectsInvalidPassword(t *testing.T) {
 	}
 }
 
+func TestInitProvidesService(t *testing.T) {
+	redisServer := miniredis.RunT(t)
+	redisClient := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
+	t.Cleanup(func() { _ = redisClient.Close() })
+
+	injector := do.New()
+	do.ProvideValue(injector, Dependencies{
+		Redis:      redisClient,
+		Seed:       SeedUser{ID: 1, Username: "admin"},
+		Password:   "secret",
+		SessionTTL: time.Hour,
+	})
+	Init(injector)
+
+	provided, err := do.Invoke[user.Service](injector)
+	if err != nil {
+		t.Fatalf("Invoke() error = %v", err)
+	}
+	if _, ok := provided.(*Service); !ok {
+		t.Fatalf("Invoke() = %T, want *Service", provided)
+	}
+}
+
 func newTestService(t *testing.T, sessionTTL time.Duration) (*Service, *miniredis.Miniredis) {
 	t.Helper()
 	redisServer := miniredis.RunT(t)
 	redisClient := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
 	t.Cleanup(func() { _ = redisClient.Close() })
 
-	service, err := NewService(redisClient, SeedUser{
+	service, err := NewWithDependencies(redisClient, SeedUser{
 		ID:          1,
 		Username:    "Admin",
 		DisplayName: "Administrator",
