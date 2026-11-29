@@ -1,0 +1,8 @@
+.git
+.gitignore
+.env
+*.out
+coverage.*
+syncnest-server
+web/node_modules
+web/dist

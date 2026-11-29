@@ -76,3 +76,15 @@ Web 认证使用 `syncnest.v1.AdminService` 的 ConnectRPC 方法：
 - `Login`
 - `GetCurrentUser`
 - `Logout`
+
+## Docker Compose
+
+`deployments/docker-compose.yml` 包含 SyncNest Server、MySQL 和 Redis：
+
+```bash
+docker compose -f deployments/docker-compose.yml up --build -d
+```
+
+管理服务和 Desktop 服务分别监听 `8080`、`8081`。本地默认凭据可通过
+`SYNCNEST_AUTH_PASSWORD`、`SYNCNEST_AUTH_JWT_SECRET`、
+`SYNCNEST_MYSQL_PASSWORD` 和 `SYNCNEST_MYSQL_ROOT_PASSWORD` 覆盖。
