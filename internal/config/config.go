@@ -9,24 +9,25 @@ import (
 	"strings"
 	"time"
 
+	"github.com/caarlos0/env/v8"
 	"github.com/pelletier/go-toml/v2"
 )
 
 const envPrefix = "SYNCNEST_"
 
 type Config struct {
-	Admin   Endpoint `toml:"admin"`
-	Desktop Endpoint `toml:"desktop"`
-	Auth    Auth     `toml:"auth"`
-	Redis   Redis    `toml:"redis"`
-	Server  Server   `toml:"server"`
-	Log     Log      `toml:"log"`
+	Admin   Endpoint `toml:"admin" envPrefix:"ADMIN_"`
+	Desktop Endpoint `toml:"desktop" envPrefix:"DESKTOP_"`
+	Auth    Auth     `toml:"auth" envPrefix:"AUTH_"`
+	Redis   Redis    `toml:"redis" envPrefix:"REDIS_"`
+	Server  Server   `toml:"server" envPrefix:"SERVER_"`
+	Log     Log      `toml:"log" envPrefix:"LOG_"`
 }
 
 type Endpoint struct {
-	Host           string   `toml:"host"`
-	Port           int      `toml:"port"`
-	AllowedOrigins []string `toml:"allowed_origins"`
+	Host           string   `toml:"host" env:"HOST"`
+	Port           int      `toml:"port" env:"PORT"`
+	AllowedOrigins []string `toml:"allowed_origins" env:"ALLOWED_ORIGINS" envSeparator:","`
 }
 
 func (e Endpoint) Addr() string {
@@ -35,26 +36,26 @@ func (e Endpoint) Addr() string {
 
 type Server struct {
 	ShutdownTimeout time.Duration `toml:"-"`
-	Shutdown        string        `toml:"shutdown_timeout"`
+	Shutdown        string        `toml:"shutdown_timeout" env:"SHUTDOWN_TIMEOUT"`
 }
 
 type Auth struct {
-	Username       string        `toml:"username"`
-	Password       string        `toml:"password"`
-	DisplayName    string        `toml:"display_name"`
-	Session        string        `toml:"session_ttl"`
+	Username       string        `toml:"username" env:"USERNAME"`
+	Password       string        `toml:"password" env:"PASSWORD"`
+	DisplayName    string        `toml:"display_name" env:"DISPLAY_NAME"`
+	Session        string        `toml:"session_ttl" env:"SESSION_TTL"`
 	SessionTimeout time.Duration `toml:"-"`
 }
 
 type Redis struct {
-	Addr     string `toml:"addr"`
-	Username string `toml:"username"`
-	Password string `toml:"password"`
-	DB       int    `toml:"db"`
+	Addr     string `toml:"addr" env:"ADDR"`
+	Username string `toml:"username" env:"USERNAME"`
+	Password string `toml:"password" env:"PASSWORD"`
+	DB       int    `toml:"db" env:"DB"`
 }
 
 type Log struct {
-	Level string `toml:"level"`
+	Level string `toml:"level" env:"LEVEL"`
 }
 
 func Load(path string) (Config, error) {
@@ -90,8 +91,8 @@ func Load(path string) (Config, error) {
 		}
 	}
 
-	if err := applyEnvironment(&cfg); err != nil {
-		return Config{}, err
+	if err := env.ParseWithOptions(&cfg, env.Options{Prefix: envPrefix}); err != nil {
+		return Config{}, fmt.Errorf("parse environment: %w", err)
 	}
 	if cfg.Server.Shutdown != "" {
 		duration, err := time.ParseDuration(cfg.Server.Shutdown)
@@ -151,89 +152,4 @@ func validateEndpoint(name string, endpoint Endpoint) error {
 		return fmt.Errorf("%s.port must be between 1 and 65535", name)
 	}
 	return nil
-}
-
-func applyEnvironment(cfg *Config) error {
-	var err error
-	if cfg.Admin.Host, err = envString("ADMIN_HOST", cfg.Admin.Host); err != nil {
-		return err
-	}
-	if cfg.Admin.Port, err = envInt("ADMIN_PORT", cfg.Admin.Port); err != nil {
-		return err
-	}
-	if cfg.Admin.AllowedOrigins, err = envStrings("ADMIN_ALLOWED_ORIGINS", cfg.Admin.AllowedOrigins); err != nil {
-		return err
-	}
-	if cfg.Desktop.Host, err = envString("DESKTOP_HOST", cfg.Desktop.Host); err != nil {
-		return err
-	}
-	if cfg.Desktop.Port, err = envInt("DESKTOP_PORT", cfg.Desktop.Port); err != nil {
-		return err
-	}
-	if cfg.Auth.Username, err = envString("AUTH_USERNAME", cfg.Auth.Username); err != nil {
-		return err
-	}
-	if cfg.Auth.Password, err = envString("AUTH_PASSWORD", cfg.Auth.Password); err != nil {
-		return err
-	}
-	if cfg.Auth.DisplayName, err = envString("AUTH_DISPLAY_NAME", cfg.Auth.DisplayName); err != nil {
-		return err
-	}
-	if cfg.Auth.Session, err = envString("AUTH_SESSION_TTL", cfg.Auth.Session); err != nil {
-		return err
-	}
-	if cfg.Redis.Addr, err = envString("REDIS_ADDR", cfg.Redis.Addr); err != nil {
-		return err
-	}
-	if cfg.Redis.Username, err = envString("REDIS_USERNAME", cfg.Redis.Username); err != nil {
-		return err
-	}
-	if cfg.Redis.Password, err = envString("REDIS_PASSWORD", cfg.Redis.Password); err != nil {
-		return err
-	}
-	if cfg.Redis.DB, err = envInt("REDIS_DB", cfg.Redis.DB); err != nil {
-		return err
-	}
-	if cfg.Server.Shutdown, err = envString("SERVER_SHUTDOWN_TIMEOUT", cfg.Server.Shutdown); err != nil {
-		return err
-	}
-	if cfg.Log.Level, err = envString("LOG_LEVEL", cfg.Log.Level); err != nil {
-		return err
-	}
-	return nil
-}
-
-func envString(name, fallback string) (string, error) {
-	value, ok := os.LookupEnv(envPrefix + name)
-	if !ok {
-		return fallback, nil
-	}
-	return value, nil
-}
-
-func envInt(name string, fallback int) (int, error) {
-	value, ok := os.LookupEnv(envPrefix + name)
-	if !ok {
-		return fallback, nil
-	}
-	parsed, err := strconv.Atoi(value)
-	if err != nil {
-		return 0, fmt.Errorf("parse %s%s: %w", envPrefix, name, err)
-	}
-	return parsed, nil
-}
-
-func envStrings(name string, fallback []string) ([]string, error) {
-	value, ok := os.LookupEnv(envPrefix + name)
-	if !ok {
-		return fallback, nil
-	}
-	if strings.TrimSpace(value) == "" {
-		return nil, nil
-	}
-	values := strings.Split(value, ",")
-	for index := range values {
-		values[index] = strings.TrimSpace(values[index])
-	}
-	return values, nil
 }

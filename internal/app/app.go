@@ -2,11 +2,12 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
 
-	"github.com/redis/go-redis/v9"
+	"github.com/samber/do/v2"
 
 	"github.com/syncnest-io/syncnest-server/internal/config"
 	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
@@ -22,40 +23,35 @@ type BuildInfo struct {
 }
 
 type App struct {
-	servers     *server.Group
-	redisClient *redis.Client
+	servers  *server.Group
+	injector do.Injector
 }
 
 func New(cfg config.Config, build BuildInfo, logger *slog.Logger) (*App, error) {
 	startedAt := time.Now()
 	desktopService := desktop.New(build.Version)
-	redisClient := redis.NewClient(&redis.Options{
-		Addr:     cfg.Redis.Addr,
-		Username: cfg.Redis.Username,
-		Password: cfg.Redis.Password,
-		DB:       cfg.Redis.DB,
-	})
-	pingContext, cancelPing := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancelPing()
-	if err := redisClient.Ping(pingContext).Err(); err != nil {
-		_ = redisClient.Close()
-		return nil, fmt.Errorf("connect to redis: %w", err)
+	injector := do.New()
+	do.ProvideValue(injector, cfg)
+	config.Init(injector)
+	redisClient, err := do.Invoke[*config.RedisClient](injector)
+	if err != nil {
+		return nil, fmt.Errorf("initialize redis: %w", err)
 	}
 
-	userService, err := userservice.NewService(redisClient, userservice.SeedUser{
+	userService, err := userservice.NewService(redisClient.Client, userservice.SeedUser{
 		ID:          1,
 		Username:    cfg.Auth.Username,
 		DisplayName: cfg.Auth.DisplayName,
 		Role:        "admin",
 	}, cfg.Auth.Password, cfg.Auth.SessionTimeout)
 	if err != nil {
-		_ = redisClient.Close()
+		injector.Shutdown()
 		return nil, fmt.Errorf("initialize user service: %w", err)
 	}
 	adminService := admin.New(build.Version, startedAt, userService)
 
 	return &App{
-		redisClient: redisClient,
+		injector: injector,
 		servers: server.NewGroup([]server.Endpoint{
 			{
 				Name:    "admin",
@@ -72,6 +68,10 @@ func New(cfg config.Config, build BuildInfo, logger *slog.Logger) (*App, error) 
 }
 
 func (a *App) Run(ctx context.Context) error {
-	defer a.redisClient.Close()
-	return a.servers.Run(ctx)
+	runErr := a.servers.Run(ctx)
+	shutdownReport := a.injector.Shutdown()
+	if len(shutdownReport.Errors) == 0 {
+		return runErr
+	}
+	return errors.Join(runErr, shutdownReport)
 }

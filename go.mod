@@ -5,6 +5,7 @@ go 1.27.3
 require (
 	connectrpc.com/connect/v2 v2.0.0
 	github.com/alicebob/miniredis/v2 v2.35.0
+	github.com/caarlos0/env/v8 v8.0.0
 	github.com/golang/mock v1.6.0
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/redis/go-redis/v9 v9.17.2

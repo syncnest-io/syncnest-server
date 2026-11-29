@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -25,6 +26,7 @@ level = "info"
 		t.Fatal(err)
 	}
 	t.Setenv("SYNCNEST_ADMIN_PORT", "9080")
+	t.Setenv("SYNCNEST_ADMIN_ALLOWED_ORIGINS", "https://admin.example.com,https://ops.example.com")
 	t.Setenv("SYNCNEST_SERVER_SHUTDOWN_TIMEOUT", "3s")
 	t.Setenv("SYNCNEST_LOG_LEVEL", "debug")
 	t.Setenv("SYNCNEST_AUTH_USERNAME", "operator")
@@ -39,6 +41,9 @@ level = "info"
 	if cfg.Admin.Port != 9080 {
 		t.Fatalf("Admin.Port = %d, want 9080", cfg.Admin.Port)
 	}
+	if len(cfg.Admin.AllowedOrigins) != 2 || cfg.Admin.AllowedOrigins[1] != "https://ops.example.com" {
+		t.Fatalf("Admin.AllowedOrigins = %#v", cfg.Admin.AllowedOrigins)
+	}
 	if cfg.Server.ShutdownTimeout != 3*time.Second {
 		t.Fatalf("ShutdownTimeout = %s, want 3s", cfg.Server.ShutdownTimeout)
 	}
@@ -50,6 +55,15 @@ level = "info"
 	}
 	if cfg.Redis.Addr != "redis.internal:6380" || cfg.Redis.DB != 2 {
 		t.Fatalf("Redis = %#v", cfg.Redis)
+	}
+}
+
+func TestLoadRejectsInvalidEnvironmentValue(t *testing.T) {
+	t.Setenv("SYNCNEST_ADMIN_PORT", "invalid")
+
+	_, err := Load("")
+	if err == nil || !strings.Contains(err.Error(), "parse environment") {
+		t.Fatalf("Load() error = %v, want environment parse error", err)
 	}
 }
 
