@@ -31,8 +31,11 @@ web/                          Vue 3 管理控制台
 make web-install
 make generate
 make test
-make run
+make dev
 ```
+
+`make dev` 使用 Gowatch 启动后端；Go 源码、TOML 配置或 `.env` 文件变化时会
+自动重新编译并重启服务。无需热更新时可使用 `make run`。
 
 另开一个终端启动 Web 开发服务器：
 

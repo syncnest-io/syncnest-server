@@ -1,4 +1,4 @@
-.PHONY: build generate test run web-install web-build web-dev
+.PHONY: build generate test run dev web-install web-build web-dev
 
 build:
 	go build ./...
@@ -12,6 +12,9 @@ test:
 
 run:
 	go run ./cmd serve --config configs/config.toml
+
+dev:
+	go tool gowatch
 
 web-install:
 	npm --prefix web install
