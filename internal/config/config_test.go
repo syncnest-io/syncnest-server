@@ -9,22 +9,7 @@ import (
 )
 
 func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "config.toml")
-	contents := []byte(`[admin]
-host = "127.0.0.1"
-port = 8080
-[desktop]
-host = "127.0.0.1"
-port = 8081
-[server]
-shutdown_timeout = "5s"
-[log]
-level = "info"
-`)
-	if err := os.WriteFile(path, contents, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	path := writeTestConfig(t)
 	t.Setenv("SYNCNEST_ADMIN_PORT", "9080")
 	t.Setenv("SYNCNEST_ADMIN_ALLOWED_ORIGINS", "https://admin.example.com,https://ops.example.com")
 	t.Setenv("SYNCNEST_SERVER_SHUTDOWN_TIMEOUT", "3s")
@@ -66,11 +51,23 @@ level = "info"
 }
 
 func TestLoadRejectsInvalidEnvironmentValue(t *testing.T) {
+	path := writeTestConfig(t)
 	t.Setenv("SYNCNEST_ADMIN_PORT", "invalid")
 
-	_, err := Load("")
+	_, err := Load(path)
 	if err == nil || !strings.Contains(err.Error(), "parse environment") {
 		t.Fatalf("Load() error = %v, want environment parse error", err)
+	}
+}
+
+func TestLoadRequiresTOMLFile(t *testing.T) {
+	if _, err := Load(""); err == nil || !strings.Contains(err.Error(), "config path is required") {
+		t.Fatalf("Load() error = %v, want required path error", err)
+	}
+
+	path := filepath.Join(t.TempDir(), "missing.toml")
+	if _, err := Load(path); err == nil || !strings.Contains(err.Error(), "read config") {
+		t.Fatalf("Load() error = %v, want read config error", err)
 	}
 }
 
@@ -89,4 +86,44 @@ func TestValidateRejectsSharedAddress(t *testing.T) {
 	if err := cfg.Validate(); err == nil {
 		t.Fatal("Validate() error = nil, want shared address error")
 	}
+}
+
+func writeTestConfig(t *testing.T) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "config.toml")
+	contents := []byte(`[admin]
+host = "127.0.0.1"
+port = 8080
+allowed_origins = ["http://localhost:3000"]
+
+[desktop]
+host = "127.0.0.1"
+port = 8081
+
+[auth]
+username = "admin"
+password = "secret"
+display_name = "Administrator"
+session_ttl = "1h"
+
+[database]
+dsn = "syncnest:secret@tcp(127.0.0.1:3306)/syncnest?parseTime=True"
+max_idle_conns = 5
+max_open_conns = 20
+conn_max_lifetime = "1h"
+
+[redis]
+addr = "127.0.0.1:6379"
+db = 0
+
+[server]
+shutdown_timeout = "5s"
+
+[log]
+level = "info"
+`)
+	if err := os.WriteFile(path, contents, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
 }

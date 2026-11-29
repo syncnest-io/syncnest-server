@@ -33,8 +33,7 @@ type App struct {
 func New(cfg config.Config, build BuildInfo, logger *slog.Logger) (*App, error) {
 	startedAt := time.Now()
 	injector := do.New()
-	do.ProvideValue(injector, cfg)
-	config.Init(injector)
+	cfg.Init(injector)
 	if _, err := do.Invoke[*gorm.DB](injector); err != nil {
 		injector.Shutdown()
 		return nil, fmt.Errorf("initialize database: %w", err)
@@ -46,6 +45,7 @@ func New(cfg config.Config, build BuildInfo, logger *slog.Logger) (*App, error) 
 
 	driveservice.Init(injector)
 	userservice.Init(injector)
+
 	admin.Init(injector)
 	desktop.Init(injector)
 	do.ProvideValue(injector, admin.Dependencies{Version: build.Version, StartedAt: startedAt})

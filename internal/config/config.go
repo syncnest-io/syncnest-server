@@ -68,50 +68,25 @@ type Log struct {
 	Level string `toml:"level" env:"LEVEL"`
 }
 
-func Init(i do.Injector) {
+func (c Config) Init(i do.Injector) {
+	do.ProvideValue(i, c)
 	do.Provide(i, NewDatabaseClient)
 	do.Provide(i, NewGormDB)
 	do.Provide(i, NewRedisClient)
 }
 
 func Load(path string) (Config, error) {
-	cfg := Config{
-		Admin: Endpoint{
-			Host:           "0.0.0.0",
-			Port:           8080,
-			AllowedOrigins: []string{"http://localhost:3000", "http://localhost:5173"},
-		},
-		Desktop: Endpoint{Host: "0.0.0.0", Port: 8081},
-		Auth: Auth{
-			Username:       "admin",
-			Password:       "syncnest",
-			DisplayName:    "SyncNest Administrator",
-			Session:        "24h",
-			SessionTimeout: 24 * time.Hour,
-		},
-		Database: Database{
-			DSN:                     "root:syncnest@tcp(127.0.0.1:3306)/syncnest?charset=utf8mb4&parseTime=True&loc=Local",
-			MaxIdleConns:            10,
-			MaxOpenConns:            100,
-			ConnMaxLifetime:         "1h",
-			ConnMaxLifetimeDuration: time.Hour,
-		},
-		Redis: Redis{Addr: "127.0.0.1:6379"},
-		Server: Server{
-			Shutdown:        "10s",
-			ShutdownTimeout: 10 * time.Second,
-		},
-		Log: Log{Level: "info"},
+	if strings.TrimSpace(path) == "" {
+		return Config{}, errors.New("config path is required")
 	}
 
-	if path != "" {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return Config{}, fmt.Errorf("read config: %w", err)
-		}
-		if err := toml.Unmarshal(data, &cfg); err != nil {
-			return Config{}, fmt.Errorf("decode config: %w", err)
-		}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return Config{}, fmt.Errorf("read config: %w", err)
+	}
+	var cfg Config
+	if err := toml.Unmarshal(data, &cfg); err != nil {
+		return Config{}, fmt.Errorf("decode config: %w", err)
 	}
 
 	if err := env.ParseWithOptions(&cfg, env.Options{Prefix: envPrefix}); err != nil {

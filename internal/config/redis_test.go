@@ -11,8 +11,7 @@ import (
 func TestRedisClientLifecycle(t *testing.T) {
 	redisServer := miniredis.RunT(t)
 	injector := do.New()
-	do.ProvideValue(injector, Config{Redis: Redis{Addr: redisServer.Addr()}})
-	Init(injector)
+	Config{Redis: Redis{Addr: redisServer.Addr()}}.Init(injector)
 
 	client, err := do.Invoke[*RedisClient](injector)
 	if err != nil {
