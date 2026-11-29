@@ -11,7 +11,9 @@ import (
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
 	"github.com/samber/do/v2"
+	"gorm.io/gorm"
 
+	"github.com/syncnest-io/syncnest-server/internal/config"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 )
 
@@ -71,12 +73,15 @@ func TestInitProvidesService(t *testing.T) {
 	t.Cleanup(func() { _ = redisClient.Close() })
 
 	injector := do.New()
-	do.ProvideValue(injector, Dependencies{
-		Redis:      redisClient,
-		Seed:       SeedUser{ID: 1, Username: "admin"},
-		Password:   "secret",
-		SessionTTL: time.Hour,
+	do.ProvideValue(injector, config.Config{
+		Auth: config.Auth{
+			Username:       "admin",
+			Password:       "secret",
+			SessionTimeout: time.Hour,
+		},
 	})
+	do.ProvideValue(injector, &config.RedisClient{Client: redisClient})
+	do.ProvideValue(injector, &gorm.DB{})
 	Init(injector)
 
 	provided, err := do.Invoke[user.Service](injector)

@@ -15,6 +15,7 @@ import (
 	"github.com/samber/do/v2"
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/syncnest-io/syncnest-server/internal/config"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	userdao "github.com/syncnest-io/syncnest-server/internal/module/user/dao"
 	"github.com/syncnest-io/syncnest-server/internal/module/user/model"
@@ -28,13 +29,6 @@ type SeedUser struct {
 	Username    string
 	DisplayName string
 	Role        string
-}
-
-type Dependencies struct {
-	Redis      redis.Cmdable
-	Seed       SeedUser
-	Password   string
-	SessionTTL time.Duration
 }
 
 type Service struct {
@@ -57,15 +51,24 @@ func Init(i do.Injector) {
 }
 
 func New(i do.Injector) (user.Service, error) {
-	dependencies, err := do.Invoke[Dependencies](i)
+	cfg, err := do.Invoke[config.Config](i)
+	if err != nil {
+		return nil, err
+	}
+	redisClient, err := do.Invoke[*config.RedisClient](i)
 	if err != nil {
 		return nil, err
 	}
 	return NewWithDependencies(
-		dependencies.Redis,
-		dependencies.Seed,
-		dependencies.Password,
-		dependencies.SessionTTL,
+		redisClient.Client,
+		SeedUser{
+			ID:          1,
+			Username:    cfg.Auth.Username,
+			DisplayName: cfg.Auth.DisplayName,
+			Role:        "admin",
+		},
+		cfg.Auth.Password,
+		cfg.Auth.SessionTimeout,
 	)
 }
 

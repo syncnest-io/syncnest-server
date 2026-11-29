@@ -1,7 +1,6 @@
 package dao
 
 import (
-	"github.com/samber/do/v2"
 	"gorm.io/gorm"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
@@ -13,9 +12,8 @@ type UploadSessionDao struct {
 	*db.BaseDAO[model.UploadSession, model.UploadSessionFilter]
 }
 
-func NewUploadSessionDao(i do.Injector) (drive.UploadSessionDAO, error) {
-	dbConn := do.MustInvoke[*gorm.DB](i)
+func newUploadSessionDao(dbConn *gorm.DB) drive.UploadSessionDAO {
 	return &UploadSessionDao{
 		BaseDAO: db.NewBaseDAO[model.UploadSession, model.UploadSessionFilter](dbConn),
-	}, nil
+	}
 }

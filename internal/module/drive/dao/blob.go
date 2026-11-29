@@ -1,7 +1,6 @@
 package dao
 
 import (
-	"github.com/samber/do/v2"
 	"gorm.io/gorm"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
@@ -13,9 +12,8 @@ type BlobDao struct {
 	*db.BaseDAO[model.Blob, model.BlobFilter]
 }
 
-func NewBlobDao(i do.Injector) (drive.BlobDAO, error) {
-	dbConn := do.MustInvoke[*gorm.DB](i)
+func newBlobDao(dbConn *gorm.DB) drive.BlobDAO {
 	return &BlobDao{
 		BaseDAO: db.NewBaseDAO[model.Blob, model.BlobFilter](dbConn),
-	}, nil
+	}
 }

@@ -2,12 +2,14 @@ package dao
 
 import (
 	"github.com/samber/do/v2"
+	"gorm.io/gorm"
 )
 
 // Init 注册Dao
 func Init(i do.Injector) {
-	do.Provide(i, NewBlobDao)
-	do.Provide(i, NewEntryDao)
-	do.Provide(i, NewUploadSessionDao)
-	do.Provide(i, NewUploadPartDao)
+	dbConn := do.MustInvoke[*gorm.DB](i)
+	do.ProvideValue(i, newBlobDao(dbConn))
+	do.ProvideValue(i, newEntryDao(dbConn))
+	do.ProvideValue(i, newUploadSessionDao(dbConn))
+	do.ProvideValue(i, newUploadPartDao(dbConn))
 }

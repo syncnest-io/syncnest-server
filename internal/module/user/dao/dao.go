@@ -1,8 +1,12 @@
 package dao
 
-import "github.com/samber/do/v2"
+import (
+	"github.com/samber/do/v2"
+	"gorm.io/gorm"
+)
 
 func Init(i do.Injector) {
-	do.Provide(i, NewUserDao)
-	do.Provide(i, NewSessionDao)
+	dbConn := do.MustInvoke[*gorm.DB](i)
+	do.ProvideValue(i, newUserDao(dbConn))
+	do.ProvideValue(i, newSessionDao(dbConn))
 }
