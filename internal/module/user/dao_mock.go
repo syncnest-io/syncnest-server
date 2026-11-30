@@ -7,6 +7,7 @@ package user
 import (
 	context "context"
 	reflect "reflect"
+	time "time"
 
 	gomock "github.com/golang/mock/gomock"
 	model "github.com/syncnest-io/syncnest-server/internal/module/user/model"
@@ -361,4 +362,100 @@ func (m_2 *MockSessionDAO) UpdateOne(ctx context.Context, m *model.Session, upda
 func (mr *MockSessionDAOMockRecorder) UpdateOne(ctx, m, update interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOne", reflect.TypeOf((*MockSessionDAO)(nil).UpdateOne), ctx, m, update)
+}
+
+// MockSessionCacheDAO is a mock of SessionCacheDAO interface.
+type MockSessionCacheDAO struct {
+	ctrl     *gomock.Controller
+	recorder *MockSessionCacheDAOMockRecorder
+}
+
+// MockSessionCacheDAOMockRecorder is the mock recorder for MockSessionCacheDAO.
+type MockSessionCacheDAOMockRecorder struct {
+	mock *MockSessionCacheDAO
+}
+
+// NewMockSessionCacheDAO creates a new mock instance.
+func NewMockSessionCacheDAO(ctrl *gomock.Controller) *MockSessionCacheDAO {
+	mock := &MockSessionCacheDAO{ctrl: ctrl}
+	mock.recorder = &MockSessionCacheDAOMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockSessionCacheDAO) EXPECT() *MockSessionCacheDAOMockRecorder {
+	return m.recorder
+}
+
+// Create mocks base method.
+func (m *MockSessionCacheDAO) Create(ctx context.Context, sessionID string, session model.SessionCache, ttl time.Duration) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Create", ctx, sessionID, session, ttl)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Create indicates an expected call of Create.
+func (mr *MockSessionCacheDAOMockRecorder) Create(ctx, sessionID, session, ttl interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockSessionCacheDAO)(nil).Create), ctx, sessionID, session, ttl)
+}
+
+// Delete mocks base method.
+func (m *MockSessionCacheDAO) Delete(ctx context.Context, sessionID string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Delete", ctx, sessionID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Delete indicates an expected call of Delete.
+func (mr *MockSessionCacheDAOMockRecorder) Delete(ctx, sessionID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockSessionCacheDAO)(nil).Delete), ctx, sessionID)
+}
+
+// Get mocks base method.
+func (m *MockSessionCacheDAO) Get(ctx context.Context, sessionID string) (model.SessionCache, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Get", ctx, sessionID)
+	ret0, _ := ret[0].(model.SessionCache)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Get indicates an expected call of Get.
+func (mr *MockSessionCacheDAOMockRecorder) Get(ctx, sessionID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Get", reflect.TypeOf((*MockSessionCacheDAO)(nil).Get), ctx, sessionID)
+}
+
+// Revoke mocks base method.
+func (m *MockSessionCacheDAO) Revoke(ctx context.Context, sessionID string, session model.SessionCache) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Revoke", ctx, sessionID, session)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Revoke indicates an expected call of Revoke.
+func (mr *MockSessionCacheDAOMockRecorder) Revoke(ctx, sessionID, session interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Revoke", reflect.TypeOf((*MockSessionCacheDAO)(nil).Revoke), ctx, sessionID, session)
+}
+
+// Rotate mocks base method.
+func (m *MockSessionCacheDAO) Rotate(ctx context.Context, sessionID string, current, next model.SessionCache, ttl time.Duration) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Rotate", ctx, sessionID, current, next, ttl)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Rotate indicates an expected call of Rotate.
+func (mr *MockSessionCacheDAOMockRecorder) Rotate(ctx, sessionID, current, next, ttl interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Rotate", reflect.TypeOf((*MockSessionCacheDAO)(nil).Rotate), ctx, sessionID, current, next, ttl)
 }

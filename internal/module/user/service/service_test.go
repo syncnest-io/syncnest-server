@@ -4,21 +4,20 @@ import (
 	"context"
 	"errors"
 	"reflect"
-	"strings"
 	"testing"
 	"time"
 
-	"github.com/alicebob/miniredis/v2"
-	"github.com/redis/go-redis/v9"
 	"github.com/samber/do/v2"
 	"gorm.io/gorm"
 
 	"github.com/syncnest-io/syncnest-server/internal/config"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
+	userdao "github.com/syncnest-io/syncnest-server/internal/module/user/dao"
+	"github.com/syncnest-io/syncnest-server/pkg/cache"
 )
 
 func TestServiceLoginLifecycle(t *testing.T) {
-	service, redisServer := newTestService(t)
+	service := newTestService(t)
 	now := time.Unix(1_700_000_000, 0)
 	service.currentTime = func() time.Time { return now }
 
@@ -32,14 +31,6 @@ func TestServiceLoginLifecycle(t *testing.T) {
 	if tokens.AccessTokenExpiresAt.Sub(now) != accessTokenTTL || tokens.RefreshTokenExpiresAt.Sub(now) != refreshTokenTTL {
 		t.Fatalf("Login() expirations = %#v", tokens)
 	}
-	keys := redisServer.Keys()
-	if len(keys) != 1 || strings.Contains(keys[0], tokens.AccessToken) || strings.Contains(keys[0], tokens.RefreshToken) {
-		t.Fatalf("Redis keys = %#v, want one hashed session key", keys)
-	}
-	if ttl := redisServer.TTL(keys[0]); ttl != refreshTokenTTL {
-		t.Fatalf("session TTL = %s, want %s", ttl, refreshTokenTTL)
-	}
-
 	currentUser, err := service.Current(context.Background(), tokens.AccessToken)
 	if err != nil || !reflect.DeepEqual(currentUser, loggedInUser) {
 		t.Fatalf("Current() = %#v, %v", currentUser, err)
@@ -61,7 +52,7 @@ func TestServiceLoginLifecycle(t *testing.T) {
 }
 
 func TestServiceRefreshesExpiredAccessToken(t *testing.T) {
-	service, _ := newTestService(t)
+	service := newTestService(t)
 	now := time.Unix(1_700_000_000, 0)
 	service.currentTime = func() time.Time { return now }
 	_, tokens, err := service.Login(context.Background(), "admin", "secret")
@@ -83,7 +74,7 @@ func TestServiceRefreshesExpiredAccessToken(t *testing.T) {
 }
 
 func TestServiceRejectsExpiredRefreshToken(t *testing.T) {
-	service, _ := newTestService(t)
+	service := newTestService(t)
 	now := time.Unix(1_700_000_000, 0)
 	service.currentTime = func() time.Time { return now }
 	_, tokens, err := service.Login(context.Background(), "admin", "secret")
@@ -98,7 +89,7 @@ func TestServiceRejectsExpiredRefreshToken(t *testing.T) {
 }
 
 func TestServiceRejectsWrongTokenType(t *testing.T) {
-	service, _ := newTestService(t)
+	service := newTestService(t)
 	_, tokens, err := service.Login(context.Background(), "admin", "secret")
 	if err != nil {
 		t.Fatal(err)
@@ -112,17 +103,13 @@ func TestServiceRejectsWrongTokenType(t *testing.T) {
 }
 
 func TestServiceRejectsInvalidPassword(t *testing.T) {
-	service, _ := newTestService(t)
+	service := newTestService(t)
 	if _, _, err := service.Login(context.Background(), "admin", "wrong"); !errors.Is(err, user.ErrInvalidCredentials) {
 		t.Fatalf("Login() error = %v, want ErrInvalidCredentials", err)
 	}
 }
 
 func TestInitProvidesService(t *testing.T) {
-	redisServer := miniredis.RunT(t)
-	redisClient := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
-	t.Cleanup(func() { _ = redisClient.Close() })
-
 	injector := do.New()
 	do.ProvideValue(injector, config.Config{
 		Auth: config.Auth{
@@ -131,7 +118,7 @@ func TestInitProvidesService(t *testing.T) {
 			JWTSecret: testJWTSecret,
 		},
 	})
-	do.ProvideValue(injector, redisClient)
+	do.ProvideValue[cache.Cache](injector, cache.NewMemory())
 	do.ProvideValue(injector, &gorm.DB{})
 	Init(injector)
 
@@ -146,13 +133,19 @@ func TestInitProvidesService(t *testing.T) {
 
 const testJWTSecret = "test-jwt-secret-at-least-32-bytes"
 
-func newTestService(t *testing.T) (*Service, *miniredis.Miniredis) {
+func newTestService(t *testing.T) *Service {
 	t.Helper()
-	redisServer := miniredis.RunT(t)
-	redisClient := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
-	t.Cleanup(func() { _ = redisClient.Close() })
 
-	service, err := NewWithDependencies(redisClient, SeedUser{
+	injector := do.New()
+	do.ProvideValue[cache.Cache](injector, cache.NewMemory())
+	do.ProvideValue(injector, &gorm.DB{})
+	userdao.Init(injector)
+	sessions, err := do.Invoke[user.SessionCacheDAO](injector)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	service, err := NewWithDependencies(sessions, SeedUser{
 		ID:          1,
 		Username:    "Admin",
 		DisplayName: "Administrator",
@@ -161,5 +154,5 @@ func newTestService(t *testing.T) (*Service, *miniredis.Miniredis) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return service, redisServer
+	return service
 }

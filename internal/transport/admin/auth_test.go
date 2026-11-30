@@ -7,31 +7,28 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connectinprocess"
-	"github.com/alicebob/miniredis/v2"
-	"github.com/redis/go-redis/v9"
 	"github.com/samber/do/v2"
-	"github.com/syncnest-io/syncnest-server/internal/module/user"
+	"gorm.io/gorm"
+
+	"github.com/syncnest-io/syncnest-server/internal/config"
 	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
 	"github.com/syncnest-io/syncnest-server/internal/server"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
+	"github.com/syncnest-io/syncnest-server/pkg/cache"
 	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
 )
 
 func TestAuthenticationRPCs(t *testing.T) {
-	redisServer := miniredis.RunT(t)
-	redisClient := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
-	t.Cleanup(func() { _ = redisClient.Close() })
-	users, err := userservice.NewWithDependencies(redisClient, userservice.SeedUser{
-		ID:          1,
-		Username:    "admin",
-		DisplayName: "Administrator",
-		Role:        "admin",
-	}, "secret", "test-jwt-secret-at-least-32-bytes")
-	if err != nil {
-		t.Fatal(err)
-	}
 	injector := do.New()
-	do.ProvideValue[user.Service](injector, users)
+	do.ProvideValue(injector, config.Config{Auth: config.Auth{
+		Username:    "admin",
+		Password:    "secret",
+		DisplayName: "Administrator",
+		JWTSecret:   "test-jwt-secret-at-least-32-bytes",
+	}})
+	do.ProvideValue[cache.Cache](injector, cache.NewMemory())
+	do.ProvideValue(injector, &gorm.DB{})
+	userservice.Init(injector)
 	admin.Init(injector, server.Profile{Version: "test", StartedAt: time.Unix(1, 0)})
 	adminService, err := do.Invoke[syncnestv1.AdminServiceHandler](injector)
 	if err != nil {

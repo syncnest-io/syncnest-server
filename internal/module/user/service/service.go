@@ -3,17 +3,13 @@ package service
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/base64"
-	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/redis/go-redis/v9"
 	"github.com/samber/do/v2"
 	"golang.org/x/crypto/bcrypt"
 
@@ -24,23 +20,12 @@ import (
 )
 
 const (
-	sessionKeyPrefix = "syncnest:user:session:"
 	jwtIssuer        = "syncnest"
 	jwtAudience      = "syncnest-admin"
 	accessTokenType  = "access"
 	refreshTokenType = "refresh"
 	accessTokenTTL   = 15 * time.Minute
 	refreshTokenTTL  = 7 * 24 * time.Hour
-	rotateSessionLua = `
-local current = redis.call("GET", KEYS[1])
-if not current then return 0 end
-if current ~= ARGV[1] then return -1 end
-redis.call("SET", KEYS[1], ARGV[2], "PX", ARGV[3])
-return 1`
-	revokeSessionLua = `
-local current = redis.call("GET", KEYS[1])
-if not current or current ~= ARGV[1] then return 0 end
-return redis.call("DEL", KEYS[1])`
 )
 
 type SeedUser struct {
@@ -51,7 +36,7 @@ type SeedUser struct {
 }
 
 type Service struct {
-	redis       redis.Cmdable
+	sessions    user.SessionCacheDAO
 	users       map[string]storedUser
 	jwtSecret   []byte
 	currentTime func() time.Time
@@ -70,11 +55,6 @@ type tokenClaims struct {
 	jwt.RegisteredClaims
 }
 
-type sessionState struct {
-	Username       string `json:"username"`
-	RefreshTokenID string `json:"refresh_token_id"`
-}
-
 func Init(i do.Injector) {
 	userdao.Init(i)
 	do.Provide(i, New)
@@ -85,12 +65,12 @@ func New(i do.Injector) (user.Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	redisClient, err := do.Invoke[*redis.Client](i)
+	sessions, err := do.Invoke[user.SessionCacheDAO](i)
 	if err != nil {
 		return nil, err
 	}
 	return NewWithDependencies(
-		redisClient,
+		sessions,
 		SeedUser{
 			ID:          1,
 			Username:    cfg.Auth.Username,
@@ -102,7 +82,7 @@ func New(i do.Injector) (user.Service, error) {
 	)
 }
 
-func NewWithDependencies(redisClient redis.Cmdable, seed SeedUser, password, jwtSecret string) (*Service, error) {
+func NewWithDependencies(sessions user.SessionCacheDAO, seed SeedUser, password, jwtSecret string) (*Service, error) {
 	initialUser := model.User{
 		ID:          seed.ID,
 		Username:    seed.Username,
@@ -110,8 +90,8 @@ func NewWithDependencies(redisClient redis.Cmdable, seed SeedUser, password, jwt
 		Role:        model.Role(seed.Role),
 	}
 	username := normalizeUsername(initialUser.Username)
-	if redisClient == nil {
-		return nil, errors.New("redis client is required")
+	if sessions == nil {
+		return nil, errors.New("session cache DAO is required")
 	}
 	if username == "" || password == "" || len(jwtSecret) < 32 {
 		return nil, errors.New("username, password, and a JWT secret of at least 32 bytes are required")
@@ -123,7 +103,7 @@ func NewWithDependencies(redisClient redis.Cmdable, seed SeedUser, password, jwt
 	}
 	initialUser.Username = username
 	return &Service{
-		redis: redisClient,
+		sessions: sessions,
 		users: map[string]storedUser{
 			username: {user: initialUser, passwordHash: passwordHash},
 		},
@@ -150,11 +130,8 @@ func (s *Service) Login(ctx context.Context, username, password string) (model.U
 	if err != nil {
 		return model.User{}, user.TokenPair{}, err
 	}
-	state, err := json.Marshal(sessionState{Username: stored.user.Username, RefreshTokenID: refreshTokenID})
-	if err != nil {
-		return model.User{}, user.TokenPair{}, fmt.Errorf("encode session: %w", err)
-	}
-	if err := s.redis.Set(ctx, sessionKey(sessionID), state, refreshTokenTTL).Err(); err != nil {
+	state := model.SessionCache{Username: stored.user.Username, RefreshTokenID: refreshTokenID}
+	if err := s.sessions.Create(ctx, sessionID, state, refreshTokenTTL); err != nil {
 		return model.User{}, user.TokenPair{}, fmt.Errorf("store session: %w", err)
 	}
 	return stored.user, tokens, nil
@@ -168,7 +145,7 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (user.TokenP
 	if err != nil {
 		return user.TokenPair{}, user.ErrInvalidSession
 	}
-	currentState, state, err := s.loadSessionState(ctx, claims)
+	state, err := s.loadSession(ctx, claims)
 	if err != nil {
 		return user.TokenPair{}, err
 	}
@@ -179,15 +156,12 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (user.TokenP
 	if err != nil {
 		return user.TokenPair{}, err
 	}
-	nextState, err := json.Marshal(sessionState{Username: state.Username, RefreshTokenID: refreshTokenID})
-	if err != nil {
-		return user.TokenPair{}, fmt.Errorf("encode session: %w", err)
-	}
-	result, err := s.redis.Eval(ctx, rotateSessionLua, []string{sessionKey(claims.SessionID)}, currentState, nextState, refreshTokenTTL.Milliseconds()).Int()
+	nextState := model.SessionCache{Username: state.Username, RefreshTokenID: refreshTokenID}
+	rotated, err := s.sessions.Rotate(ctx, claims.SessionID, state, nextState, refreshTokenTTL)
 	if err != nil {
 		return user.TokenPair{}, fmt.Errorf("rotate session: %w", err)
 	}
-	if result != 1 {
+	if !rotated {
 		return user.TokenPair{}, user.ErrInvalidSession
 	}
 	return tokens, nil
@@ -205,34 +179,27 @@ func (s *Service) Current(ctx context.Context, accessToken string) (model.User, 
 }
 
 func (s *Service) loadSessionUser(ctx context.Context, claims *tokenClaims) (model.User, error) {
-	_, state, err := s.loadSessionState(ctx, claims)
+	state, err := s.loadSession(ctx, claims)
 	if err != nil {
 		return model.User{}, err
 	}
 	stored, ok := s.users[normalizeUsername(state.Username)]
 	if !ok {
-		_ = s.redis.Del(ctx, sessionKey(claims.SessionID)).Err()
+		_ = s.sessions.Delete(ctx, claims.SessionID)
 		return model.User{}, user.ErrInvalidSession
 	}
 	return stored.user, nil
 }
 
-func (s *Service) loadSessionState(ctx context.Context, claims *tokenClaims) (string, sessionState, error) {
-	rawState, err := s.redis.Get(ctx, sessionKey(claims.SessionID)).Result()
-	if errors.Is(err, redis.Nil) {
-		return "", sessionState{}, user.ErrInvalidSession
-	}
+func (s *Service) loadSession(ctx context.Context, claims *tokenClaims) (model.SessionCache, error) {
+	state, err := s.sessions.Get(ctx, claims.SessionID)
 	if err != nil {
-		return "", sessionState{}, fmt.Errorf("load session: %w", err)
+		return model.SessionCache{}, err
 	}
-	var state sessionState
-	if err := json.Unmarshal([]byte(rawState), &state); err != nil {
-		return "", sessionState{}, fmt.Errorf("decode session: %w", err)
+	if state.Username != claims.Subject {
+		return model.SessionCache{}, user.ErrInvalidSession
 	}
-	if state.Username != claims.Subject || state.RefreshTokenID == "" {
-		return "", sessionState{}, user.ErrInvalidSession
-	}
-	return rawState, state, nil
+	return state, nil
 }
 
 func (s *Service) Logout(ctx context.Context, refreshToken string) error {
@@ -243,12 +210,16 @@ func (s *Service) Logout(ctx context.Context, refreshToken string) error {
 	if err != nil {
 		return user.ErrInvalidSession
 	}
-	currentState, state, err := s.loadSessionState(ctx, claims)
+	state, err := s.loadSession(ctx, claims)
 	if err != nil || state.RefreshTokenID != claims.ID {
 		return user.ErrInvalidSession
 	}
-	if _, err := s.redis.Eval(ctx, revokeSessionLua, []string{sessionKey(claims.SessionID)}, currentState).Int(); err != nil {
+	revoked, err := s.sessions.Revoke(ctx, claims.SessionID, state)
+	if err != nil {
 		return fmt.Errorf("revoke session: %w", err)
+	}
+	if !revoked {
+		return user.ErrInvalidSession
 	}
 	return nil
 }
@@ -333,9 +304,4 @@ func newTokenID() (string, error) {
 		return "", err
 	}
 	return base64.RawURLEncoding.EncodeToString(random), nil
-}
-
-func sessionKey(sessionID string) string {
-	hash := sha256.Sum256([]byte(sessionID))
-	return sessionKeyPrefix + hex.EncodeToString(hash[:])
 }

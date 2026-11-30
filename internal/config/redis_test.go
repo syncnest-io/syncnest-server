@@ -7,6 +7,8 @@ import (
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
 	"github.com/samber/do/v2"
+
+	"github.com/syncnest-io/syncnest-server/pkg/cache"
 )
 
 func TestRedisClientLifecycle(t *testing.T) {
@@ -20,6 +22,13 @@ func TestRedisClientLifecycle(t *testing.T) {
 	}
 	if err := client.Ping(context.Background()).Err(); err != nil {
 		t.Fatalf("Ping() error = %v", err)
+	}
+	cacheStore, err := do.Invoke[cache.Cache](injector)
+	if err != nil {
+		t.Fatalf("Invoke cache error = %v", err)
+	}
+	if err := cacheStore.Set(context.Background(), "key", []byte("value"), 0); err != nil {
+		t.Fatalf("cache Set() error = %v", err)
 	}
 
 	report := injector.Shutdown()

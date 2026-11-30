@@ -78,6 +78,7 @@ func (c Config) Init(i do.Injector) {
 	do.Provide(i, NewGormDB)
 	do.Provide(i, NewCacheClient)
 	do.Provide(i, NewRedisClient)
+	do.Provide(i, NewCache)
 }
 
 // CheckReady 检查数据库、Redis连接

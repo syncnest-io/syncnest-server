@@ -3,6 +3,7 @@ package user
 
 import (
 	"context"
+	"time"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
@@ -30,4 +31,12 @@ type SessionDAO interface {
 	FindOne(ctx context.Context, filter *model.SessionFilter, opts ...db.Option) (*model.Session, error)
 	Delete(ctx context.Context, filter *model.SessionFilter) (int64, error)
 	DeleteOne(ctx context.Context, m *model.Session) error
+}
+
+type SessionCacheDAO interface {
+	Create(ctx context.Context, sessionID string, session model.SessionCache, ttl time.Duration) error
+	Get(ctx context.Context, sessionID string) (model.SessionCache, error)
+	Rotate(ctx context.Context, sessionID string, current, next model.SessionCache, ttl time.Duration) (bool, error)
+	Delete(ctx context.Context, sessionID string) error
+	Revoke(ctx context.Context, sessionID string, session model.SessionCache) (bool, error)
 }

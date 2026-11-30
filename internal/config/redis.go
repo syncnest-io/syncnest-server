@@ -7,6 +7,8 @@ import (
 
 	"github.com/redis/go-redis/v9"
 	"github.com/samber/do/v2"
+
+	"github.com/syncnest-io/syncnest-server/pkg/cache"
 )
 
 type CacheClient struct {
@@ -41,6 +43,14 @@ func NewRedisClient(i do.Injector) (*redis.Client, error) {
 		return nil, err
 	}
 	return client.Redis, nil
+}
+
+func NewCache(i do.Injector) (cache.Cache, error) {
+	client, err := do.Invoke[*redis.Client](i)
+	if err != nil {
+		return nil, err
+	}
+	return cache.NewRedis(client), nil
 }
 
 func checkRedisReady(ctx context.Context, i do.Injector) error {
