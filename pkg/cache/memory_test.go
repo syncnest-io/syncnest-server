@@ -75,6 +75,66 @@ func TestMemoryCompareOperations(t *testing.T) {
 	}
 }
 
+func TestMemoryEvictsLeastRecentlyUsed(t *testing.T) {
+	ctx := context.Background()
+	store := NewMemoryWithCapacity(2)
+	if err := store.Set(ctx, "first", []byte("1"), 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Set(ctx, "second", []byte("2"), 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Get(ctx, "first"); err != nil {
+		t.Fatalf("Get(first) error = %v", err)
+	}
+	if err := store.Set(ctx, "third", []byte("3"), 0); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := store.Get(ctx, "second"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("Get(second) error = %v, want ErrNotFound", err)
+	}
+	for _, key := range []string{"first", "third"} {
+		if _, err := store.Get(ctx, key); err != nil {
+			t.Fatalf("Get(%s) error = %v", key, err)
+		}
+	}
+}
+
+func TestMemoryUpdateRefreshesRecency(t *testing.T) {
+	ctx := context.Background()
+	store := NewMemoryWithCapacity(2)
+	if err := store.Set(ctx, "first", []byte("1"), 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Set(ctx, "second", []byte("2"), 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Set(ctx, "first", []byte("updated"), 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Set(ctx, "third", []byte("3"), 0); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := store.Get(ctx, "second"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("Get(second) error = %v, want ErrNotFound", err)
+	}
+	got, err := store.Get(ctx, "first")
+	if err != nil || string(got) != "updated" {
+		t.Fatalf("Get(first) = %q, %v", got, err)
+	}
+}
+
+func TestNewMemoryWithCapacityRejectsInvalidCapacity(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Fatal("NewMemoryWithCapacity(0) did not panic")
+		}
+	}()
+	NewMemoryWithCapacity(0)
+}
+
 func TestMemoryCompareAndSwapIsAtomic(t *testing.T) {
 	ctx := context.Background()
 	store := NewMemory()

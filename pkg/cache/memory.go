@@ -2,27 +2,42 @@ package cache
 
 import (
 	"bytes"
+	"container/list"
 	"context"
 	"sync"
 	"time"
 )
 
+const DefaultMemoryCapacity = 10_000
+
 type memoryEntry struct {
+	key       string
 	value     []byte
 	expiresAt time.Time
 }
 
 type Memory struct {
 	mu          sync.Mutex
-	entries     map[string]memoryEntry
+	entries     map[string]*list.Element
+	recency     *list.List
+	capacity    int
 	currentTime func() time.Time
 }
 
 var _ Cache = (*Memory)(nil)
 
 func NewMemory() *Memory {
+	return NewMemoryWithCapacity(DefaultMemoryCapacity)
+}
+
+func NewMemoryWithCapacity(capacity int) *Memory {
+	if capacity <= 0 {
+		panic("cache: memory capacity must be positive")
+	}
 	return &Memory{
-		entries:     make(map[string]memoryEntry),
+		entries:     make(map[string]*list.Element, capacity),
+		recency:     list.New(),
+		capacity:    capacity,
 		currentTime: time.Now,
 	}
 }
@@ -33,7 +48,16 @@ func (m *Memory) Set(ctx context.Context, key string, value []byte, ttl time.Dur
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.entries[key] = memoryEntry{value: clone(value), expiresAt: expiresAt(m.currentTime(), ttl)}
+	entry := &memoryEntry{key: key, value: clone(value), expiresAt: expiresAt(m.currentTime(), ttl)}
+	if element, ok := m.entries[key]; ok {
+		element.Value = entry
+		m.recency.MoveToFront(element)
+		return nil
+	}
+	m.entries[key] = m.recency.PushFront(entry)
+	if m.recency.Len() > m.capacity {
+		m.removeElement(m.recency.Back())
+	}
 	return nil
 }
 
@@ -56,7 +80,9 @@ func (m *Memory) Delete(ctx context.Context, key string) error {
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	delete(m.entries, key)
+	if element, ok := m.entries[key]; ok {
+		m.removeElement(element)
+	}
 	return nil
 }
 
@@ -70,7 +96,8 @@ func (m *Memory) CompareAndSwap(ctx context.Context, key string, oldValue, newVa
 	if !ok || !bytes.Equal(entry.value, oldValue) {
 		return false, nil
 	}
-	m.entries[key] = memoryEntry{value: clone(newValue), expiresAt: expiresAt(m.currentTime(), ttl)}
+	entry.value = clone(newValue)
+	entry.expiresAt = expiresAt(m.currentTime(), ttl)
 	return true, nil
 }
 
@@ -84,20 +111,28 @@ func (m *Memory) CompareAndDelete(ctx context.Context, key string, value []byte)
 	if !ok || !bytes.Equal(entry.value, value) {
 		return false, nil
 	}
-	delete(m.entries, key)
+	m.removeElement(m.entries[key])
 	return true, nil
 }
 
-func (m *Memory) get(key string) (memoryEntry, bool) {
-	entry, ok := m.entries[key]
+func (m *Memory) get(key string) (*memoryEntry, bool) {
+	element, ok := m.entries[key]
 	if !ok {
-		return memoryEntry{}, false
+		return nil, false
 	}
+	entry := element.Value.(*memoryEntry)
 	if !entry.expiresAt.IsZero() && !m.currentTime().Before(entry.expiresAt) {
-		delete(m.entries, key)
-		return memoryEntry{}, false
+		m.removeElement(element)
+		return nil, false
 	}
+	m.recency.MoveToFront(element)
 	return entry, true
+}
+
+func (m *Memory) removeElement(element *list.Element) {
+	entry := element.Value.(*memoryEntry)
+	delete(m.entries, entry.key)
+	m.recency.Remove(element)
 }
 
 func expiresAt(now time.Time, ttl time.Duration) time.Time {

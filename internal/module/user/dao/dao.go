@@ -8,9 +8,12 @@ import (
 )
 
 func Init(i do.Injector) {
-	dbConn := do.MustInvoke[*gorm.DB](i)
+	// Cache
 	cacheStore := do.MustInvoke[cache.Cache](i)
+	do.ProvideValue(i, newSessionCacheDao(cacheStore))
+
+	// Database
+	dbConn := do.MustInvoke[*gorm.DB](i)
 	do.ProvideValue(i, newUserDao(dbConn))
 	do.ProvideValue(i, newSessionDao(dbConn))
-	do.ProvideValue(i, newSessionCacheDao(cacheStore))
 }
