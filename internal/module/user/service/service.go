@@ -21,7 +21,6 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	userdao "github.com/syncnest-io/syncnest-server/internal/module/user/dao"
 	"github.com/syncnest-io/syncnest-server/internal/module/user/model"
-	"github.com/syncnest-io/syncnest-server/pkg/db"
 )
 
 const (
@@ -105,7 +104,7 @@ func New(i do.Injector) (user.Service, error) {
 
 func NewWithDependencies(redisClient redis.Cmdable, seed SeedUser, password, jwtSecret string) (*Service, error) {
 	initialUser := model.User{
-		Model:       db.Model{ID: seed.ID},
+		ID:          seed.ID,
 		Username:    seed.Username,
 		DisplayName: seed.DisplayName,
 		Role:        model.Role(seed.Role),
@@ -296,15 +295,13 @@ func (s *Service) signToken(username, sessionID, tokenType, tokenID string, issu
 	claims := tokenClaims{
 		TokenType: tokenType,
 		SessionID: sessionID,
-		RegisteredClaims: jwt.RegisteredClaims{
-			Issuer:    jwtIssuer,
-			Subject:   username,
-			Audience:  jwt.ClaimStrings{jwtAudience},
-			ExpiresAt: jwt.NewNumericDate(expiresAt),
-			IssuedAt:  jwt.NewNumericDate(issuedAt),
-			NotBefore: jwt.NewNumericDate(issuedAt),
-			ID:        tokenID,
-		},
+		Issuer:    jwtIssuer,
+		Subject:   username,
+		Audience:  jwt.ClaimStrings{jwtAudience},
+		ExpiresAt: jwt.NewNumericDate(expiresAt),
+		IssuedAt:  jwt.NewNumericDate(issuedAt),
+		NotBefore: jwt.NewNumericDate(issuedAt),
+		ID:        tokenID,
 	}
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(s.jwtSecret)
 }

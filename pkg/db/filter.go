@@ -72,7 +72,7 @@ func BuildQuery(f any) (string, []any, error) {
 		field := t.Field(i)
 		fieldVal := v.Field(i)
 
-		ef, ok := fieldVal.Interface().(exprFilter)
+		ef, ok := reflect.TypeAssert[exprFilter](fieldVal)
 		if !ok {
 			continue
 		}

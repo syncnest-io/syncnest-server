@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
 	"os"
 	"strconv"
@@ -142,9 +143,7 @@ func loadEnvironment(dotenvPath string) (map[string]string, error) {
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("load dotenv: %w", err)
 	}
-	for key, value := range dotenv {
-		environment[key] = value
-	}
+	maps.Copy(environment, dotenv)
 	for _, item := range os.Environ() {
 		key, value, ok := strings.Cut(item, "=")
 		if ok {
