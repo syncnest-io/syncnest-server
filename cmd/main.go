@@ -46,6 +46,7 @@ func run(args []string, stderr io.Writer) error {
 		return err
 	}
 	logger := newLogger(cfg.Log.Level)
+	logger.Debug("config info", "config", cfg)
 	logger.Info("starting syncnest",
 		"version", version,
 		"build_time", buildTime,

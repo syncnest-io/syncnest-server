@@ -13,6 +13,7 @@ import (
 	"github.com/caarlos0/env/v8"
 	"github.com/pelletier/go-toml/v2"
 	"github.com/samber/do/v2"
+	"github.com/subosito/gotenv"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -91,6 +92,10 @@ func (c Config) CheckReady(i do.Injector) error {
 }
 
 func Load(path string) (Config, error) {
+	return load(path, ".env")
+}
+
+func load(path, dotenvPath string) (Config, error) {
 	if strings.TrimSpace(path) == "" {
 		return Config{}, errors.New("config path is required")
 	}
@@ -104,7 +109,11 @@ func Load(path string) (Config, error) {
 		return Config{}, fmt.Errorf("decode config: %w", err)
 	}
 
-	if err := env.ParseWithOptions(&cfg, env.Options{Prefix: envPrefix}); err != nil {
+	environment, err := loadEnvironment(dotenvPath)
+	if err != nil {
+		return Config{}, err
+	}
+	if err := env.ParseWithOptions(&cfg, env.Options{Prefix: envPrefix, Environment: environment}); err != nil {
 		return Config{}, fmt.Errorf("parse environment: %w", err)
 	}
 	if cfg.Server.Shutdown != "" {
@@ -125,6 +134,24 @@ func Load(path string) (Config, error) {
 		return Config{}, err
 	}
 	return cfg, nil
+}
+
+func loadEnvironment(dotenvPath string) (map[string]string, error) {
+	environment := make(map[string]string)
+	dotenv, err := gotenv.Read(dotenvPath)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("load dotenv: %w", err)
+	}
+	for key, value := range dotenv {
+		environment[key] = value
+	}
+	for _, item := range os.Environ() {
+		key, value, ok := strings.Cut(item, "=")
+		if ok {
+			environment[key] = value
+		}
+	}
+	return environment, nil
 }
 
 func (c Config) Validate() error {

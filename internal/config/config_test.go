@@ -50,6 +50,47 @@ func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
 	}
 }
 
+func TestLoadAppliesDotenvAndPreservesEnvironmentPriority(t *testing.T) {
+	path := writeTestConfig(t)
+	dotenvPath := filepath.Join(t.TempDir(), ".env")
+	contents := []byte("SYNCNEST_AUTH_USERNAME=dotenv-user\nSYNCNEST_ADMIN_PORT=9080\n")
+	if err := os.WriteFile(dotenvPath, contents, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SYNCNEST_ADMIN_PORT", "9081")
+
+	cfg, err := load(path, dotenvPath)
+	if err != nil {
+		t.Fatalf("load() error = %v", err)
+	}
+	if cfg.Auth.Username != "dotenv-user" {
+		t.Fatalf("Auth.Username = %q, want dotenv-user", cfg.Auth.Username)
+	}
+	if cfg.Admin.Port != 9081 {
+		t.Fatalf("Admin.Port = %d, want environment override 9081", cfg.Admin.Port)
+	}
+}
+
+func TestLoadIgnoresMissingDotenv(t *testing.T) {
+	path := writeTestConfig(t)
+	if _, err := load(path, filepath.Join(t.TempDir(), ".env")); err != nil {
+		t.Fatalf("load() error = %v", err)
+	}
+}
+
+func TestLoadRejectsInvalidDotenv(t *testing.T) {
+	path := writeTestConfig(t)
+	dotenvPath := filepath.Join(t.TempDir(), ".env")
+	if err := os.WriteFile(dotenvPath, []byte("invalid dotenv line\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := load(path, dotenvPath)
+	if err == nil || !strings.Contains(err.Error(), "load dotenv") {
+		t.Fatalf("load() error = %v, want dotenv parse error", err)
+	}
+}
+
 func TestLoadRejectsInvalidEnvironmentValue(t *testing.T) {
 	path := writeTestConfig(t)
 	t.Setenv("SYNCNEST_ADMIN_PORT", "invalid")

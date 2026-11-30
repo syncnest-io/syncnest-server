@@ -68,6 +68,9 @@ SYNCNEST_DESKTOP_PORT=9081 \
 go run ./cmd serve --config configs/config.toml
 ```
 
+启动时也会读取当前工作目录下可选的 `.env` 文件。系统环境变量的优先级高于
+`.env`，其中的变量同样使用 `SYNCNEST_` 前缀。
+
 Web 管理端允许的来源由 `admin.allowed_origins` 配置，也可以用逗号分隔的
 `SYNCNEST_ADMIN_ALLOWED_ORIGINS` 覆盖。生产环境应配置为管理前端的准确来源。
 

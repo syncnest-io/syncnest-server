@@ -29,4 +29,4 @@ db = 0
 shutdown_timeout = "10s"
 
 [log]
-level = "info"
+level = "debug"

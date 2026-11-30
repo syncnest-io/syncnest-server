@@ -13,6 +13,7 @@ require (
 	github.com/redis/go-redis/v9 v9.17.2
 	github.com/samber/do/v2 v2.1.0
 	github.com/samber/lo v1.53.0
+	github.com/subosito/gotenv v1.6.0
 	golang.org/x/crypto v0.58.0
 	golang.org/x/net v0.61.0
 	golang.org/x/sync v0.25.0
