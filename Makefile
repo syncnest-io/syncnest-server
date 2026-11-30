@@ -1,4 +1,7 @@
-.PHONY: build generate test run dev web-install web-build web-dev
+COMPOSE = docker compose -f deployments/docker-compose.yml
+COMPOSE_DEV = $(COMPOSE) -f deployments/docker-compose.dev.yml
+
+.PHONY: build generate test run dev dev-down web-install web-build web-dev
 
 build:
 	go build ./...
@@ -14,7 +17,10 @@ run:
 	go run ./cmd serve --config configs/config.toml
 
 dev:
-	go tool gowatch
+	$(COMPOSE_DEV) up --build
+
+dev-down:
+	$(COMPOSE_DEV) down
 
 web-install:
 	npm --prefix web install

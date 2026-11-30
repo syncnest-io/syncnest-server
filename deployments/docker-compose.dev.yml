@@ -1,0 +1,16 @@
+services:
+  syncnest-server:
+    build:
+      target: development
+    image: syncnest-server:dev
+    command: ["go", "tool", "gowatch"]
+    restart: "no"
+    read_only: false
+    volumes:
+      - ..:/src
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+volumes:
+  go-mod-cache:
+  go-build-cache:

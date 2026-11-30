@@ -1,4 +1,4 @@
-FROM golang:1.27.3-alpine AS builder
+FROM golang:1.27.3-alpine AS development
 
 WORKDIR /src
 
@@ -6,6 +6,11 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
+
+CMD ["go", "tool", "gowatch"]
+
+FROM development AS builder
+
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/syncnest-server ./cmd
 
 FROM alpine:3.22

@@ -35,7 +35,9 @@ make dev
 ```
 
 `make dev` 使用 Gowatch 启动后端；Go 源码、TOML 配置或 `.env` 文件变化时会
-自动重新编译并重启服务。无需热更新时可使用 `make run`。
+自动重新编译并重启服务。后端、MySQL 和 Redis 运行在 Docker Compose 中，源码
+挂载到开发容器，Gowatch 在容器内运行。使用 `make dev-down` 停止开发环境。
+无需容器或热更新时可使用 `make run`。
 
 另开一个终端启动 Web 开发服务器：
 
