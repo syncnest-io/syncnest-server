@@ -15,7 +15,6 @@ require (
 	github.com/samber/lo v1.53.0
 	github.com/subosito/gotenv v1.6.0
 	golang.org/x/crypto v0.58.0
-	golang.org/x/net v0.61.0
 	golang.org/x/sync v0.25.0
 	google.golang.org/protobuf v1.36.12
 	gorm.io/driver/mysql v1.6.0

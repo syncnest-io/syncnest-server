@@ -13,6 +13,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/samber/do/v2"
 
+	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
 	"github.com/syncnest-io/syncnest-server/internal/server"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
@@ -86,12 +87,14 @@ func TestAdminCORSPreflight(t *testing.T) {
 func newHandlerInjector(t *testing.T) do.Injector {
 	t.Helper()
 	injector := do.New()
-	do.ProvideValue[syncnestv1.AdminServiceHandler](injector, newAdminService(t))
-	do.ProvideValue[syncnestv1.DesktopServiceHandler](injector, desktop.NewWithDependencies(server.Profile{Version: "test"}))
+	do.ProvideValue[user.Service](injector, newUserService(t))
+	profile := server.Profile{Version: "test", StartedAt: time.Unix(1, 0)}
+	admin.Init(injector, profile)
+	desktop.Init(injector, profile)
 	return injector
 }
 
-func newAdminService(t *testing.T) *admin.Service {
+func newUserService(t *testing.T) user.Service {
 	t.Helper()
 	redisServer := miniredis.RunT(t)
 	redisClient := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
@@ -100,5 +103,5 @@ func newAdminService(t *testing.T) *admin.Service {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return admin.NewWithDependencies(server.Profile{Version: "test", StartedAt: time.Unix(1, 0)}, users)
+	return users
 }

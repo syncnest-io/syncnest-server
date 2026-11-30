@@ -9,9 +9,6 @@ import (
 	"net/http"
 	"sync"
 	"time"
-
-	"golang.org/x/net/http2"
-	"golang.org/x/net/http2/h2c"
 )
 
 type Endpoint struct {
@@ -40,12 +37,17 @@ func (g *Group) Run(ctx context.Context) error {
 		return err
 	}
 
+	protocols := new(http.Protocols)
+	protocols.SetHTTP1(true)
+	protocols.SetUnencryptedHTTP2(true)
+
 	servers := make([]*http.Server, len(g.endpoints))
 	results := make(chan error, len(g.endpoints))
 	for index, endpoint := range g.endpoints {
 		server := &http.Server{
 			Addr:              endpoint.Addr,
-			Handler:           h2c.NewHandler(endpoint.Handler, &http2.Server{}),
+			Handler:           endpoint.Handler,
+			Protocols:         protocols,
 			ReadHeaderTimeout: 10 * time.Second,
 			IdleTimeout:       2 * time.Minute,
 		}
