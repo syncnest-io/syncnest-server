@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"time"
 
@@ -15,7 +14,6 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/server"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
 	"github.com/syncnest-io/syncnest-server/internal/transport/desktop"
-	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
 )
 
 type BuildInfo struct {
@@ -30,7 +28,10 @@ type App struct {
 }
 
 func New(cfg config.Config, build BuildInfo, logger *slog.Logger) (app *App, err error) {
-	startedAt := time.Now()
+	profile := server.Profile{
+		Version:   build.Version,
+		StartedAt: time.Now(),
+	}
 	injector := do.New()
 	defer func() {
 		if err != nil {
@@ -39,7 +40,8 @@ func New(cfg config.Config, build BuildInfo, logger *slog.Logger) (app *App, err
 		}
 	}()
 	cfg.Init(injector)
-	if err = cfg.CheckReady(injector); err != nil {
+	err = cfg.CheckReady(injector)
+	if err != nil {
 		return
 	}
 
@@ -48,19 +50,8 @@ func New(cfg config.Config, build BuildInfo, logger *slog.Logger) (app *App, err
 	userservice.Init(injector)
 
 	// api service
-	admin.Init(injector)
-	desktop.Init(injector)
-
-	do.ProvideValue(injector, admin.Dependencies{Version: build.Version, StartedAt: startedAt})
-	do.ProvideValue(injector, desktop.Dependencies{Version: build.Version})
-	if _, err := do.Invoke[syncnestv1.AdminServiceHandler](injector); err != nil {
-		injector.Shutdown()
-		return nil, fmt.Errorf("initialize admin transport: %w", err)
-	}
-	if _, err := do.Invoke[syncnestv1.DesktopServiceHandler](injector); err != nil {
-		injector.Shutdown()
-		return nil, fmt.Errorf("initialize desktop transport: %w", err)
-	}
+	admin.Init(injector, profile)
+	desktop.Init(injector, profile)
 
 	return &App{
 		injector: injector,

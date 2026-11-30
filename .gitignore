@@ -36,3 +36,4 @@ graphify-out
 syncnest-server
 web/node_modules/
 web/dist/
+web/.vite/

@@ -1,4 +1,4 @@
-package server
+package server_test
 
 import (
 	"bytes"
@@ -14,6 +14,7 @@ import (
 	"github.com/samber/do/v2"
 
 	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
+	"github.com/syncnest-io/syncnest-server/internal/server"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
 	"github.com/syncnest-io/syncnest-server/internal/transport/desktop"
 	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
@@ -22,8 +23,8 @@ import (
 func TestHandlersExposeOnlyTheirOwnService(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	injector := newHandlerInjector(t)
-	adminHandler := NewAdminHandler(injector, nil, logger)
-	desktopHandler := NewDesktopHandler(injector, logger)
+	adminHandler := server.NewAdminHandler(injector, nil, logger)
+	desktopHandler := server.NewDesktopHandler(injector, logger)
 
 	tests := []struct {
 		name       string
@@ -52,7 +53,7 @@ func TestHandlersExposeOnlyTheirOwnService(t *testing.T) {
 
 func TestHealth(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	handler := NewAdminHandler(newHandlerInjector(t), nil, logger)
+	handler := server.NewAdminHandler(newHandlerInjector(t), nil, logger)
 	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
@@ -63,7 +64,7 @@ func TestHealth(t *testing.T) {
 
 func TestAdminCORSPreflight(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	handler := NewAdminHandler(
+	handler := server.NewAdminHandler(
 		newHandlerInjector(t),
 		[]string{"http://localhost:5173"},
 		logger,
@@ -86,7 +87,7 @@ func newHandlerInjector(t *testing.T) do.Injector {
 	t.Helper()
 	injector := do.New()
 	do.ProvideValue[syncnestv1.AdminServiceHandler](injector, newAdminService(t))
-	do.ProvideValue[syncnestv1.DesktopServiceHandler](injector, desktop.NewWithDependencies("test"))
+	do.ProvideValue[syncnestv1.DesktopServiceHandler](injector, desktop.NewWithDependencies(server.Profile{Version: "test"}))
 	return injector
 }
 
@@ -99,5 +100,5 @@ func newAdminService(t *testing.T) *admin.Service {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return admin.NewWithDependencies("test", time.Unix(1, 0), users)
+	return admin.NewWithDependencies(server.Profile{Version: "test", StartedAt: time.Unix(1, 0)}, users)
 }

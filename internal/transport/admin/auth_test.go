@@ -12,6 +12,7 @@ import (
 	"github.com/samber/do/v2"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
+	"github.com/syncnest-io/syncnest-server/internal/server"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
 	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
 )
@@ -31,8 +32,7 @@ func TestAuthenticationRPCs(t *testing.T) {
 	}
 	injector := do.New()
 	do.ProvideValue[user.Service](injector, users)
-	do.ProvideValue(injector, admin.Dependencies{Version: "test", StartedAt: time.Unix(1, 0)})
-	admin.Init(injector)
+	admin.Init(injector, server.Profile{Version: "test", StartedAt: time.Unix(1, 0)})
 	adminService, err := do.Invoke[syncnestv1.AdminServiceHandler](injector)
 	if err != nil {
 		t.Fatal(err)
