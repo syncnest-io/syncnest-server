@@ -37,30 +37,22 @@ func (c *CacheClient) Shutdown() error {
 	return c.Redis.Close()
 }
 
-func NewRedisClient(i do.Injector) (*redis.Client, error) {
+func NewRedis(i do.Injector) (cache.Cache, error) {
 	client, err := do.Invoke[*CacheClient](i)
 	if err != nil {
 		return nil, err
 	}
-	return client.Redis, nil
-}
-
-func NewCache(i do.Injector) (cache.Cache, error) {
-	client, err := do.Invoke[*redis.Client](i)
-	if err != nil {
-		return nil, err
-	}
-	return cache.NewRedis(client), nil
+	return cache.NewRedis(client.Redis), nil
 }
 
 func checkRedisReady(ctx context.Context, i do.Injector) error {
-	redisClient, err := do.Invoke[*redis.Client](i)
+	client, err := do.Invoke[*CacheClient](i)
 	if err != nil {
 		return fmt.Errorf("initialize redis: %w", err)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	if err := redisClient.Ping(ctx).Err(); err != nil {
+	if err := client.Redis.Ping(ctx).Err(); err != nil {
 		return fmt.Errorf("check redis readiness: %w", err)
 	}
 	return nil
