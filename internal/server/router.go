@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
@@ -44,7 +45,7 @@ func requestLoggerMiddleware(logger *slog.Logger, next http.Handler) http.Handle
 		logger.InfoContext(r.Context(), "request completed",
 			"method", r.Method,
 			"path", r.URL.Path,
-			"duration", time.Since(startedAt),
+			"duration", fmt.Sprintf("%.3fs", time.Since(startedAt).Seconds()),
 		)
 	})
 }
