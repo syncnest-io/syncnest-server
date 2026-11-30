@@ -93,3 +93,5 @@ docker compose -f deployments/docker-compose.yml up --build -d
 管理服务和 Desktop 服务分别监听 `8080`、`8081`。本地默认凭据可通过
 `SYNCNEST_AUTH_PASSWORD`、`SYNCNEST_AUTH_JWT_SECRET`、
 `SYNCNEST_MYSQL_PASSWORD` 和 `SYNCNEST_MYSQL_ROOT_PASSWORD` 覆盖。
+MySQL 和 Redis 仅绑定宿主机 `127.0.0.1`，默认端口分别为 `3306`、`6379`，
+可通过 `SYNCNEST_MYSQL_PORT` 和 `SYNCNEST_REDIS_PORT` 修改。

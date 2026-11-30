@@ -45,6 +45,8 @@ services:
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "127.0.0.1:${SYNCNEST_MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
@@ -58,6 +60,8 @@ services:
     image: redis:7.4-alpine
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${SYNCNEST_REDIS_PORT:-6379}:6379"
     volumes:
       - redis-data:/data
     healthcheck:
