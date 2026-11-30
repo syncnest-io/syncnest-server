@@ -1,7 +1,7 @@
 COMPOSE = docker compose -f deployments/docker-compose.yml
 COMPOSE_DEV = $(COMPOSE) -f deployments/docker-compose.dev.yml
 
-.PHONY: build generate test run dev dev-down web-install web-build web-dev
+.PHONY: build generate test run dev dev-build dev-down web-install web-build web-dev
 
 build:
 	go build ./...
@@ -17,6 +17,9 @@ run:
 	go run ./cmd serve --config configs/config.toml
 
 dev:
+	$(COMPOSE_DEV) up
+
+dev-build:
 	$(COMPOSE_DEV) up --build
 
 dev-down:
