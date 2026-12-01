@@ -13,7 +13,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: ["server", "--config", "/etc/syncnest/config.toml"]
+    command: ["serve", "--config", "/etc/syncnest/config.toml"]
     environment:
       SYNCNEST_AUTH_JWT_SECRET: ${SYNCNEST_AUTH_JWT_SECRET:-local-development-jwt-secret-change-me}
       SYNCNEST_DATABASE_DSN: syncnest:${SYNCNEST_MYSQL_PASSWORD:-syncnest}@tcp(mysql:3306)/syncnest?charset=utf8mb4&parseTime=True&loc=Local

@@ -33,6 +33,7 @@ go.work.sum
 # .vscode/
 
 graphify-out
+/syncnest
 syncnest-server
 web/node_modules/
 web/dist/

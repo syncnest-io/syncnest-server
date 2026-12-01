@@ -2,7 +2,7 @@ appname: "syncnest"
 output: "./syncnest"
 run_cmd: "./syncnest"
 cmd_args:
-  - "server"
+  - "serve"
   - "--config"
   - "configs/config.toml"
 watch_exts:

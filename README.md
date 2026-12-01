@@ -50,8 +50,12 @@ make web-dev
 首个管理员：
 
 ```bash
+go run ./cmd migrate table
 go run ./cmd user add --username admin --password syncnest --display-name Administrator --role admin
 ```
+
+`migrate table` 使用当前数据库配置创建或补齐 user、session 和 drive 相关表，
+可重复执行。
 
 生产环境应通过 `SYNCNEST_AUTH_JWT_SECRET` 覆盖 JWT 签名密钥。JWT 会话状态存储在 Redis 中，默认连接
 `127.0.0.1:6379`，可通过 `SYNCNEST_REDIS_ADDR`、`SYNCNEST_REDIS_USERNAME`、
@@ -72,7 +76,7 @@ MySQL 连接和连接池由 `[database]` 配置，可通过 `SYNCNEST_DATABASE_D
 ```bash
 SYNCNEST_ADMIN_PORT=9080 \
 SYNCNEST_DESKTOP_PORT=9081 \
-go run ./cmd server --config configs/config.toml
+go run ./cmd serve --config configs/config.toml
 ```
 
 启动时也会读取当前工作目录下可选的 `.env` 文件。系统环境变量的优先级高于

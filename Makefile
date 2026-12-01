@@ -14,7 +14,7 @@ test:
 	go test ./...
 
 run:
-	go run ./cmd server --config configs/config.toml
+	go run ./cmd serve --config configs/config.toml
 
 dev:
 	$(COMPOSE_DEV) up

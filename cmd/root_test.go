@@ -47,11 +47,46 @@ func TestUserAddCommand(t *testing.T) {
 	}
 }
 
-func TestServerCommandRejectsPositionalArguments(t *testing.T) {
+func TestMigrateTableCommand(t *testing.T) {
+	var gotConfigPath string
+	migrate := func(_ context.Context, configPath string) error {
+		gotConfigPath = configPath
+		return nil
+	}
+	var stdout, stderr bytes.Buffer
+	command := newRootCommandWithOperations(nil, migrate)
+	command.SetOut(&stdout)
+	command.SetErr(&stderr)
+	command.SetArgs([]string{"--config", "custom.toml", "migrate", "table"})
+
+	if err := command.ExecuteContext(context.Background()); err != nil {
+		t.Fatalf("ExecuteContext() error = %v", err)
+	}
+	if gotConfigPath != "custom.toml" {
+		t.Fatalf("config path = %q", gotConfigPath)
+	}
+	if got := stdout.String(); got != "migrated database tables\n" {
+		t.Fatalf("stdout = %q", got)
+	}
+	if stderr.Len() != 0 {
+		t.Fatalf("stderr = %q", stderr.String())
+	}
+}
+
+func TestServeCommandRejectsPositionalArguments(t *testing.T) {
 	command := newRootCommandWithCreateUser(nil)
-	command.SetArgs([]string{"server", "unexpected"})
+	command.SetArgs([]string{"serve", "unexpected"})
 	err := command.ExecuteContext(context.Background())
 	if err == nil || !strings.Contains(err.Error(), "unknown command") {
 		t.Fatalf("ExecuteContext() error = %v, want argument error", err)
+	}
+}
+
+func TestServerCommandIsNotRegistered(t *testing.T) {
+	command := newRootCommandWithCreateUser(nil)
+	command.SetArgs([]string{"server"})
+	err := command.ExecuteContext(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "unknown command") {
+		t.Fatalf("ExecuteContext() error = %v, want unknown command", err)
 	}
 }

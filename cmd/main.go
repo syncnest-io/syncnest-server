@@ -34,6 +34,8 @@ type commandOptions struct {
 
 type createUserFunc func(context.Context, string, model.CreateUserParams) (model.User, error)
 
+type migrateTablesFunc func(context.Context, string) error
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -45,10 +47,14 @@ func main() {
 }
 
 func newRootCommand() *cobra.Command {
-	return newRootCommandWithCreateUser(createUser)
+	return newRootCommandWithOperations(createUser, migrateTables)
 }
 
 func newRootCommandWithCreateUser(create createUserFunc) *cobra.Command {
+	return newRootCommandWithOperations(create, migrateTables)
+}
+
+func newRootCommandWithOperations(create createUserFunc, migrate migrateTablesFunc) *cobra.Command {
 	options := &commandOptions{}
 	command := &cobra.Command{
 		Use:           "syncnest",
@@ -60,24 +66,25 @@ func newRootCommandWithCreateUser(create createUserFunc) *cobra.Command {
 	command.SetErr(os.Stderr)
 	command.PersistentFlags().StringVar(&options.configPath, "config", "configs/config.toml", "path to the TOML configuration file")
 	command.AddCommand(
-		newServerCommand(options),
+		newServeCommand(options),
+		newMigrateCommand(options, migrate),
 		newUserCommand(options, create),
 	)
 	return command
 }
 
-func newServerCommand(options *commandOptions) *cobra.Command {
+func newServeCommand(options *commandOptions) *cobra.Command {
 	return &cobra.Command{
-		Use:   "server",
+		Use:   "serve",
 		Short: "Start the SyncNest server",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runServer(cmd.Context(), options.configPath, cmd.OutOrStdout())
+			return runServe(cmd.Context(), options.configPath, cmd.OutOrStdout())
 		},
 	}
 }
 
-func runServer(ctx context.Context, configPath string, stdout io.Writer) error {
+func runServe(ctx context.Context, configPath string, stdout io.Writer) error {
 	cfg, err := config.Load(configPath)
 	if err != nil {
 		return err
