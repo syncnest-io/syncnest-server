@@ -46,10 +46,7 @@ type Server struct {
 }
 
 type Auth struct {
-	Username    string `toml:"username" env:"USERNAME"`
-	Password    string `toml:"password" env:"PASSWORD"`
-	DisplayName string `toml:"display_name" env:"DISPLAY_NAME"`
-	JWTSecret   string `toml:"jwt_secret" env:"JWT_SECRET"`
+	JWTSecret string `toml:"jwt_secret" env:"JWT_SECRET"`
 }
 
 type Redis struct {
@@ -162,9 +159,6 @@ func (c Config) Validate() error {
 	}
 	if c.Admin.Addr() == c.Desktop.Addr() {
 		return errors.New("admin and desktop endpoints must use different addresses")
-	}
-	if strings.TrimSpace(c.Auth.Username) == "" || c.Auth.Password == "" {
-		return errors.New("auth username and password are required")
 	}
 	if len(c.Auth.JWTSecret) < 32 {
 		return errors.New("auth.jwt_secret must be at least 32 bytes")

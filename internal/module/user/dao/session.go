@@ -1,6 +1,7 @@
 package dao
 
 import (
+	"github.com/samber/do/v2"
 	"gorm.io/gorm"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
@@ -12,8 +13,9 @@ type SessionDao struct {
 	*db.BaseDAO[model.Session, model.SessionFilter]
 }
 
-func newSessionDao(dbConn *gorm.DB) user.SessionDAO {
+func NewSessionDao(i do.Injector) (user.SessionDAO, error) {
+	dbConn := do.MustInvoke[*gorm.DB](i)
 	return &SessionDao{
 		BaseDAO: db.NewBaseDAO[model.Session, model.SessionFilter](dbConn),
-	}
+	}, nil
 }

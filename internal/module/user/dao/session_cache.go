@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/samber/do/v2"
+
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	"github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	"github.com/syncnest-io/syncnest-server/pkg/cache"
@@ -22,8 +24,9 @@ type SessionCacheDao struct {
 
 var _ user.SessionCacheDAO = (*SessionCacheDao)(nil)
 
-func newSessionCacheDao(cacheStore cache.Cache) user.SessionCacheDAO {
-	return &SessionCacheDao{cache: cacheStore}
+func NewSessionCacheDao(i do.Injector) (user.SessionCacheDAO, error) {
+	cacheStore := do.MustInvoke[cache.Cache](i)
+	return &SessionCacheDao{cache: cacheStore}, nil
 }
 
 func (d *SessionCacheDao) Create(ctx context.Context, sessionID string, session model.SessionCache, ttl time.Duration) error {

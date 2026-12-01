@@ -35,6 +35,21 @@ func (m *MockService) EXPECT() *MockServiceMockRecorder {
 	return m.recorder
 }
 
+// Create mocks base method.
+func (m *MockService) Create(ctx context.Context, params model.CreateUserParams) (model.User, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Create", ctx, params)
+	ret0, _ := ret[0].(model.User)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Create indicates an expected call of Create.
+func (mr *MockServiceMockRecorder) Create(ctx, params interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockService)(nil).Create), ctx, params)
+}
+
 // Current mocks base method.
 func (m *MockService) Current(ctx context.Context, accessToken string) (model.User, error) {
 	m.ctrl.T.Helper()
@@ -51,11 +66,11 @@ func (mr *MockServiceMockRecorder) Current(ctx, accessToken interface{}) *gomock
 }
 
 // Login mocks base method.
-func (m *MockService) Login(ctx context.Context, username, password string) (model.User, TokenPair, error) {
+func (m *MockService) Login(ctx context.Context, username, password string) (model.User, model.TokenPair, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Login", ctx, username, password)
 	ret0, _ := ret[0].(model.User)
-	ret1, _ := ret[1].(TokenPair)
+	ret1, _ := ret[1].(model.TokenPair)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2
 }
@@ -81,10 +96,10 @@ func (mr *MockServiceMockRecorder) Logout(ctx, refreshToken interface{}) *gomock
 }
 
 // Refresh mocks base method.
-func (m *MockService) Refresh(ctx context.Context, refreshToken string) (TokenPair, error) {
+func (m *MockService) Refresh(ctx context.Context, refreshToken string) (model.TokenPair, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Refresh", ctx, refreshToken)
-	ret0, _ := ret[0].(TokenPair)
+	ret0, _ := ret[0].(model.TokenPair)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

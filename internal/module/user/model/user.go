@@ -26,3 +26,10 @@ type UserFilter struct {
 	Username db.F[string]
 	Role     db.F[Role]
 }
+
+type CreateUserParams struct {
+	Username    string
+	Password    string
+	DisplayName string
+	Role        Role
+}

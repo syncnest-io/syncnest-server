@@ -15,7 +15,7 @@ import (
 func TestSessionCacheDaoLifecycle(t *testing.T) {
 	ctx := context.Background()
 	store := cache.NewMemory()
-	sessions := newSessionCacheDao(store)
+	sessions := &SessionCacheDao{cache: store}
 	current := model.SessionCache{Username: "admin", RefreshTokenID: "refresh-1"}
 
 	if err := sessions.Create(ctx, "session-1", current, time.Hour); err != nil {
@@ -51,7 +51,7 @@ func TestSessionCacheDaoLifecycle(t *testing.T) {
 
 func TestSessionCacheDaoDelete(t *testing.T) {
 	ctx := context.Background()
-	sessions := newSessionCacheDao(cache.NewMemory())
+	sessions := &SessionCacheDao{cache: cache.NewMemory()}
 	if err := sessions.Create(ctx, "session-1", model.SessionCache{Username: "admin", RefreshTokenID: "refresh-1"}, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestSessionCacheDaoDelete(t *testing.T) {
 func TestSessionCacheDaoUsesHashedKeyAndStableEncoding(t *testing.T) {
 	ctx := context.Background()
 	store := cache.NewMemory()
-	sessions := newSessionCacheDao(store)
+	sessions := &SessionCacheDao{cache: store}
 	if err := sessions.Create(ctx, "raw-session-id", model.SessionCache{Username: "admin", RefreshTokenID: "refresh-1"}, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestSessionCacheDaoUsesHashedKeyAndStableEncoding(t *testing.T) {
 func TestSessionCacheDaoRejectsInvalidValue(t *testing.T) {
 	ctx := context.Background()
 	store := cache.NewMemory()
-	sessions := newSessionCacheDao(store)
+	sessions := &SessionCacheDao{cache: store}
 	if err := store.Set(ctx, sessionCacheKey("session-1"), []byte(`{"username":"admin"}`), 0); err != nil {
 		t.Fatal(err)
 	}

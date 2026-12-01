@@ -14,7 +14,6 @@ func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
 	t.Setenv("SYNCNEST_ADMIN_ALLOWED_ORIGINS", "https://admin.example.com,https://ops.example.com")
 	t.Setenv("SYNCNEST_SERVER_SHUTDOWN_TIMEOUT", "3s")
 	t.Setenv("SYNCNEST_LOG_LEVEL", "debug")
-	t.Setenv("SYNCNEST_AUTH_USERNAME", "operator")
 	t.Setenv("SYNCNEST_AUTH_JWT_SECRET", "environment-jwt-secret-at-least-32-bytes")
 	t.Setenv("SYNCNEST_DATABASE_DSN", "syncnest:secret@tcp(database.internal:3306)/syncnest?parseTime=True")
 	t.Setenv("SYNCNEST_DATABASE_MAX_IDLE_CONNS", "4")
@@ -39,7 +38,7 @@ func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
 	if cfg.Log.Level != "debug" {
 		t.Fatalf("Log.Level = %q, want debug", cfg.Log.Level)
 	}
-	if cfg.Auth.Username != "operator" || cfg.Auth.JWTSecret != "environment-jwt-secret-at-least-32-bytes" {
+	if cfg.Auth.JWTSecret != "environment-jwt-secret-at-least-32-bytes" {
 		t.Fatalf("Auth = %#v", cfg.Auth)
 	}
 	if cfg.Database.MaxIdleConns != 4 || cfg.Database.MaxOpenConns != 20 || cfg.Database.ConnMaxLifetimeDuration != 30*time.Minute {
@@ -53,7 +52,7 @@ func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
 func TestLoadAppliesDotenvAndPreservesEnvironmentPriority(t *testing.T) {
 	path := writeTestConfig(t)
 	dotenvPath := filepath.Join(t.TempDir(), ".env")
-	contents := []byte("SYNCNEST_AUTH_USERNAME=dotenv-user\nSYNCNEST_ADMIN_PORT=9080\n")
+	contents := []byte("SYNCNEST_AUTH_JWT_SECRET=dotenv-jwt-secret-at-least-32-bytes\nSYNCNEST_ADMIN_PORT=9080\n")
 	if err := os.WriteFile(dotenvPath, contents, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -63,8 +62,8 @@ func TestLoadAppliesDotenvAndPreservesEnvironmentPriority(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load() error = %v", err)
 	}
-	if cfg.Auth.Username != "dotenv-user" {
-		t.Fatalf("Auth.Username = %q, want dotenv-user", cfg.Auth.Username)
+	if cfg.Auth.JWTSecret != "dotenv-jwt-secret-at-least-32-bytes" {
+		t.Fatalf("Auth.JWTSecret = %q, want dotenv value", cfg.Auth.JWTSecret)
 	}
 	if cfg.Admin.Port != 9081 {
 		t.Fatalf("Admin.Port = %d, want environment override 9081", cfg.Admin.Port)
@@ -116,13 +115,9 @@ func TestValidateRejectsSharedAddress(t *testing.T) {
 	cfg := Config{
 		Admin:   Endpoint{Host: "127.0.0.1", Port: 8080},
 		Desktop: Endpoint{Host: "127.0.0.1", Port: 8080},
-		Auth: Auth{
-			Username:  "admin",
-			Password:  "secret",
-			JWTSecret: "test-jwt-secret-at-least-32-bytes",
-		},
-		Server: Server{ShutdownTimeout: time.Second},
-		Log:    Log{Level: "info"},
+		Auth:    Auth{JWTSecret: "test-jwt-secret-at-least-32-bytes"},
+		Server:  Server{ShutdownTimeout: time.Second},
+		Log:     Log{Level: "info"},
 	}
 	if err := cfg.Validate(); err == nil {
 		t.Fatal("Validate() error = nil, want shared address error")
@@ -142,9 +137,6 @@ host = "127.0.0.1"
 port = 8081
 
 [auth]
-username = "admin"
-password = "secret"
-display_name = "Administrator"
 jwt_secret = "test-jwt-secret-at-least-32-bytes"
 
 [database]

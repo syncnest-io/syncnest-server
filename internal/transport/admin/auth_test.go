@@ -7,28 +7,42 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connectinprocess"
+	"github.com/golang/mock/gomock"
 	"github.com/samber/do/v2"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
 	"github.com/syncnest-io/syncnest-server/internal/config"
+	"github.com/syncnest-io/syncnest-server/internal/module/user"
+	"github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
 	"github.com/syncnest-io/syncnest-server/internal/server"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
 	"github.com/syncnest-io/syncnest-server/pkg/cache"
+	"github.com/syncnest-io/syncnest-server/pkg/db"
 	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
 )
 
 func TestAuthenticationRPCs(t *testing.T) {
 	injector := do.New()
-	do.ProvideValue(injector, config.Config{Auth: config.Auth{
-		Username:    "admin",
-		Password:    "secret",
-		DisplayName: "Administrator",
-		JWTSecret:   "test-jwt-secret-at-least-32-bytes",
-	}})
+	do.ProvideValue(injector, config.Config{Auth: config.Auth{JWTSecret: "test-jwt-secret-at-least-32-bytes"}})
 	do.ProvideValue[cache.Cache](injector, cache.NewMemory())
 	do.ProvideValue(injector, &gorm.DB{})
 	userservice.Init(injector)
+	passwordHash, err := bcrypt.GenerateFromPassword([]byte("secret"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored := &model.User{
+		Model:        db.Model{ID: 1},
+		Username:     "admin",
+		PasswordHash: passwordHash,
+		DisplayName:  "Administrator",
+		Role:         model.RoleAdmin,
+	}
+	users := user.NewMockUserDAO(gomock.NewController(t))
+	users.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(stored, nil).AnyTimes()
+	do.OverrideValue[user.UserDAO](injector, users)
 	admin.Init(injector, server.Profile{Version: "test", StartedAt: time.Unix(1, 0)})
 	adminService, err := do.Invoke[syncnestv1.AdminServiceHandler](injector)
 	if err != nil {

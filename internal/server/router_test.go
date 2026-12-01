@@ -87,11 +87,7 @@ func TestAdminCORSPreflight(t *testing.T) {
 func newHandlerInjector(t *testing.T) do.Injector {
 	t.Helper()
 	injector := do.New()
-	do.ProvideValue(injector, config.Config{Auth: config.Auth{
-		Username:  "admin",
-		Password:  "secret",
-		JWTSecret: "test-jwt-secret-at-least-32-bytes",
-	}})
+	do.ProvideValue(injector, config.Config{Auth: config.Auth{JWTSecret: "test-jwt-secret-at-least-32-bytes"}})
 	do.ProvideValue[cache.Cache](injector, cache.NewMemory())
 	do.ProvideValue(injector, &gorm.DB{})
 	userservice.Init(injector)

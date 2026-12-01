@@ -1,8 +1,8 @@
-appname: "syncnest-server"
-output: "./syncnest-server"
-run_cmd: "./syncnest-server"
+appname: "syncnest"
+output: "./syncnest"
+run_cmd: "./syncnest"
 cmd_args:
-  - "serve"
+  - "server"
   - "--config"
   - "configs/config.toml"
 watch_exts:

@@ -7,13 +7,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/golang/mock/gomock"
 	"github.com/samber/do/v2"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
 	"github.com/syncnest-io/syncnest-server/internal/config"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	userdao "github.com/syncnest-io/syncnest-server/internal/module/user/dao"
+	"github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	"github.com/syncnest-io/syncnest-server/pkg/cache"
+	"github.com/syncnest-io/syncnest-server/pkg/db"
 )
 
 func TestServiceLoginLifecycle(t *testing.T) {
@@ -112,11 +116,7 @@ func TestServiceRejectsInvalidPassword(t *testing.T) {
 func TestInitProvidesService(t *testing.T) {
 	injector := do.New()
 	do.ProvideValue(injector, config.Config{
-		Auth: config.Auth{
-			Username:  "admin",
-			Password:  "secret",
-			JWTSecret: testJWTSecret,
-		},
+		Auth: config.Auth{JWTSecret: testJWTSecret},
 	})
 	do.ProvideValue[cache.Cache](injector, cache.NewMemory())
 	do.ProvideValue(injector, &gorm.DB{})
@@ -138,19 +138,34 @@ func newTestService(t *testing.T) *Service {
 
 	injector := do.New()
 	do.ProvideValue[cache.Cache](injector, cache.NewMemory())
-	do.ProvideValue(injector, &gorm.DB{})
 	userdao.Init(injector)
 	sessions, err := do.Invoke[user.SessionCacheDAO](injector)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	service, err := NewWithDependencies(sessions, SeedUser{
-		ID:          1,
-		Username:    "Admin",
-		DisplayName: "Administrator",
-		Role:        "admin",
-	}, "secret", testJWTSecret)
+	passwordHash, err := bcrypt.GenerateFromPassword([]byte("secret"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored := &model.User{
+		Model:        db.Model{ID: 1},
+		Username:     "admin",
+		PasswordHash: passwordHash,
+		DisplayName:  "Administrator",
+		Role:         model.RoleAdmin,
+	}
+	users := user.NewMockUserDAO(gomock.NewController(t))
+	users.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, filter *model.UserFilter, _ ...db.Option) (*model.User, error) {
+			if len(filter.Username.Args) != 1 || filter.Username.Args[0] != "admin" {
+				return nil, gorm.ErrRecordNotFound
+			}
+			return stored, nil
+		},
+	).AnyTimes()
+
+	service, err := NewWithDependencies(users, sessions, testJWTSecret)
 	if err != nil {
 		t.Fatal(err)
 	}

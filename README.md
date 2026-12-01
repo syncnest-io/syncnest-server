@@ -8,7 +8,7 @@ SyncNest 云盘后端服务。单一 Go 进程同时启动两个相互隔离的 
 ## 目录
 
 ```text
-cmd/syncnest/                 进程入口与信号处理
+cmd/                          Cobra 命令入口
 configs/                      运行配置
 proto/syncnest/v1/            Protobuf API 定义
 pkg/proto/syncnest/v1/        Buf 生成的 Go/ConnectRPC 代码
@@ -46,9 +46,14 @@ make web-dev
 ```
 
 浏览器访问 `http://localhost:5173`。开发服务器会将 AdminService ConnectRPC
-请求代理到 `http://127.0.0.1:8080`。默认管理员用户名为 `admin`，密码为 `syncnest`。
-生产环境应通过 `SYNCNEST_AUTH_USERNAME`、`SYNCNEST_AUTH_PASSWORD` 和
-`SYNCNEST_AUTH_JWT_SECRET` 覆盖登录配置。JWT 会话状态存储在 Redis 中，默认连接
+请求代理到 `http://127.0.0.1:8080`。用户凭据存储在 MySQL 中，可通过命令行创建
+首个管理员：
+
+```bash
+go run ./cmd user add --username admin --password syncnest --display-name Administrator --role admin
+```
+
+生产环境应通过 `SYNCNEST_AUTH_JWT_SECRET` 覆盖 JWT 签名密钥。JWT 会话状态存储在 Redis 中，默认连接
 `127.0.0.1:6379`，可通过 `SYNCNEST_REDIS_ADDR`、`SYNCNEST_REDIS_USERNAME`、
 `SYNCNEST_REDIS_PASSWORD` 和 `SYNCNEST_REDIS_DB` 覆盖连接参数。
 
@@ -67,7 +72,7 @@ MySQL 连接和连接池由 `[database]` 配置，可通过 `SYNCNEST_DATABASE_D
 ```bash
 SYNCNEST_ADMIN_PORT=9080 \
 SYNCNEST_DESKTOP_PORT=9081 \
-go run ./cmd serve --config configs/config.toml
+go run ./cmd server --config configs/config.toml
 ```
 
 启动时也会读取当前工作目录下可选的 `.env` 文件。系统环境变量的优先级高于
@@ -90,8 +95,8 @@ Web 认证使用 `syncnest.v1.AdminService` 的 ConnectRPC 方法：
 docker compose -f deployments/docker-compose.yml up --build -d
 ```
 
-管理服务和 Desktop 服务分别监听 `8080`、`8081`。本地默认凭据可通过
-`SYNCNEST_AUTH_PASSWORD`、`SYNCNEST_AUTH_JWT_SECRET`、
-`SYNCNEST_MYSQL_PASSWORD` 和 `SYNCNEST_MYSQL_ROOT_PASSWORD` 覆盖。
+管理服务和 Desktop 服务分别监听 `8080`、`8081`。本地密钥与数据库凭据可通过
+`SYNCNEST_AUTH_JWT_SECRET`、`SYNCNEST_MYSQL_PASSWORD` 和
+`SYNCNEST_MYSQL_ROOT_PASSWORD` 覆盖。
 MySQL 和 Redis 仅绑定宿主机 `127.0.0.1`，默认端口分别为 `3306`、`6379`，
 可通过 `SYNCNEST_MYSQL_PORT` 和 `SYNCNEST_REDIS_PORT` 修改。
