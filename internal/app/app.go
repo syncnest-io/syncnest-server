@@ -9,7 +9,9 @@ import (
 	"github.com/samber/do/v2"
 
 	"github.com/syncnest-io/syncnest-server/internal/config"
+	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	driveservice "github.com/syncnest-io/syncnest-server/internal/module/drive/service"
+	drivestorage "github.com/syncnest-io/syncnest-server/internal/module/drive/storage"
 	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
 	"github.com/syncnest-io/syncnest-server/internal/server"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
@@ -46,6 +48,11 @@ func New(cfg config.Config, build BuildInfo, logger *slog.Logger) (app *App, err
 	}
 
 	// module service
+	storage, err := drivestorage.NewLocal(cfg.Storage.Path)
+	if err != nil {
+		return nil, err
+	}
+	do.ProvideValue[drive.ObjectStorage](injector, storage)
 	driveservice.Init(injector)
 	userservice.Init(injector)
 

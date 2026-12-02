@@ -25,6 +25,7 @@ type Config struct {
 	Desktop  Endpoint `toml:"desktop" envPrefix:"DESKTOP_"`
 	Auth     Auth     `toml:"auth" envPrefix:"AUTH_"`
 	Database Database `toml:"database" envPrefix:"DATABASE_"`
+	Storage  Storage  `toml:"storage" envPrefix:"STORAGE_"`
 	Redis    Redis    `toml:"redis" envPrefix:"REDIS_"`
 	Server   Server   `toml:"server" envPrefix:"SERVER_"`
 	Log      Log      `toml:"log" envPrefix:"LOG_"`
@@ -62,6 +63,10 @@ type Database struct {
 	MaxOpenConns            int           `toml:"max_open_conns" env:"MAX_OPEN_CONNS"`
 	ConnMaxLifetime         string        `toml:"conn_max_lifetime" env:"CONN_MAX_LIFETIME"`
 	ConnMaxLifetimeDuration time.Duration `toml:"-"`
+}
+
+type Storage struct {
+	Path string `toml:"path" env:"PATH"`
 }
 
 type Log struct {
@@ -127,6 +132,9 @@ func load(path, dotenvPath string) (Config, error) {
 			return Config{}, fmt.Errorf("parse database.conn_max_lifetime: %w", err)
 		}
 		cfg.Database.ConnMaxLifetimeDuration = duration
+	}
+	if strings.TrimSpace(cfg.Storage.Path) == "" {
+		cfg.Storage.Path = "data/storage"
 	}
 	if err := cfg.Validate(); err != nil {
 		return Config{}, err

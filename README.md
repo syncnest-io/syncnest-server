@@ -57,6 +57,11 @@ go run ./cmd user add --username admin --password syncnest --display-name Admini
 `migrate table` 使用当前数据库配置创建或补齐 user、session 和 drive 相关表，
 可重复执行。
 
+Desktop 客户端通过 `DesktopService/UploadFile` 客户端流上传文件。第一条消息必须
+提供文件名、大小、SHA-256、媒体类型和修改时间，后续消息发送文件分块；服务端会
+使用 Bearer access token 确定文件所有者。文件默认存放在 `data/storage`，可通过
+`SYNCNEST_STORAGE_PATH` 覆盖。
+
 生产环境应通过 `SYNCNEST_AUTH_JWT_SECRET` 覆盖 JWT 签名密钥。JWT 会话状态存储在 Redis 中，默认连接
 `127.0.0.1:6379`，可通过 `SYNCNEST_REDIS_ADDR`、`SYNCNEST_REDIS_USERNAME`、
 `SYNCNEST_REDIS_PASSWORD` 和 `SYNCNEST_REDIS_DB` 覆盖连接参数。

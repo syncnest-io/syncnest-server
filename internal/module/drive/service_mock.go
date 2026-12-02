@@ -5,9 +5,11 @@
 package drive
 
 import (
+	context "context"
 	reflect "reflect"
 
 	gomock "github.com/golang/mock/gomock"
+	model "github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 )
 
 // MockService is a mock of Service interface.
@@ -33,14 +35,17 @@ func (m *MockService) EXPECT() *MockServiceMockRecorder {
 	return m.recorder
 }
 
-// Put mocks base method.
-func (m *MockService) Put() {
+// UploadFile mocks base method.
+func (m *MockService) UploadFile(ctx context.Context, params UploadFileParams) (model.Entry, error) {
 	m.ctrl.T.Helper()
-	m.ctrl.Call(m, "Put")
+	ret := m.ctrl.Call(m, "UploadFile", ctx, params)
+	ret0, _ := ret[0].(model.Entry)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
-// Put indicates an expected call of Put.
-func (mr *MockServiceMockRecorder) Put() *gomock.Call {
+// UploadFile indicates an expected call of UploadFile.
+func (mr *MockServiceMockRecorder) UploadFile(ctx, params interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Put", reflect.TypeOf((*MockService)(nil).Put))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UploadFile", reflect.TypeOf((*MockService)(nil).UploadFile), ctx, params)
 }

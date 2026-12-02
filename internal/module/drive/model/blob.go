@@ -34,7 +34,10 @@ func (Blob) TableName() string {
 }
 
 type BlobFilter struct {
-	ID             db.F[int64]
-	StorageKey     db.F[string]
-	StorageBackend db.F[string]
+	ID                db.F[int64]
+	ChecksumAlgorithm db.F[string]
+	Checksum          db.F[string]
+	Size              db.F[uint64]
+	StorageKey        db.F[string]
+	StorageBackend    db.F[string]
 }

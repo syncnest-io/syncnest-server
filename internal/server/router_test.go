@@ -9,10 +9,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/golang/mock/gomock"
 	"github.com/samber/do/v2"
 	"gorm.io/gorm"
 
 	"github.com/syncnest-io/syncnest-server/internal/config"
+	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
 	"github.com/syncnest-io/syncnest-server/internal/server"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
@@ -90,6 +92,7 @@ func newHandlerInjector(t *testing.T) do.Injector {
 	do.ProvideValue(injector, config.Config{Auth: config.Auth{JWTSecret: "test-jwt-secret-at-least-32-bytes"}})
 	do.ProvideValue[cache.Cache](injector, cache.NewMemory())
 	do.ProvideValue(injector, &gorm.DB{})
+	do.ProvideValue[drive.Service](injector, drive.NewMockService(gomock.NewController(t)))
 	userservice.Init(injector)
 	profile := server.Profile{Version: "test", StartedAt: time.Unix(1, 0)}
 	admin.Init(injector, profile)

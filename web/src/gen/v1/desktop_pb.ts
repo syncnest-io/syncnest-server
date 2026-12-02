@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file v1/desktop.proto.
  */
 export const file_v1_desktop: GenFile = /*@__PURE__*/
-  fileDesc("ChB2MS9kZXNrdG9wLnByb3RvEgtzeW5jbmVzdC52MSIlCgtQaW5nUmVxdWVzdBIWCg5jbGllbnRfdmVyc2lvbhgBIAEoCSJtCgxQaW5nUmVzcG9uc2USFAoMc2VydmljZV9uYW1lGAEgASgJEhYKDnNlcnZlcl92ZXJzaW9uGAIgASgJEi8KC3NlcnZlcl90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcDJNCg5EZXNrdG9wU2VydmljZRI7CgRQaW5nEhguc3luY25lc3QudjEuUGluZ1JlcXVlc3QaGS5zeW5jbmVzdC52MS5QaW5nUmVzcG9uc2VCQFo+Z2l0aHViLmNvbS9zeW5jbmVzdC1pby9zeW5jbmVzdC1zZXJ2ZXIvcGtnL3Byb3RvL3YxO3N5bmNuZXN0djFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChB2MS9kZXNrdG9wLnByb3RvEgtzeW5jbmVzdC52MSIlCgtQaW5nUmVxdWVzdBIWCg5jbGllbnRfdmVyc2lvbhgBIAEoCSJtCgxQaW5nUmVzcG9uc2USFAoMc2VydmljZV9uYW1lGAEgASgJEhYKDnNlcnZlcl92ZXJzaW9uGAIgASgJEi8KC3NlcnZlcl90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJkChFVcGxvYWRGaWxlUmVxdWVzdBIzCghtZXRhZGF0YRgBIAEoCzIfLnN5bmNuZXN0LnYxLlVwbG9hZEZpbGVNZXRhZGF0YUgAEg8KBWNodW5rGAIgASgMSABCCQoHcGF5bG9hZCKeAQoSVXBsb2FkRmlsZU1ldGFkYXRhEhEKCXBhcmVudF9pZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBHNpemUYAyABKAQSFAoMY29udGVudF9oYXNoGAQgASgJEhIKCm1lZGlhX3R5cGUYBSABKAkSLwoLbW9kaWZpZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIjwKElVwbG9hZEZpbGVSZXNwb25zZRImCgVlbnRyeRgBIAEoCzIXLnN5bmNuZXN0LnYxLkRyaXZlRW50cnkingEKCkRyaXZlRW50cnkSCgoCaWQYASABKAkSEQoJcGFyZW50X2lkGAIgASgJEgwKBG5hbWUYAyABKAkSDAoEc2l6ZRgEIAEoBBISCgptZWRpYV90eXBlGAUgASgJEhAKCHJldmlzaW9uGAYgASgEEi8KC21vZGlmaWVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcDKeAQoORGVza3RvcFNlcnZpY2USOwoEUGluZxIYLnN5bmNuZXN0LnYxLlBpbmdSZXF1ZXN0Ghkuc3luY25lc3QudjEuUGluZ1Jlc3BvbnNlEk8KClVwbG9hZEZpbGUSHi5zeW5jbmVzdC52MS5VcGxvYWRGaWxlUmVxdWVzdBofLnN5bmNuZXN0LnYxLlVwbG9hZEZpbGVSZXNwb25zZSgBQkBaPmdpdGh1Yi5jb20vc3luY25lc3QtaW8vc3luY25lc3Qtc2VydmVyL3BrZy9wcm90by92MTtzeW5jbmVzdHYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message syncnest.v1.PingRequest
@@ -59,6 +59,149 @@ export const PingResponseSchema: GenMessage<PingResponse> = /*@__PURE__*/
   messageDesc(file_v1_desktop, 1);
 
 /**
+ * @generated from message syncnest.v1.UploadFileRequest
+ */
+export type UploadFileRequest = Message<"syncnest.v1.UploadFileRequest"> & {
+  /**
+   * The first message must contain metadata. All following messages contain
+   * file chunks in order.
+   *
+   * @generated from oneof syncnest.v1.UploadFileRequest.payload
+   */
+  payload: {
+    /**
+     * @generated from field: syncnest.v1.UploadFileMetadata metadata = 1;
+     */
+    value: UploadFileMetadata;
+    case: "metadata";
+  } | {
+    /**
+     * @generated from field: bytes chunk = 2;
+     */
+    value: Uint8Array;
+    case: "chunk";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message syncnest.v1.UploadFileRequest.
+ * Use `create(UploadFileRequestSchema)` to create a new message.
+ */
+export const UploadFileRequestSchema: GenMessage<UploadFileRequest> = /*@__PURE__*/
+  messageDesc(file_v1_desktop, 2);
+
+/**
+ * @generated from message syncnest.v1.UploadFileMetadata
+ */
+export type UploadFileMetadata = Message<"syncnest.v1.UploadFileMetadata"> & {
+  /**
+   * An empty parent_id uploads directly below the user's drive root.
+   *
+   * @generated from field: string parent_id = 1;
+   */
+  parentId: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: uint64 size = 3;
+   */
+  size: bigint;
+
+  /**
+   * content_hash is the lowercase hexadecimal SHA-256 digest used by the
+   * desktop file index.
+   *
+   * @generated from field: string content_hash = 4;
+   */
+  contentHash: string;
+
+  /**
+   * @generated from field: string media_type = 5;
+   */
+  mediaType: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp modified_at = 6;
+   */
+  modifiedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message syncnest.v1.UploadFileMetadata.
+ * Use `create(UploadFileMetadataSchema)` to create a new message.
+ */
+export const UploadFileMetadataSchema: GenMessage<UploadFileMetadata> = /*@__PURE__*/
+  messageDesc(file_v1_desktop, 3);
+
+/**
+ * @generated from message syncnest.v1.UploadFileResponse
+ */
+export type UploadFileResponse = Message<"syncnest.v1.UploadFileResponse"> & {
+  /**
+   * @generated from field: syncnest.v1.DriveEntry entry = 1;
+   */
+  entry?: DriveEntry | undefined;
+};
+
+/**
+ * Describes the message syncnest.v1.UploadFileResponse.
+ * Use `create(UploadFileResponseSchema)` to create a new message.
+ */
+export const UploadFileResponseSchema: GenMessage<UploadFileResponse> = /*@__PURE__*/
+  messageDesc(file_v1_desktop, 4);
+
+/**
+ * @generated from message syncnest.v1.DriveEntry
+ */
+export type DriveEntry = Message<"syncnest.v1.DriveEntry"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string parent_id = 2;
+   */
+  parentId: string;
+
+  /**
+   * @generated from field: string name = 3;
+   */
+  name: string;
+
+  /**
+   * @generated from field: uint64 size = 4;
+   */
+  size: bigint;
+
+  /**
+   * @generated from field: string media_type = 5;
+   */
+  mediaType: string;
+
+  /**
+   * @generated from field: uint64 revision = 6;
+   */
+  revision: bigint;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp modified_at = 7;
+   */
+  modifiedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message syncnest.v1.DriveEntry.
+ * Use `create(DriveEntrySchema)` to create a new message.
+ */
+export const DriveEntrySchema: GenMessage<DriveEntry> = /*@__PURE__*/
+  messageDesc(file_v1_desktop, 5);
+
+/**
  * DesktopService is the public API consumed by SyncNest desktop clients.
  *
  * @generated from service syncnest.v1.DesktopService
@@ -71,6 +214,14 @@ export const DesktopService: GenService<{
     methodKind: "unary";
     input: typeof PingRequestSchema;
     output: typeof PingResponseSchema;
+  },
+  /**
+   * @generated from rpc syncnest.v1.DesktopService.UploadFile
+   */
+  uploadFile: {
+    methodKind: "client_streaming";
+    input: typeof UploadFileRequestSchema;
+    output: typeof UploadFileResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_v1_desktop, 0);

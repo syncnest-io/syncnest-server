@@ -1,0 +1,109 @@
+package service
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"io"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/golang/mock/gomock"
+	"gorm.io/gorm"
+
+	"github.com/syncnest-io/syncnest-server/internal/module/drive"
+	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
+)
+
+func TestUploadFileCreatesBlobAndEntry(t *testing.T) {
+	controller := gomock.NewController(t)
+	blobs := drive.NewMockBlobDAO(controller)
+	entries := drive.NewMockEntryDAO(controller)
+	storage := &fakeStorage{}
+	service := &Service{blobs: blobs, entries: entries, storage: storage}
+	content := "syncnest upload"
+	checksum := checksumOf(content)
+	modifiedAt := time.Date(2026, 12, 2, 10, 0, 0, 123, time.UTC)
+
+	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
+	blobs.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
+	blobs.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, blob *model.Blob, _ ...any) error {
+		blob.ID = 11
+		return nil
+	})
+	entries.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, entry *model.Entry, _ ...any) error {
+		entry.ID = 22
+		return nil
+	})
+
+	entry, err := service.UploadFile(context.Background(), drive.UploadFileParams{
+		OwnerID:          7,
+		Name:             "notes.txt",
+		MediaType:        "text/plain",
+		ExpectedSize:     uint64(len(content)),
+		ExpectedChecksum: checksum,
+		ClientUpdatedAt:  modifiedAt,
+		Content:          strings.NewReader(content),
+	})
+	if err != nil {
+		t.Fatalf("UploadFile() error = %v", err)
+	}
+	if entry.ID != 22 || entry.OwnerID != 7 || entry.BlobID != 11 || entry.Name != "notes.txt" || entry.Size != uint64(len(content)) {
+		t.Fatalf("entry = %#v", entry)
+	}
+	if !entry.ClientUpdatedAt.Valid || !entry.ClientUpdatedAt.Time.Equal(modifiedAt) {
+		t.Fatalf("ClientUpdatedAt = %#v", entry.ClientUpdatedAt)
+	}
+	if storage.contents != content || storage.deleted != "" {
+		t.Fatalf("storage = %#v", storage)
+	}
+}
+
+func TestUploadFileRejectsChecksumMismatchAndDeletesNewObject(t *testing.T) {
+	controller := gomock.NewController(t)
+	entries := drive.NewMockEntryDAO(controller)
+	storage := &fakeStorage{}
+	service := &Service{entries: entries, storage: storage}
+	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
+
+	_, err := service.UploadFile(context.Background(), drive.UploadFileParams{
+		OwnerID:          7,
+		Name:             "notes.txt",
+		ExpectedSize:     5,
+		ExpectedChecksum: checksumOf("other"),
+		Content:          strings.NewReader("notes"),
+	})
+	if !errors.Is(err, drive.ErrChecksumMismatch) {
+		t.Fatalf("UploadFile() error = %v", err)
+	}
+	if storage.deleted == "" {
+		t.Fatal("new object was not deleted")
+	}
+}
+
+type fakeStorage struct {
+	contents string
+	deleted  string
+}
+
+func (s *fakeStorage) Put(_ context.Context, content io.Reader) (drive.StoredObject, error) {
+	data, err := io.ReadAll(content)
+	if err != nil {
+		return drive.StoredObject{}, err
+	}
+	s.contents = string(data)
+	checksum := checksumOf(s.contents)
+	return drive.StoredObject{Key: checksum, ETag: checksum, Checksum: checksum, Size: uint64(len(data)), Created: true}, nil
+}
+
+func (s *fakeStorage) Delete(_ context.Context, key string) error {
+	s.deleted = key
+	return nil
+}
+
+func checksumOf(content string) string {
+	checksum := sha256.Sum256([]byte(content))
+	return hex.EncodeToString(checksum[:])
+}

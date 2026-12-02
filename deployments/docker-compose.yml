@@ -18,11 +18,13 @@ services:
       SYNCNEST_AUTH_JWT_SECRET: ${SYNCNEST_AUTH_JWT_SECRET:-local-development-jwt-secret-change-me}
       SYNCNEST_DATABASE_DSN: syncnest:${SYNCNEST_MYSQL_PASSWORD:-syncnest}@tcp(mysql:3306)/syncnest?charset=utf8mb4&parseTime=True&loc=Local
       SYNCNEST_REDIS_ADDR: redis:6379
+      SYNCNEST_STORAGE_PATH: /var/lib/syncnest/storage
     ports:
       - "${SYNCNEST_ADMIN_PORT:-8080}:8080"
       - "${SYNCNEST_DESKTOP_PORT:-8081}:8081"
     volumes:
       - ../configs/config.toml:/etc/syncnest/config.toml:ro
+      - syncnest-data:/var/lib/syncnest
     read_only: true
     security_opt:
       - no-new-privileges:true
@@ -70,5 +72,6 @@ services:
       retries: 10
 
 volumes:
+  syncnest-data:
   mysql-data:
   redis-data:

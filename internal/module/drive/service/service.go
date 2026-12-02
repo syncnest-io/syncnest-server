@@ -12,6 +12,7 @@ type Service struct {
 	entries        drive.EntryDAO
 	uploadSessions drive.UploadSessionDAO
 	uploadParts    drive.UploadPartDAO
+	storage        drive.ObjectStorage
 }
 
 var _ drive.Service = (*Service)(nil)
@@ -38,12 +39,15 @@ func New(i do.Injector) (drive.Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	storage, err := do.Invoke[drive.ObjectStorage](i)
+	if err != nil {
+		return nil, err
+	}
 	return &Service{
 		blobs:          blobs,
 		entries:        entries,
 		uploadSessions: uploadSessions,
 		uploadParts:    uploadParts,
+		storage:        storage,
 	}, nil
 }
-
-func (s *Service) Put() {}

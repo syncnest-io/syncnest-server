@@ -19,6 +19,7 @@ func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
 	t.Setenv("SYNCNEST_DATABASE_MAX_IDLE_CONNS", "4")
 	t.Setenv("SYNCNEST_DATABASE_MAX_OPEN_CONNS", "20")
 	t.Setenv("SYNCNEST_DATABASE_CONN_MAX_LIFETIME", "30m")
+	t.Setenv("SYNCNEST_STORAGE_PATH", "/var/lib/syncnest-test")
 	t.Setenv("SYNCNEST_REDIS_ADDR", "redis.internal:6380")
 	t.Setenv("SYNCNEST_REDIS_DB", "2")
 
@@ -43,6 +44,9 @@ func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
 	}
 	if cfg.Database.MaxIdleConns != 4 || cfg.Database.MaxOpenConns != 20 || cfg.Database.ConnMaxLifetimeDuration != 30*time.Minute {
 		t.Fatalf("Database = %#v", cfg.Database)
+	}
+	if cfg.Storage.Path != "/var/lib/syncnest-test" {
+		t.Fatalf("Storage.Path = %q", cfg.Storage.Path)
 	}
 	if cfg.Redis.Addr != "redis.internal:6380" || cfg.Redis.DB != 2 {
 		t.Fatalf("Redis = %#v", cfg.Redis)

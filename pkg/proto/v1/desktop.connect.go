@@ -25,6 +25,8 @@ const (
 const (
 	// DesktopServicePingProcedure is the procedure name of the DesktopService's Ping RPC.
 	DesktopServicePingProcedure = "/syncnest.v1.DesktopService/Ping"
+	// DesktopServiceUploadFileProcedure is the procedure name of the DesktopService's UploadFile RPC.
+	DesktopServiceUploadFileProcedure = "/syncnest.v1.DesktopService/UploadFile"
 )
 
 var (
@@ -35,11 +37,19 @@ var (
 			Procedure:  DesktopServicePingProcedure,
 		}
 	})
+	desktopServiceUploadFileSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeClient,
+			Schema:     File_v1_desktop_proto.Services().ByName("DesktopService").Methods().ByName("UploadFile"),
+			Procedure:  DesktopServiceUploadFileProcedure,
+		}
+	})
 )
 
 // DesktopServiceClient is a client for the syncnest.v1.DesktopService service.
 type DesktopServiceClient interface {
 	Ping(context.Context, *PingRequest) (*PingResponse, error)
+	UploadFile(context.Context) (DesktopServiceUploadFileClientStream, error)
 }
 
 // NewDesktopServiceClient constructs a client for the syncnest.v1.DesktopService service. Multiple
@@ -48,9 +58,40 @@ func NewDesktopServiceClient(client *connect.Client) DesktopServiceClient {
 	return &desktopServiceClient{client: client}
 }
 
+// DesktopServiceUploadFileClientStream is the client stream for the DesktopService's UploadFile
+// RPC.
+type DesktopServiceUploadFileClientStream struct {
+	stream connect.ClientStream
+}
+
+// SendHeaders opens the stream and flushes the request headers without a message. The first Send or
+// Receive does this implicitly.
+func (s DesktopServiceUploadFileClientStream) SendHeaders() error {
+	return s.stream.SendHeaders()
+}
+
+// Send sends a request message to the server.
+func (s DesktopServiceUploadFileClientStream) Send(req *UploadFileRequest) error {
+	return s.stream.Send(req)
+}
+
+// CloseAndReceive closes the request side of the stream and returns the single response message. It
+// reads the stream to completion to release its resources.
+func (s DesktopServiceUploadFileClientStream) CloseAndReceive() (*UploadFileResponse, error) {
+	if err := s.stream.CloseSend(); err != nil {
+		return nil, err
+	}
+	var res UploadFileResponse
+	if err := s.stream.Receive(&res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
 // DesktopServiceHandler is an implementation of the syncnest.v1.DesktopService service.
 type DesktopServiceHandler interface {
 	Ping(context.Context, *PingRequest) (*PingResponse, error)
+	UploadFile(context.Context, DesktopServiceUploadFileServerStream) (*UploadFileResponse, error)
 }
 
 // RegisterDesktopServiceHandler registers svc as the syncnest.v1.DesktopService implementation on
@@ -59,7 +100,23 @@ func RegisterDesktopServiceHandler(server *connect.Server, svc DesktopServiceHan
 	adapter := desktopServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: desktopServicePingSpec(), Handler: adapter.ping},
+		connect.Method{Spec: desktopServiceUploadFileSpec(), Handler: adapter.uploadFile},
 	)
+}
+
+// DesktopServiceUploadFileServerStream is the server stream for the DesktopService's UploadFile
+// RPC.
+type DesktopServiceUploadFileServerStream struct {
+	stream connect.ServerStream
+}
+
+// Receive returns the next request message from the client.
+func (s DesktopServiceUploadFileServerStream) Receive() (*UploadFileRequest, error) {
+	var req UploadFileRequest
+	if err := s.stream.Receive(&req); err != nil {
+		return nil, err
+	}
+	return &req, nil
 }
 
 // UnimplementedDesktopServiceHandler returns CodeUnimplemented from all methods.
@@ -67,6 +124,10 @@ type UnimplementedDesktopServiceHandler struct{}
 
 func (UnimplementedDesktopServiceHandler) Ping(context.Context, *PingRequest) (*PingResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.DesktopService.Ping is not implemented")
+}
+
+func (UnimplementedDesktopServiceHandler) UploadFile(context.Context, DesktopServiceUploadFileServerStream) (*UploadFileResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.DesktopService.UploadFile is not implemented")
 }
 
 type desktopServiceClient struct {
@@ -81,6 +142,14 @@ func (c *desktopServiceClient) Ping(ctx context.Context, req *PingRequest) (*Pin
 	return &res, nil
 }
 
+func (c *desktopServiceClient) UploadFile(ctx context.Context) (DesktopServiceUploadFileClientStream, error) {
+	stream, err := c.client.CallClientStream(ctx, desktopServiceUploadFileSpec())
+	if err != nil {
+		return DesktopServiceUploadFileClientStream{}, err
+	}
+	return DesktopServiceUploadFileClientStream{stream: stream}, nil
+}
+
 type desktopServiceHandler struct{ svc DesktopServiceHandler }
 
 func (h desktopServiceHandler) ping(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
@@ -89,6 +158,14 @@ func (h desktopServiceHandler) ping(ctx context.Context, _ connect.Spec, stream 
 		return err
 	}
 	res, err := h.svc.Ping(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h desktopServiceHandler) uploadFile(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	res, err := h.svc.UploadFile(ctx, DesktopServiceUploadFileServerStream{stream: stream})
 	if err != nil {
 		return err
 	}

@@ -36,4 +36,5 @@ type EntryFilter struct {
 	ID       db.F[int64]
 	OwnerID  db.F[int64]
 	ParentID db.F[int64]
+	Name     db.F[string]
 }
