@@ -6,65 +6,12 @@ package drive
 
 import (
 	context "context"
-	io "io"
 	reflect "reflect"
 
 	gomock "github.com/golang/mock/gomock"
 	model "github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	db "github.com/syncnest-io/syncnest-server/pkg/db"
 )
-
-// MockObjectStorage is a mock of ObjectStorage interface.
-type MockObjectStorage struct {
-	ctrl     *gomock.Controller
-	recorder *MockObjectStorageMockRecorder
-}
-
-// MockObjectStorageMockRecorder is the mock recorder for MockObjectStorage.
-type MockObjectStorageMockRecorder struct {
-	mock *MockObjectStorage
-}
-
-// NewMockObjectStorage creates a new mock instance.
-func NewMockObjectStorage(ctrl *gomock.Controller) *MockObjectStorage {
-	mock := &MockObjectStorage{ctrl: ctrl}
-	mock.recorder = &MockObjectStorageMockRecorder{mock}
-	return mock
-}
-
-// EXPECT returns an object that allows the caller to indicate expected use.
-func (m *MockObjectStorage) EXPECT() *MockObjectStorageMockRecorder {
-	return m.recorder
-}
-
-// Delete mocks base method.
-func (m *MockObjectStorage) Delete(ctx context.Context, key string) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Delete", ctx, key)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// Delete indicates an expected call of Delete.
-func (mr *MockObjectStorageMockRecorder) Delete(ctx, key interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockObjectStorage)(nil).Delete), ctx, key)
-}
-
-// Put mocks base method.
-func (m *MockObjectStorage) Put(ctx context.Context, content io.Reader) (StoredObject, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Put", ctx, content)
-	ret0, _ := ret[0].(StoredObject)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// Put indicates an expected call of Put.
-func (mr *MockObjectStorageMockRecorder) Put(ctx, content interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Put", reflect.TypeOf((*MockObjectStorage)(nil).Put), ctx, content)
-}
 
 // MockBlobDAO is a mock of BlobDAO interface.
 type MockBlobDAO struct {

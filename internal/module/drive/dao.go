@@ -3,24 +3,10 @@ package drive
 
 import (
 	"context"
-	"io"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
 )
-
-type StoredObject struct {
-	Key      string
-	ETag     string
-	Checksum string
-	Size     uint64
-	Created  bool
-}
-
-type ObjectStorage interface {
-	Put(ctx context.Context, content io.Reader) (StoredObject, error)
-	Delete(ctx context.Context, key string) error
-}
 
 type BlobDAO interface {
 	Create(ctx context.Context, m *model.Blob, opts ...db.Option) error

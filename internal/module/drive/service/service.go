@@ -5,6 +5,7 @@ import (
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	drivedao "github.com/syncnest-io/syncnest-server/internal/module/drive/dao"
+	"github.com/syncnest-io/syncnest-server/pkg/storage"
 )
 
 type Service struct {
@@ -12,7 +13,7 @@ type Service struct {
 	entries        drive.EntryDAO
 	uploadSessions drive.UploadSessionDAO
 	uploadParts    drive.UploadPartDAO
-	storage        drive.ObjectStorage
+	storage        storage.ObjectStorage
 }
 
 var _ drive.Service = (*Service)(nil)
@@ -39,7 +40,7 @@ func New(i do.Injector) (drive.Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	storage, err := do.Invoke[drive.ObjectStorage](i)
+	storage, err := do.Invoke[storage.ObjectStorage](i)
 	if err != nil {
 		return nil, err
 	}

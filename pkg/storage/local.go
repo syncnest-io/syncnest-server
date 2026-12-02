@@ -9,8 +9,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-
-	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 )
 
 type Local struct {
@@ -28,10 +26,10 @@ func NewLocal(root string) (*Local, error) {
 	return &Local{root: absoluteRoot}, nil
 }
 
-func (s *Local) Put(ctx context.Context, content io.Reader) (drive.StoredObject, error) {
+func (s *Local) Put(ctx context.Context, content io.Reader) (StoredObject, error) {
 	temporary, err := os.CreateTemp(s.root, ".upload-*")
 	if err != nil {
-		return drive.StoredObject{}, fmt.Errorf("create temporary object: %w", err)
+		return StoredObject{}, fmt.Errorf("create temporary object: %w", err)
 	}
 	temporaryPath := temporary.Name()
 	defer os.Remove(temporaryPath)
@@ -40,26 +38,26 @@ func (s *Local) Put(ctx context.Context, content io.Reader) (drive.StoredObject,
 	size, copyErr := copyWithContext(ctx, io.MultiWriter(temporary, hash), content)
 	closeErr := temporary.Close()
 	if copyErr != nil {
-		return drive.StoredObject{}, fmt.Errorf("write temporary object: %w", copyErr)
+		return StoredObject{}, fmt.Errorf("write temporary object: %w", copyErr)
 	}
 	if closeErr != nil {
-		return drive.StoredObject{}, fmt.Errorf("close temporary object: %w", closeErr)
+		return StoredObject{}, fmt.Errorf("close temporary object: %w", closeErr)
 	}
 
 	checksum := hex.EncodeToString(hash.Sum(nil))
 	key := filepath.Join(checksum[:2], checksum)
 	objectPath := filepath.Join(s.root, key)
 	if err := os.MkdirAll(filepath.Dir(objectPath), 0o700); err != nil {
-		return drive.StoredObject{}, fmt.Errorf("create object directory: %w", err)
+		return StoredObject{}, fmt.Errorf("create object directory: %w", err)
 	}
 	created := true
 	if err := os.Link(temporaryPath, objectPath); err != nil {
 		if !errors.Is(err, os.ErrExist) {
-			return drive.StoredObject{}, fmt.Errorf("commit object: %w", err)
+			return StoredObject{}, fmt.Errorf("commit object: %w", err)
 		}
 		created = false
 	}
-	return drive.StoredObject{
+	return StoredObject{
 		Key:      filepath.ToSlash(key),
 		ETag:     checksum,
 		Checksum: checksum,

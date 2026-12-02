@@ -13,6 +13,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
+	"github.com/syncnest-io/syncnest-server/pkg/storage"
 )
 
 const maxUploadFileSize = 10 << 30
@@ -137,7 +138,7 @@ func (s *Service) ensureEntryAvailable(ctx context.Context, ownerID, parentID in
 	return fmt.Errorf("check drive entry: %w", err)
 }
 
-func (s *Service) findOrCreateBlob(ctx context.Context, stored drive.StoredObject) (*model.Blob, bool, error) {
+func (s *Service) findOrCreateBlob(ctx context.Context, stored storage.StoredObject) (*model.Blob, bool, error) {
 	filter := &model.BlobFilter{
 		ChecksumAlgorithm: db.Eq("sha256"),
 		Checksum:          db.Eq(stored.Checksum),

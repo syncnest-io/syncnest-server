@@ -15,6 +15,7 @@ import (
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
+	"github.com/syncnest-io/syncnest-server/pkg/storage"
 )
 
 func TestUploadFileCreatesBlobAndEntry(t *testing.T) {
@@ -88,14 +89,14 @@ type fakeStorage struct {
 	deleted  string
 }
 
-func (s *fakeStorage) Put(_ context.Context, content io.Reader) (drive.StoredObject, error) {
+func (s *fakeStorage) Put(_ context.Context, content io.Reader) (storage.StoredObject, error) {
 	data, err := io.ReadAll(content)
 	if err != nil {
-		return drive.StoredObject{}, err
+		return storage.StoredObject{}, err
 	}
 	s.contents = string(data)
 	checksum := checksumOf(s.contents)
-	return drive.StoredObject{Key: checksum, ETag: checksum, Checksum: checksum, Size: uint64(len(data)), Created: true}, nil
+	return storage.StoredObject{Key: checksum, ETag: checksum, Checksum: checksum, Size: uint64(len(data)), Created: true}, nil
 }
 
 func (s *fakeStorage) Delete(_ context.Context, key string) error {
