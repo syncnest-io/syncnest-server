@@ -35,8 +35,53 @@ func (m *MockService) EXPECT() *MockServiceMockRecorder {
 	return m.recorder
 }
 
+// AddFolder mocks base method.
+func (m *MockService) AddFolder(ctx context.Context, params model.AddFolderParams) (model.Entry, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AddFolder", ctx, params)
+	ret0, _ := ret[0].(model.Entry)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AddFolder indicates an expected call of AddFolder.
+func (mr *MockServiceMockRecorder) AddFolder(ctx, params interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddFolder", reflect.TypeOf((*MockService)(nil).AddFolder), ctx, params)
+}
+
+// GetOwnerSummary mocks base method.
+func (m *MockService) GetOwnerSummary(ctx context.Context, ownerID int64) (model.OwnerSummary, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOwnerSummary", ctx, ownerID)
+	ret0, _ := ret[0].(model.OwnerSummary)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOwnerSummary indicates an expected call of GetOwnerSummary.
+func (mr *MockServiceMockRecorder) GetOwnerSummary(ctx, ownerID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOwnerSummary", reflect.TypeOf((*MockService)(nil).GetOwnerSummary), ctx, ownerID)
+}
+
+// ListRootFolders mocks base method.
+func (m *MockService) ListRootFolders(ctx context.Context, ownerID int64) ([]model.FolderSummary, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListRootFolders", ctx, ownerID)
+	ret0, _ := ret[0].([]model.FolderSummary)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListRootFolders indicates an expected call of ListRootFolders.
+func (mr *MockServiceMockRecorder) ListRootFolders(ctx, ownerID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRootFolders", reflect.TypeOf((*MockService)(nil).ListRootFolders), ctx, ownerID)
+}
+
 // UploadFile mocks base method.
-func (m *MockService) UploadFile(ctx context.Context, params UploadFileParams) (model.Entry, error) {
+func (m *MockService) UploadFile(ctx context.Context, params model.UploadFileParams) (model.Entry, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UploadFile", ctx, params)
 	ret0, _ := ret[0].(model.Entry)

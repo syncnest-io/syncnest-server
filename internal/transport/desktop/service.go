@@ -30,6 +30,9 @@ func Init(i do.Injector, profile server.Profile) {
 	do.Provide(i, func(i do.Injector) (syncnestv1.DesktopServiceHandler, error) {
 		return New(i, profile)
 	})
+	do.Provide(i, func(i do.Injector) (syncnestv1.DesktopAuthServiceHandler, error) {
+		return NewAuth(i)
+	})
 }
 
 func New(i do.Injector, profile server.Profile) (syncnestv1.DesktopServiceHandler, error) {
@@ -50,6 +53,44 @@ func (s *Service) Ping(context.Context, *syncnestv1.PingRequest) (*syncnestv1.Pi
 		ServerVersion: s.profile.Version,
 		ServerTime:    timestamppb.New(time.Now()),
 	}, nil
+}
+
+func (s *Service) AddFolder(ctx context.Context, request *syncnestv1.AddFolderRequest) (*syncnestv1.AddFolderResponse, error) {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	parentID, err := parseID(request.GetParentId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid parent ID")
+	}
+	modifiedAt := time.Time{}
+	if request.GetModifiedAt() != nil {
+		if err := request.GetModifiedAt().CheckValid(); err != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, "invalid modified time")
+		}
+		modifiedAt = request.GetModifiedAt().AsTime()
+	}
+
+	entry, err := s.drive.AddFolder(ctx, drivemodel.AddFolderParams{
+		OwnerID:         currentUser.ID,
+		ParentID:        parentID,
+		Name:            request.GetName(),
+		ClientUpdatedAt: modifiedAt,
+	})
+	if errors.Is(err, drive.ErrInvalidFolder) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
+	}
+	if errors.Is(err, drive.ErrEntryExists) {
+		return nil, connect.NewError(connect.CodeAlreadyExists, "an entry with this name already exists")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "folder creation failed")
+	}
+	return &syncnestv1.AddFolderResponse{Entry: entryToProto(entry)}, nil
 }
 
 func (s *Service) UploadFile(ctx context.Context, stream syncnestv1.DesktopServiceUploadFileServerStream) (*syncnestv1.UploadFileResponse, error) {
@@ -81,7 +122,7 @@ func (s *Service) UploadFile(ctx context.Context, stream syncnestv1.DesktopServi
 		modifiedAt = metadata.GetModifiedAt().AsTime()
 	}
 
-	entry, err := s.drive.UploadFile(ctx, drive.UploadFileParams{
+	entry, err := s.drive.UploadFile(ctx, drivemodel.UploadFileParams{
 		OwnerID:          currentUser.ID,
 		ParentID:         parentID,
 		Name:             metadata.GetName(),

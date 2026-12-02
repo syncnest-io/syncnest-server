@@ -1,6 +1,6 @@
 import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
-import { AdminService, type User } from './gen/v1/admin_pb'
+import { AdminService, type User, type UserFolder, type UserSummary } from './gen/v1/admin_pb'
 
 const accessTokenKey = 'syncnest_access_token'
 const refreshTokenKey = 'syncnest_refresh_token'
@@ -96,5 +96,17 @@ export const authApi = {
   },
 }
 
+export const directoryApi = {
+  async listUsers(): Promise<UserSummary[]> {
+    const response = await authenticatedClient.listUsers({})
+    return response.users
+  },
+
+  async listUserFolders(userId: string): Promise<UserFolder[]> {
+    const response = await authenticatedClient.listUserFolders({ userId })
+    return response.folders
+  },
+}
+
 export { Code, ConnectError }
-export type { User }
+export type { User, UserFolder, UserSummary }

@@ -26,7 +26,7 @@ func TestUploadFileStreamsDesktopMetadataAndContent(t *testing.T) {
 	users := user.NewMockService(controller)
 	modifiedAt := time.Date(2026, 12, 2, 10, 0, 0, 123, time.UTC)
 	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
-	drives.EXPECT().UploadFile(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, params drive.UploadFileParams) (model.Entry, error) {
+	drives.EXPECT().UploadFile(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, params model.UploadFileParams) (model.Entry, error) {
 		content, err := io.ReadAll(params.Content)
 		if err != nil {
 			return model.Entry{}, err

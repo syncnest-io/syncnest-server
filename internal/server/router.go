@@ -22,8 +22,10 @@ func NewAdminHandler(i do.Injector, allowedOrigins []string, logger *slog.Logger
 
 func NewDesktopHandler(i do.Injector, logger *slog.Logger) http.Handler {
 	service := do.MustInvoke[syncnestv1.DesktopServiceHandler](i)
+	authService := do.MustInvoke[syncnestv1.DesktopAuthServiceHandler](i)
 	connectServer := connect.NewServer()
 	syncnestv1.RegisterDesktopServiceHandler(connectServer, service)
+	syncnestv1.RegisterDesktopAuthServiceHandler(connectServer, authService)
 	return newHandler(connectServer, logger)
 }
 

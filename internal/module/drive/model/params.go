@@ -1,0 +1,24 @@
+package model
+
+import (
+	"io"
+	"time"
+)
+
+type AddFolderParams struct {
+	OwnerID         int64
+	ParentID        int64
+	Name            string
+	ClientUpdatedAt time.Time
+}
+
+type UploadFileParams struct {
+	OwnerID          int64
+	ParentID         int64
+	Name             string
+	MediaType        string
+	ExpectedSize     uint64
+	ExpectedChecksum string
+	ClientUpdatedAt  time.Time
+	Content          io.Reader
+}

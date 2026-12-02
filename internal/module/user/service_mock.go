@@ -65,6 +65,21 @@ func (mr *MockServiceMockRecorder) Current(ctx, accessToken interface{}) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Current", reflect.TypeOf((*MockService)(nil).Current), ctx, accessToken)
 }
 
+// List mocks base method.
+func (m *MockService) List(ctx context.Context) ([]model.User, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "List", ctx)
+	ret0, _ := ret[0].([]model.User)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// List indicates an expected call of List.
+func (mr *MockServiceMockRecorder) List(ctx interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockService)(nil).List), ctx)
+}
+
 // Login mocks base method.
 func (m *MockService) Login(ctx context.Context, username, password string) (model.User, model.TokenPair, error) {
 	m.ctrl.T.Helper()

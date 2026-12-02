@@ -12,6 +12,8 @@ service AdminService {
   rpc Login(LoginRequest) returns (LoginResponse);
   rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
   rpc GetCurrentUser(GetCurrentUserRequest) returns (GetCurrentUserResponse);
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  rpc ListUserFolders(ListUserFoldersRequest) returns (ListUserFoldersResponse);
   rpc Logout(LogoutRequest) returns (LogoutResponse);
 }
 
@@ -58,6 +60,40 @@ message GetCurrentUserRequest {}
 
 message GetCurrentUserResponse {
   User user = 1;
+}
+
+message ListUsersRequest {}
+
+message UserSummary {
+  User user = 1;
+  uint64 folder_count = 2;
+  uint64 file_count = 3;
+  uint64 storage_bytes = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+  google.protobuf.Timestamp last_content_updated_at = 7;
+}
+
+message ListUsersResponse {
+  repeated UserSummary users = 1;
+}
+
+message ListUserFoldersRequest {
+  string user_id = 1;
+}
+
+message UserFolder {
+  string id = 1;
+  string name = 2;
+  uint64 file_count = 3;
+  uint64 storage_bytes = 4;
+  uint64 revision = 5;
+  google.protobuf.Timestamp client_updated_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message ListUserFoldersResponse {
+  repeated UserFolder folders = 1;
 }
 
 message LogoutRequest {

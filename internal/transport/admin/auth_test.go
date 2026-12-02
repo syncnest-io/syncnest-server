@@ -13,6 +13,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/syncnest-io/syncnest-server/internal/config"
+	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	"github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	userservice "github.com/syncnest-io/syncnest-server/internal/module/user/service"
@@ -43,6 +44,7 @@ func TestAuthenticationRPCs(t *testing.T) {
 	users := user.NewMockUserDAO(gomock.NewController(t))
 	users.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(stored, nil).AnyTimes()
 	do.OverrideValue[user.UserDAO](injector, users)
+	do.ProvideValue[drive.Service](injector, drive.NewMockService(gomock.NewController(t)))
 	admin.Init(injector, server.Profile{Version: "test", StartedAt: time.Unix(1, 0)})
 	adminService, err := do.Invoke[syncnestv1.AdminServiceHandler](injector)
 	if err != nil {

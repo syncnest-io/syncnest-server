@@ -13,6 +13,8 @@ import (
 const (
 	// DesktopServiceName is the fully-qualified name of the DesktopService service.
 	DesktopServiceName = "syncnest.v1.DesktopService"
+	// DesktopAuthServiceName is the fully-qualified name of the DesktopAuthService service.
+	DesktopAuthServiceName = "syncnest.v1.DesktopAuthService"
 )
 
 // These constants are the procedure names of the RPCs defined in this package. They're exposed at
@@ -25,8 +27,20 @@ const (
 const (
 	// DesktopServicePingProcedure is the procedure name of the DesktopService's Ping RPC.
 	DesktopServicePingProcedure = "/syncnest.v1.DesktopService/Ping"
+	// DesktopServiceAddFolderProcedure is the procedure name of the DesktopService's AddFolder RPC.
+	DesktopServiceAddFolderProcedure = "/syncnest.v1.DesktopService/AddFolder"
 	// DesktopServiceUploadFileProcedure is the procedure name of the DesktopService's UploadFile RPC.
 	DesktopServiceUploadFileProcedure = "/syncnest.v1.DesktopService/UploadFile"
+	// DesktopAuthServiceLoginProcedure is the procedure name of the DesktopAuthService's Login RPC.
+	DesktopAuthServiceLoginProcedure = "/syncnest.v1.DesktopAuthService/Login"
+	// DesktopAuthServiceRefreshTokenProcedure is the procedure name of the DesktopAuthService's
+	// RefreshToken RPC.
+	DesktopAuthServiceRefreshTokenProcedure = "/syncnest.v1.DesktopAuthService/RefreshToken"
+	// DesktopAuthServiceGetCurrentUserProcedure is the procedure name of the DesktopAuthService's
+	// GetCurrentUser RPC.
+	DesktopAuthServiceGetCurrentUserProcedure = "/syncnest.v1.DesktopAuthService/GetCurrentUser"
+	// DesktopAuthServiceLogoutProcedure is the procedure name of the DesktopAuthService's Logout RPC.
+	DesktopAuthServiceLogoutProcedure = "/syncnest.v1.DesktopAuthService/Logout"
 )
 
 var (
@@ -35,6 +49,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     File_v1_desktop_proto.Services().ByName("DesktopService").Methods().ByName("Ping"),
 			Procedure:  DesktopServicePingProcedure,
+		}
+	})
+	desktopServiceAddFolderSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_v1_desktop_proto.Services().ByName("DesktopService").Methods().ByName("AddFolder"),
+			Procedure:  DesktopServiceAddFolderProcedure,
 		}
 	})
 	desktopServiceUploadFileSpec = sync.OnceValue(func() connect.Spec {
@@ -49,6 +70,7 @@ var (
 // DesktopServiceClient is a client for the syncnest.v1.DesktopService service.
 type DesktopServiceClient interface {
 	Ping(context.Context, *PingRequest) (*PingResponse, error)
+	AddFolder(context.Context, *AddFolderRequest) (*AddFolderResponse, error)
 	UploadFile(context.Context) (DesktopServiceUploadFileClientStream, error)
 }
 
@@ -91,6 +113,7 @@ func (s DesktopServiceUploadFileClientStream) CloseAndReceive() (*UploadFileResp
 // DesktopServiceHandler is an implementation of the syncnest.v1.DesktopService service.
 type DesktopServiceHandler interface {
 	Ping(context.Context, *PingRequest) (*PingResponse, error)
+	AddFolder(context.Context, *AddFolderRequest) (*AddFolderResponse, error)
 	UploadFile(context.Context, DesktopServiceUploadFileServerStream) (*UploadFileResponse, error)
 }
 
@@ -100,6 +123,7 @@ func RegisterDesktopServiceHandler(server *connect.Server, svc DesktopServiceHan
 	adapter := desktopServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: desktopServicePingSpec(), Handler: adapter.ping},
+		connect.Method{Spec: desktopServiceAddFolderSpec(), Handler: adapter.addFolder},
 		connect.Method{Spec: desktopServiceUploadFileSpec(), Handler: adapter.uploadFile},
 	)
 }
@@ -126,6 +150,10 @@ func (UnimplementedDesktopServiceHandler) Ping(context.Context, *PingRequest) (*
 	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.DesktopService.Ping is not implemented")
 }
 
+func (UnimplementedDesktopServiceHandler) AddFolder(context.Context, *AddFolderRequest) (*AddFolderResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.DesktopService.AddFolder is not implemented")
+}
+
 func (UnimplementedDesktopServiceHandler) UploadFile(context.Context, DesktopServiceUploadFileServerStream) (*UploadFileResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.DesktopService.UploadFile is not implemented")
 }
@@ -137,6 +165,14 @@ type desktopServiceClient struct {
 func (c *desktopServiceClient) Ping(ctx context.Context, req *PingRequest) (*PingResponse, error) {
 	var res PingResponse
 	if err := c.client.CallUnary(ctx, desktopServicePingSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *desktopServiceClient) AddFolder(ctx context.Context, req *AddFolderRequest) (*AddFolderResponse, error) {
+	var res AddFolderResponse
+	if err := c.client.CallUnary(ctx, desktopServiceAddFolderSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -164,8 +200,190 @@ func (h desktopServiceHandler) ping(ctx context.Context, _ connect.Spec, stream 
 	return stream.Send(res)
 }
 
+func (h desktopServiceHandler) addFolder(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req AddFolderRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.AddFolder(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
 func (h desktopServiceHandler) uploadFile(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
 	res, err := h.svc.UploadFile(ctx, DesktopServiceUploadFileServerStream{stream: stream})
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+var (
+	desktopAuthServiceLoginSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_v1_desktop_proto.Services().ByName("DesktopAuthService").Methods().ByName("Login"),
+			Procedure:  DesktopAuthServiceLoginProcedure,
+		}
+	})
+	desktopAuthServiceRefreshTokenSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_v1_desktop_proto.Services().ByName("DesktopAuthService").Methods().ByName("RefreshToken"),
+			Procedure:  DesktopAuthServiceRefreshTokenProcedure,
+		}
+	})
+	desktopAuthServiceGetCurrentUserSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_v1_desktop_proto.Services().ByName("DesktopAuthService").Methods().ByName("GetCurrentUser"),
+			Procedure:  DesktopAuthServiceGetCurrentUserProcedure,
+		}
+	})
+	desktopAuthServiceLogoutSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_v1_desktop_proto.Services().ByName("DesktopAuthService").Methods().ByName("Logout"),
+			Procedure:  DesktopAuthServiceLogoutProcedure,
+		}
+	})
+)
+
+// DesktopAuthServiceClient is a client for the syncnest.v1.DesktopAuthService service.
+type DesktopAuthServiceClient interface {
+	Login(context.Context, *DesktopAuthServiceLoginRequest) (*DesktopAuthServiceLoginResponse, error)
+	RefreshToken(context.Context, *DesktopAuthServiceRefreshTokenRequest) (*DesktopAuthServiceRefreshTokenResponse, error)
+	GetCurrentUser(context.Context, *DesktopAuthServiceGetCurrentUserRequest) (*DesktopAuthServiceGetCurrentUserResponse, error)
+	Logout(context.Context, *DesktopAuthServiceLogoutRequest) (*DesktopAuthServiceLogoutResponse, error)
+}
+
+// NewDesktopAuthServiceClient constructs a client for the syncnest.v1.DesktopAuthService service.
+// Multiple service clients may share a single connect.Client.
+func NewDesktopAuthServiceClient(client *connect.Client) DesktopAuthServiceClient {
+	return &desktopAuthServiceClient{client: client}
+}
+
+// DesktopAuthServiceHandler is an implementation of the syncnest.v1.DesktopAuthService service.
+type DesktopAuthServiceHandler interface {
+	Login(context.Context, *DesktopAuthServiceLoginRequest) (*DesktopAuthServiceLoginResponse, error)
+	RefreshToken(context.Context, *DesktopAuthServiceRefreshTokenRequest) (*DesktopAuthServiceRefreshTokenResponse, error)
+	GetCurrentUser(context.Context, *DesktopAuthServiceGetCurrentUserRequest) (*DesktopAuthServiceGetCurrentUserResponse, error)
+	Logout(context.Context, *DesktopAuthServiceLogoutRequest) (*DesktopAuthServiceLogoutResponse, error)
+}
+
+// RegisterDesktopAuthServiceHandler registers svc as the syncnest.v1.DesktopAuthService
+// implementation on server.
+func RegisterDesktopAuthServiceHandler(server *connect.Server, svc DesktopAuthServiceHandler) {
+	adapter := desktopAuthServiceHandler{svc: svc}
+	server.Register(
+		connect.Method{Spec: desktopAuthServiceLoginSpec(), Handler: adapter.login},
+		connect.Method{Spec: desktopAuthServiceRefreshTokenSpec(), Handler: adapter.refreshToken},
+		connect.Method{Spec: desktopAuthServiceGetCurrentUserSpec(), Handler: adapter.getCurrentUser},
+		connect.Method{Spec: desktopAuthServiceLogoutSpec(), Handler: adapter.logout},
+	)
+}
+
+// UnimplementedDesktopAuthServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedDesktopAuthServiceHandler struct{}
+
+func (UnimplementedDesktopAuthServiceHandler) Login(context.Context, *DesktopAuthServiceLoginRequest) (*DesktopAuthServiceLoginResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.DesktopAuthService.Login is not implemented")
+}
+
+func (UnimplementedDesktopAuthServiceHandler) RefreshToken(context.Context, *DesktopAuthServiceRefreshTokenRequest) (*DesktopAuthServiceRefreshTokenResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.DesktopAuthService.RefreshToken is not implemented")
+}
+
+func (UnimplementedDesktopAuthServiceHandler) GetCurrentUser(context.Context, *DesktopAuthServiceGetCurrentUserRequest) (*DesktopAuthServiceGetCurrentUserResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.DesktopAuthService.GetCurrentUser is not implemented")
+}
+
+func (UnimplementedDesktopAuthServiceHandler) Logout(context.Context, *DesktopAuthServiceLogoutRequest) (*DesktopAuthServiceLogoutResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.DesktopAuthService.Logout is not implemented")
+}
+
+type desktopAuthServiceClient struct {
+	client *connect.Client
+}
+
+func (c *desktopAuthServiceClient) Login(ctx context.Context, req *DesktopAuthServiceLoginRequest) (*DesktopAuthServiceLoginResponse, error) {
+	var res DesktopAuthServiceLoginResponse
+	if err := c.client.CallUnary(ctx, desktopAuthServiceLoginSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *desktopAuthServiceClient) RefreshToken(ctx context.Context, req *DesktopAuthServiceRefreshTokenRequest) (*DesktopAuthServiceRefreshTokenResponse, error) {
+	var res DesktopAuthServiceRefreshTokenResponse
+	if err := c.client.CallUnary(ctx, desktopAuthServiceRefreshTokenSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *desktopAuthServiceClient) GetCurrentUser(ctx context.Context, req *DesktopAuthServiceGetCurrentUserRequest) (*DesktopAuthServiceGetCurrentUserResponse, error) {
+	var res DesktopAuthServiceGetCurrentUserResponse
+	if err := c.client.CallUnary(ctx, desktopAuthServiceGetCurrentUserSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *desktopAuthServiceClient) Logout(ctx context.Context, req *DesktopAuthServiceLogoutRequest) (*DesktopAuthServiceLogoutResponse, error) {
+	var res DesktopAuthServiceLogoutResponse
+	if err := c.client.CallUnary(ctx, desktopAuthServiceLogoutSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+type desktopAuthServiceHandler struct{ svc DesktopAuthServiceHandler }
+
+func (h desktopAuthServiceHandler) login(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req DesktopAuthServiceLoginRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Login(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h desktopAuthServiceHandler) refreshToken(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req DesktopAuthServiceRefreshTokenRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RefreshToken(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h desktopAuthServiceHandler) getCurrentUser(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req DesktopAuthServiceGetCurrentUserRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetCurrentUser(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h desktopAuthServiceHandler) logout(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req DesktopAuthServiceLogoutRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Logout(ctx, &req)
 	if err != nil {
 		return err
 	}

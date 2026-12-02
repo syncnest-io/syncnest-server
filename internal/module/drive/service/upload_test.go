@@ -39,7 +39,7 @@ func TestUploadFileCreatesBlobAndEntry(t *testing.T) {
 		return nil
 	})
 
-	entry, err := service.UploadFile(context.Background(), drive.UploadFileParams{
+	entry, err := service.UploadFile(context.Background(), model.UploadFileParams{
 		OwnerID:          7,
 		Name:             "notes.txt",
 		MediaType:        "text/plain",
@@ -69,7 +69,7 @@ func TestUploadFileRejectsChecksumMismatchAndDeletesNewObject(t *testing.T) {
 	service := &Service{entries: entries, storage: storage}
 	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
 
-	_, err := service.UploadFile(context.Background(), drive.UploadFileParams{
+	_, err := service.UploadFile(context.Background(), model.UploadFileParams{
 		OwnerID:          7,
 		Name:             "notes.txt",
 		ExpectedSize:     5,

@@ -32,6 +32,11 @@ const (
 	// AdminServiceGetCurrentUserProcedure is the procedure name of the AdminService's GetCurrentUser
 	// RPC.
 	AdminServiceGetCurrentUserProcedure = "/syncnest.v1.AdminService/GetCurrentUser"
+	// AdminServiceListUsersProcedure is the procedure name of the AdminService's ListUsers RPC.
+	AdminServiceListUsersProcedure = "/syncnest.v1.AdminService/ListUsers"
+	// AdminServiceListUserFoldersProcedure is the procedure name of the AdminService's ListUserFolders
+	// RPC.
+	AdminServiceListUserFoldersProcedure = "/syncnest.v1.AdminService/ListUserFolders"
 	// AdminServiceLogoutProcedure is the procedure name of the AdminService's Logout RPC.
 	AdminServiceLogoutProcedure = "/syncnest.v1.AdminService/Logout"
 )
@@ -65,6 +70,20 @@ var (
 			Procedure:  AdminServiceGetCurrentUserProcedure,
 		}
 	})
+	adminServiceListUsersSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("ListUsers"),
+			Procedure:  AdminServiceListUsersProcedure,
+		}
+	})
+	adminServiceListUserFoldersSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("ListUserFolders"),
+			Procedure:  AdminServiceListUserFoldersProcedure,
+		}
+	})
 	adminServiceLogoutSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -80,6 +99,8 @@ type AdminServiceClient interface {
 	Login(context.Context, *LoginRequest) (*LoginResponse, error)
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
 	GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error)
+	ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error)
+	ListUserFolders(context.Context, *ListUserFoldersRequest) (*ListUserFoldersResponse, error)
 	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
 }
 
@@ -95,6 +116,8 @@ type AdminServiceHandler interface {
 	Login(context.Context, *LoginRequest) (*LoginResponse, error)
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
 	GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error)
+	ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error)
+	ListUserFolders(context.Context, *ListUserFoldersRequest) (*ListUserFoldersResponse, error)
 	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
 }
 
@@ -107,6 +130,8 @@ func RegisterAdminServiceHandler(server *connect.Server, svc AdminServiceHandler
 		connect.Method{Spec: adminServiceLoginSpec(), Handler: adapter.login},
 		connect.Method{Spec: adminServiceRefreshTokenSpec(), Handler: adapter.refreshToken},
 		connect.Method{Spec: adminServiceGetCurrentUserSpec(), Handler: adapter.getCurrentUser},
+		connect.Method{Spec: adminServiceListUsersSpec(), Handler: adapter.listUsers},
+		connect.Method{Spec: adminServiceListUserFoldersSpec(), Handler: adapter.listUserFolders},
 		connect.Method{Spec: adminServiceLogoutSpec(), Handler: adapter.logout},
 	)
 }
@@ -128,6 +153,14 @@ func (UnimplementedAdminServiceHandler) RefreshToken(context.Context, *RefreshTo
 
 func (UnimplementedAdminServiceHandler) GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.AdminService.GetCurrentUser is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.AdminService.ListUsers is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) ListUserFolders(context.Context, *ListUserFoldersRequest) (*ListUserFoldersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.v1.AdminService.ListUserFolders is not implemented")
 }
 
 func (UnimplementedAdminServiceHandler) Logout(context.Context, *LogoutRequest) (*LogoutResponse, error) {
@@ -165,6 +198,22 @@ func (c *adminServiceClient) RefreshToken(ctx context.Context, req *RefreshToken
 func (c *adminServiceClient) GetCurrentUser(ctx context.Context, req *GetCurrentUserRequest) (*GetCurrentUserResponse, error) {
 	var res GetCurrentUserResponse
 	if err := c.client.CallUnary(ctx, adminServiceGetCurrentUserSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) ListUsers(ctx context.Context, req *ListUsersRequest) (*ListUsersResponse, error) {
+	var res ListUsersResponse
+	if err := c.client.CallUnary(ctx, adminServiceListUsersSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) ListUserFolders(ctx context.Context, req *ListUserFoldersRequest) (*ListUserFoldersResponse, error) {
+	var res ListUserFoldersResponse
+	if err := c.client.CallUnary(ctx, adminServiceListUserFoldersSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -222,6 +271,30 @@ func (h adminServiceHandler) getCurrentUser(ctx context.Context, _ connect.Spec,
 		return err
 	}
 	res, err := h.svc.GetCurrentUser(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) listUsers(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req ListUsersRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListUsers(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) listUserFolders(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req ListUserFoldersRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListUserFolders(ctx, &req)
 	if err != nil {
 		return err
 	}

@@ -4,8 +4,6 @@ package drive
 import (
 	"context"
 	"errors"
-	"io"
-	"time"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 )
@@ -13,20 +11,13 @@ import (
 var (
 	ErrChecksumMismatch = errors.New("file checksum does not match")
 	ErrEntryExists      = errors.New("drive entry already exists")
+	ErrInvalidFolder    = errors.New("invalid folder")
 	ErrInvalidUpload    = errors.New("invalid file upload")
 )
 
-type UploadFileParams struct {
-	OwnerID          int64
-	ParentID         int64
-	Name             string
-	MediaType        string
-	ExpectedSize     uint64
-	ExpectedChecksum string
-	ClientUpdatedAt  time.Time
-	Content          io.Reader
-}
-
 type Service interface {
-	UploadFile(ctx context.Context, params UploadFileParams) (model.Entry, error)
+	AddFolder(ctx context.Context, params model.AddFolderParams) (model.Entry, error)
+	GetOwnerSummary(ctx context.Context, ownerID int64) (model.OwnerSummary, error)
+	ListRootFolders(ctx context.Context, ownerID int64) ([]model.FolderSummary, error)
+	UploadFile(ctx context.Context, params model.UploadFileParams) (model.Entry, error)
 }

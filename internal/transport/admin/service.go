@@ -5,6 +5,7 @@ import (
 
 	"github.com/samber/do/v2"
 
+	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	"github.com/syncnest-io/syncnest-server/internal/server"
 	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
@@ -13,6 +14,7 @@ import (
 
 type Service struct {
 	profile server.Profile
+	drives  drive.Service
 	users   user.Service
 }
 
@@ -23,11 +25,15 @@ func Init(i do.Injector, profile server.Profile) {
 }
 
 func New(i do.Injector, profile server.Profile) (syncnestv1.AdminServiceHandler, error) {
+	drives, err := do.Invoke[drive.Service](i)
+	if err != nil {
+		return nil, err
+	}
 	users, err := do.Invoke[user.Service](i)
 	if err != nil {
 		return nil, err
 	}
-	return &Service{profile: profile, users: users}, nil
+	return &Service{profile: profile, drives: drives, users: users}, nil
 }
 
 func (s *Service) GetSystemInfo(context.Context, *syncnestv1.GetSystemInfoRequest) (*syncnestv1.GetSystemInfoResponse, error) {

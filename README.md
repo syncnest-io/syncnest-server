@@ -69,6 +69,10 @@ Desktop 客户端通过 `DesktopService/UploadFile` 客户端流上传文件。�
 通过 `pkg/storage` 中的 `storage.ObjectStorage` 写入配置层注册的存储后端；当前默认
 后端为本地文件系统。
 
+Desktop 客户端通过 `DesktopService/AddFolder` 添加同步文件夹。请求使用 Bearer
+access token 确定所有者；`parent_id` 为空时添加到用户云盘根目录。服务端校验父目录
+归属和目录名称，同一父目录下重名时返回 `AlreadyExists`。
+
 生产环境应通过 `SYNCNEST_AUTH_JWT_SECRET` 覆盖 JWT 签名密钥。JWT 会话状态存储在 Redis 中，默认连接
 `127.0.0.1:6379`，可通过 `SYNCNEST_REDIS_ADDR`、`SYNCNEST_REDIS_USERNAME`、
 `SYNCNEST_REDIS_PASSWORD` 和 `SYNCNEST_REDIS_DB` 覆盖连接参数。
@@ -82,6 +86,8 @@ MySQL 连接和连接池由 `[database]` 配置，可通过 `SYNCNEST_DATABASE_D
 
 - `syncnest.v1.AdminService/GetSystemInfo`
 - `syncnest.v1.DesktopService/Ping`
+- `syncnest.v1.DesktopService/AddFolder`
+- `syncnest.v1.DesktopService/UploadFile`
 
 配置文件为 `configs/config.toml`。配置项可用 `SYNCNEST_` 前缀的环境变量覆盖，例如：
 

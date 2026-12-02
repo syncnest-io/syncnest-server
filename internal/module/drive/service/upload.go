@@ -18,14 +18,14 @@ import (
 
 const maxUploadFileSize = 10 << 30
 
-func (s *Service) UploadFile(ctx context.Context, params drive.UploadFileParams) (model.Entry, error) {
+func (s *Service) UploadFile(ctx context.Context, params model.UploadFileParams) (model.Entry, error) {
 	params.Name = strings.TrimSpace(params.Name)
 	params.MediaType = strings.TrimSpace(params.MediaType)
 	params.ExpectedChecksum = strings.ToLower(strings.TrimSpace(params.ExpectedChecksum))
 	if err := validateUpload(params); err != nil {
 		return model.Entry{}, err
 	}
-	if err := s.validateParent(ctx, params.OwnerID, params.ParentID); err != nil {
+	if err := s.validateParent(ctx, params.OwnerID, params.ParentID, drive.ErrInvalidUpload); err != nil {
 		return model.Entry{}, err
 	}
 	if err := s.ensureEntryAvailable(ctx, params.OwnerID, params.ParentID, params.Name); err != nil {
@@ -77,18 +77,15 @@ func (s *Service) UploadFile(ctx context.Context, params drive.UploadFileParams)
 	return entry, nil
 }
 
-func validateUpload(params drive.UploadFileParams) error {
+func validateUpload(params model.UploadFileParams) error {
 	if params.OwnerID <= 0 {
 		return fmt.Errorf("%w: owner is required", drive.ErrInvalidUpload)
 	}
 	if params.ParentID < 0 {
 		return fmt.Errorf("%w: invalid parent", drive.ErrInvalidUpload)
 	}
-	if params.Name == "" || params.Name == "." || params.Name == ".." || strings.ContainsAny(params.Name, `/\\`) || strings.ContainsRune(params.Name, 0) {
-		return fmt.Errorf("%w: invalid file name", drive.ErrInvalidUpload)
-	}
-	if len([]rune(params.Name)) > 255 {
-		return fmt.Errorf("%w: file name is too long", drive.ErrInvalidUpload)
+	if err := validateEntryName(params.Name, "file", drive.ErrInvalidUpload); err != nil {
+		return err
 	}
 	if params.ExpectedSize > maxUploadFileSize {
 		return fmt.Errorf("%w: file exceeds maximum size", drive.ErrInvalidUpload)
@@ -101,41 +98,6 @@ func validateUpload(params drive.UploadFileParams) error {
 		return fmt.Errorf("%w: file content is required", drive.ErrInvalidUpload)
 	}
 	return nil
-}
-
-func (s *Service) validateParent(ctx context.Context, ownerID, parentID int64) error {
-	if parentID == 0 {
-		return nil
-	}
-	parent, err := s.entries.FindOne(ctx, &model.EntryFilter{
-		ID:      db.Eq(parentID),
-		OwnerID: db.Eq(ownerID),
-	})
-	if db.IsRecordNotFound(err) {
-		return fmt.Errorf("%w: parent directory does not exist", drive.ErrInvalidUpload)
-	}
-	if err != nil {
-		return fmt.Errorf("find parent directory: %w", err)
-	}
-	if parent.Kind != model.EntryKindDirectory {
-		return fmt.Errorf("%w: parent is not a directory", drive.ErrInvalidUpload)
-	}
-	return nil
-}
-
-func (s *Service) ensureEntryAvailable(ctx context.Context, ownerID, parentID int64, name string) error {
-	_, err := s.entries.FindOne(ctx, &model.EntryFilter{
-		OwnerID:  db.Eq(ownerID),
-		ParentID: db.Eq(parentID),
-		Name:     db.Eq(name),
-	})
-	if err == nil {
-		return drive.ErrEntryExists
-	}
-	if db.IsRecordNotFound(err) {
-		return nil
-	}
-	return fmt.Errorf("check drive entry: %w", err)
 }
 
 func (s *Service) findOrCreateBlob(ctx context.Context, stored storage.StoredObject) (*model.Blob, bool, error) {
