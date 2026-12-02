@@ -7,7 +7,7 @@ All new business modules MUST live under `internal/module/<module>` and follow
 
 ```text
 internal/module/<module>/
-|-- dao.go               # DAO contracts owned by the module package
+|-- dao.go               # data-access contracts for database, cache, and other stores
 |-- dao_mock.go          # generated GoMock implementations; never hand-edit
 |-- service.go           # module service contract
 |-- service_mock.go      # generated GoMock implementation; never hand-edit
@@ -15,7 +15,8 @@ internal/module/<module>/
 |   `-- <entity>.go      # persistence model, enums, table name, and filter
 |-- dao/
 |   |-- dao.go           # dependency-injection registration
-|   `-- <entity>.go      # concrete GORM DAO implementation
+|   |-- <entity>.go      # concrete GORM DAO implementation
+|   `-- <cache>.go       # concrete cache-backed DAO implementation
 `-- service/
     `-- <service>.go     # concrete service implementation and constructor
 ```
@@ -23,6 +24,9 @@ internal/module/<module>/
 Use a singular, lowercase module directory and package name. Keep transport,
 HTTP, RPC, and configuration types outside the module. Protocol conversion
 belongs in `internal/transport`; application wiring belongs in `internal/app`.
+Reusable infrastructure contracts and implementations belong in `pkg/<capability>`;
+for example, object storage belongs in `pkg/storage`, not under a business
+module.
 
 Frontend/backend application APIs MUST use ConnectRPC with schemas defined in
 `proto/`. Do not add ad hoc REST endpoints or hand-written JSON clients when a
@@ -35,15 +39,20 @@ Preserve these dependency boundaries:
 
 ```text
 transport   -> module contracts
-app         -> dao/service constructors
+app         -> config registration + dao/service constructors
+config      -> shared pkg constructors
 module root -> model + pkg/db
-service     -> module contracts + model
-dao         -> module contracts + model + pkg/db + GORM
+service     -> module contracts + model + shared pkg contracts
+dao         -> module contracts + model + shared data packages + drivers
 model       -> pkg/db
 ```
 
-- The module root owns interfaces. Callers depend on these interfaces, not on
-  concrete DAO types.
+- The module root owns module-specific service and DAO interfaces. Callers
+  depend on these interfaces, not on concrete DAO or service types.
+- Shared infrastructure packages own their contracts and implementations. A
+  module that stores object content depends on `storage.ObjectStorage` from
+  `pkg/storage`; it MUST NOT redefine that contract or place a storage backend
+  under the module.
 - The root package MUST NOT import its `dao` implementation package; this avoids
   an import cycle and keeps persistence replaceable.
 - Concrete services and their constructors MUST live in the module's `service`
@@ -51,13 +60,40 @@ model       -> pkg/db
 - The `model` package MUST NOT import `dao`, transport, or application packages.
 - Cross-module access should go through the other module's exported contracts,
   not through its concrete persistence implementation.
+- `internal/config` registers shared infrastructure providers such as GORM,
+  cache, and object storage. `internal/app` composes modules and transports and
+  MUST NOT construct those providers itself.
+
+## Shared Infrastructure
+
+Keep reusable technical capabilities outside business modules. Object storage
+uses this layout:
+
+```text
+pkg/storage/
+|-- storage.go         # ObjectStorage contract and StoredObject value
+|-- storage_mock.go    # generated GoMock implementation; never hand-edit
+|-- local.go           # local filesystem implementation
+`-- local_test.go
+```
+
+- Keep storage keys, checksums, sizes, and backend-neutral results in
+  `pkg/storage`; keep drive ownership, Blob records, entries, and lifecycle
+  rules in `internal/module/drive`.
+- Add new storage backends to `pkg/storage` and select/register the concrete
+  backend in `internal/config`.
+- Generate storage mocks with `go generate ./pkg/storage` after changing the
+  `ObjectStorage` interface.
+- Business services depend on `storage.ObjectStorage`, never on `*storage.Local`
+  or another concrete backend.
 
 ## Module Contracts
 
-Define service contracts in the module-root `service.go` and persistence
-contracts in the module-root `dao.go`. Put each concrete service implementation
-and constructor under `service/`; never mix implementation state into the root
-contract file.
+Define service contracts in the module-root `service.go` and all domain-facing
+data-access contracts in the module-root `dao.go`. DAO contracts include
+database persistence, cache access, and other module-owned data operations.
+Put each concrete service implementation and constructor under `service/`;
+never mix implementation state into the root contract file.
 Add a `go:generate` directive above the package declaration in both files:
 
 ```go
@@ -68,14 +104,21 @@ Use the same directive with `dao_mock.go` in `dao.go`. Generated mock files are
 generated source: regenerate them after changing an interface and never edit
 them manually.
 
-DAO interfaces should expose the operations needed by the domain and use the
-shared database types consistently:
+DAO interfaces should expose operations in domain terms, independent of whether
+the implementation uses a database, cache, or another backing store:
 
-- Accept `context.Context` as the first argument for database operations.
+- Accept `context.Context` as the first argument for data-access operations.
+- Keep cache access contracts such as `SessionCacheDAO` in the module root;
+  concrete implementations under `dao/` may adapt the generic `pkg/cache.Cache`
+  contract.
+- Return module model types rather than Redis, GORM, or backend-specific types.
+- Keep transactions, cache key formats, serialization, and backend-specific
+  details behind the DAO implementation.
+
+For database-backed entity DAOs, use the shared database types consistently:
+
 - Use `*model.<Entity>` and `*model.<Entity>Filter` in signatures.
 - Use `db.Option` for optional query behavior.
-- Return module model types rather than GORM types.
-- Keep transactions and GORM-specific details behind the DAO implementation.
 
 ## Models
 
@@ -99,7 +142,8 @@ models:
 
 ## DAO Implementations
 
-Implement each entity DAO in `dao/<entity>.go` using the established pattern:
+Implement DAO contracts in `dao/<data-source>.go`. Database-backed entity DAOs
+use the established pattern:
 
 ```go
 type EntryDao struct {
@@ -122,6 +166,8 @@ func NewEntryDao(i do.Injector) (drive.EntryDAO, error) {
   interface plus an error.
 - Put entity-specific queries on the concrete DAO only after adding the method
   to the module-owned interface.
+- Cache-backed DAOs depend on `pkg/cache.Cache` and own their domain key format,
+  serialization, error translation, and atomic-operation semantics.
 - Register every constructor in `dao/dao.go` through a single `Init` function:
 
 ```go

@@ -19,11 +19,16 @@ internal/module/drive/        云盘领域模型与数据访问
 internal/server/              双端口 HTTP/2、路由及优雅关闭
 internal/transport/admin/     管理后台与认证 ConnectRPC 实现
 internal/transport/desktop/   Desktop ConnectRPC 实现
+pkg/cache/                    内存与 Redis 缓存抽象及实现
 pkg/db/                       GORM 泛型 DAO、过滤 DSL 与查询选项
+pkg/storage/                  对象存储抽象、本地实现与生成 mock
 web/                          Vue 3 管理控制台
 ```
 
 业务模块应放在 `internal/module/<domain>` 中，transport 层只负责协议与领域模型转换。
+数据库、缓存和对象存储等可跨模块复用的基础设施能力放在 `pkg/` 中，并由
+`internal/config` 创建和注册具体实现。模块的 `dao.go` 定义面向领域的数据访问接口，
+数据库和缓存访问都属于 DAO；`dao/` 中的实现负责适配 `pkg/db`、`pkg/cache` 等通用能力。
 
 ## 开发
 
@@ -60,7 +65,9 @@ go run ./cmd user add --username admin --password syncnest --display-name Admini
 Desktop 客户端通过 `DesktopService/UploadFile` 客户端流上传文件。第一条消息必须
 提供文件名、大小、SHA-256、媒体类型和修改时间，后续消息发送文件分块；服务端会
 使用 Bearer access token 确定文件所有者。文件默认存放在 `data/storage`，可通过
-`SYNCNEST_STORAGE_PATH` 覆盖。
+`SYNCNEST_STORAGE_PATH` 覆盖。云盘模块负责文件元数据、校验和与生命周期，文件内容
+通过 `pkg/storage` 中的 `storage.ObjectStorage` 写入配置层注册的存储后端；当前默认
+后端为本地文件系统。
 
 生产环境应通过 `SYNCNEST_AUTH_JWT_SECRET` 覆盖 JWT 签名密钥。JWT 会话状态存储在 Redis 中，默认连接
 `127.0.0.1:6379`，可通过 `SYNCNEST_REDIS_ADDR`、`SYNCNEST_REDIS_USERNAME`、
