@@ -32,6 +32,18 @@ type EntryDAO interface {
 	DeleteOne(ctx context.Context, m *model.Entry) error
 }
 
+type FolderDAO interface {
+	Create(ctx context.Context, m *model.Folder, opts ...db.Option) error
+	Update(ctx context.Context, filter *model.FolderFilter, update map[string]any) (int64, error)
+	UpdateOne(ctx context.Context, m *model.Folder, update map[string]any) error
+	Count(ctx context.Context, filter *model.FolderFilter, opts ...db.Option) (int64, error)
+	Find(ctx context.Context, filter *model.FolderFilter, opts ...db.Option) ([]*model.Folder, error)
+	FindOneByID(ctx context.Context, id int64) (*model.Folder, error)
+	FindOne(ctx context.Context, filter *model.FolderFilter, opts ...db.Option) (*model.Folder, error)
+	Delete(ctx context.Context, filter *model.FolderFilter) (int64, error)
+	DeleteOne(ctx context.Context, m *model.Folder) error
+}
+
 type UploadSessionDAO interface {
 	Create(ctx context.Context, m *model.UploadSession, opts ...db.Option) error
 	Update(ctx context.Context, filter *model.UploadSessionFilter, update map[string]any) (int64, error)

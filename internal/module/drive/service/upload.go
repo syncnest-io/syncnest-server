@@ -25,7 +25,8 @@ func (s *Service) UploadFile(ctx context.Context, params model.UploadFileParams)
 	if err := validateUpload(params); err != nil {
 		return model.Entry{}, err
 	}
-	if err := s.validateParent(ctx, params.OwnerID, params.ParentID, drive.ErrInvalidUpload); err != nil {
+	parent, err := s.validateParent(ctx, params.OwnerID, params.ParentID, drive.ErrInvalidUpload)
+	if err != nil {
 		return model.Entry{}, err
 	}
 	if err := s.ensureEntryAvailable(ctx, params.OwnerID, params.ParentID, params.Name); err != nil {
@@ -61,6 +62,9 @@ func (s *Service) UploadFile(ctx context.Context, params model.UploadFileParams)
 		Size:      stored.Size,
 		MediaType: params.MediaType,
 		Revision:  1,
+	}
+	if parent != nil {
+		entry.FolderID = parent.FolderID
 	}
 	if !params.ClientUpdatedAt.IsZero() {
 		entry.ClientUpdatedAt = sql.NullTime{Time: params.ClientUpdatedAt, Valid: true}

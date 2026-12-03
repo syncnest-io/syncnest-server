@@ -50,6 +50,20 @@ func (mr *MockServiceMockRecorder) AddFolder(ctx, params interface{}) *gomock.Ca
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddFolder", reflect.TypeOf((*MockService)(nil).AddFolder), ctx, params)
 }
 
+// DeleteFolder mocks base method.
+func (m *MockService) DeleteFolder(ctx context.Context, ownerID, folderID int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteFolder", ctx, ownerID, folderID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteFolder indicates an expected call of DeleteFolder.
+func (mr *MockServiceMockRecorder) DeleteFolder(ctx, ownerID, folderID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteFolder", reflect.TypeOf((*MockService)(nil).DeleteFolder), ctx, ownerID, folderID)
+}
+
 // GetOwnerSummary mocks base method.
 func (m *MockService) GetOwnerSummary(ctx context.Context, ownerID int64) (model.OwnerSummary, error) {
 	m.ctrl.T.Helper()

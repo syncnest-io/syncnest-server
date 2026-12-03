@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	drivemodel "github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	"github.com/syncnest-io/syncnest-server/internal/module/user/model"
 )
 
@@ -71,6 +72,15 @@ func TestMigrateTableCommand(t *testing.T) {
 	if stderr.Len() != 0 {
 		t.Fatalf("stderr = %q", stderr.String())
 	}
+}
+
+func TestMigrationModelsIncludeDriveFolders(t *testing.T) {
+	for _, migrationModel := range migrationModels() {
+		if _, ok := migrationModel.(*drivemodel.Folder); ok {
+			return
+		}
+	}
+	t.Fatal("drive folder model is missing from database migrations")
 }
 
 func TestServeCommandRejectsPositionalArguments(t *testing.T) {

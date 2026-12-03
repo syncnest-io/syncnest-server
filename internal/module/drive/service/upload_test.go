@@ -28,19 +28,26 @@ func TestUploadFileCreatesBlobAndEntry(t *testing.T) {
 	checksum := checksumOf(content)
 	modifiedAt := time.Date(2026, 12, 2, 10, 0, 0, 123, time.UTC)
 
-	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
+	gomock.InOrder(
+		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Entry{FolderID: 50, Kind: model.EntryKindDirectory}, nil),
+		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound),
+	)
 	blobs.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
 	blobs.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, blob *model.Blob, _ ...any) error {
 		blob.ID = 11
 		return nil
 	})
 	entries.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, entry *model.Entry, _ ...any) error {
+		if entry.FolderID != 50 {
+			t.Fatalf("folder ID = %d, want 50", entry.FolderID)
+		}
 		entry.ID = 22
 		return nil
 	})
 
 	entry, err := service.UploadFile(context.Background(), model.UploadFileParams{
 		OwnerID:          7,
+		ParentID:         12,
 		Name:             "notes.txt",
 		MediaType:        "text/plain",
 		ExpectedSize:     uint64(len(content)),
@@ -51,7 +58,7 @@ func TestUploadFileCreatesBlobAndEntry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UploadFile() error = %v", err)
 	}
-	if entry.ID != 22 || entry.OwnerID != 7 || entry.BlobID != 11 || entry.Name != "notes.txt" || entry.Size != uint64(len(content)) {
+	if entry.ID != 22 || entry.OwnerID != 7 || entry.FolderID != 50 || entry.BlobID != 11 || entry.Name != "notes.txt" || entry.Size != uint64(len(content)) {
 		t.Fatalf("entry = %#v", entry)
 	}
 	if !entry.ClientUpdatedAt.Valid || !entry.ClientUpdatedAt.Time.Equal(modifiedAt) {

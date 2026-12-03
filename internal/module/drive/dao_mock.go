@@ -363,6 +363,181 @@ func (mr *MockEntryDAOMockRecorder) UpdateOne(ctx, m, update interface{}) *gomoc
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOne", reflect.TypeOf((*MockEntryDAO)(nil).UpdateOne), ctx, m, update)
 }
 
+// MockFolderDAO is a mock of FolderDAO interface.
+type MockFolderDAO struct {
+	ctrl     *gomock.Controller
+	recorder *MockFolderDAOMockRecorder
+}
+
+// MockFolderDAOMockRecorder is the mock recorder for MockFolderDAO.
+type MockFolderDAOMockRecorder struct {
+	mock *MockFolderDAO
+}
+
+// NewMockFolderDAO creates a new mock instance.
+func NewMockFolderDAO(ctrl *gomock.Controller) *MockFolderDAO {
+	mock := &MockFolderDAO{ctrl: ctrl}
+	mock.recorder = &MockFolderDAOMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockFolderDAO) EXPECT() *MockFolderDAOMockRecorder {
+	return m.recorder
+}
+
+// Count mocks base method.
+func (m *MockFolderDAO) Count(ctx context.Context, filter *model.FolderFilter, opts ...db.Option) (int64, error) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{ctx, filter}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "Count", varargs...)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Count indicates an expected call of Count.
+func (mr *MockFolderDAOMockRecorder) Count(ctx, filter interface{}, opts ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{ctx, filter}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Count", reflect.TypeOf((*MockFolderDAO)(nil).Count), varargs...)
+}
+
+// Create mocks base method.
+func (m_2 *MockFolderDAO) Create(ctx context.Context, m *model.Folder, opts ...db.Option) error {
+	m_2.ctrl.T.Helper()
+	varargs := []interface{}{ctx, m}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m_2.ctrl.Call(m_2, "Create", varargs...)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Create indicates an expected call of Create.
+func (mr *MockFolderDAOMockRecorder) Create(ctx, m interface{}, opts ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{ctx, m}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockFolderDAO)(nil).Create), varargs...)
+}
+
+// Delete mocks base method.
+func (m *MockFolderDAO) Delete(ctx context.Context, filter *model.FolderFilter) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Delete", ctx, filter)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Delete indicates an expected call of Delete.
+func (mr *MockFolderDAOMockRecorder) Delete(ctx, filter interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockFolderDAO)(nil).Delete), ctx, filter)
+}
+
+// DeleteOne mocks base method.
+func (m_2 *MockFolderDAO) DeleteOne(ctx context.Context, m *model.Folder) error {
+	m_2.ctrl.T.Helper()
+	ret := m_2.ctrl.Call(m_2, "DeleteOne", ctx, m)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteOne indicates an expected call of DeleteOne.
+func (mr *MockFolderDAOMockRecorder) DeleteOne(ctx, m interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOne", reflect.TypeOf((*MockFolderDAO)(nil).DeleteOne), ctx, m)
+}
+
+// Find mocks base method.
+func (m *MockFolderDAO) Find(ctx context.Context, filter *model.FolderFilter, opts ...db.Option) ([]*model.Folder, error) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{ctx, filter}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "Find", varargs...)
+	ret0, _ := ret[0].([]*model.Folder)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Find indicates an expected call of Find.
+func (mr *MockFolderDAOMockRecorder) Find(ctx, filter interface{}, opts ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{ctx, filter}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Find", reflect.TypeOf((*MockFolderDAO)(nil).Find), varargs...)
+}
+
+// FindOne mocks base method.
+func (m *MockFolderDAO) FindOne(ctx context.Context, filter *model.FolderFilter, opts ...db.Option) (*model.Folder, error) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{ctx, filter}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "FindOne", varargs...)
+	ret0, _ := ret[0].(*model.Folder)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindOne indicates an expected call of FindOne.
+func (mr *MockFolderDAOMockRecorder) FindOne(ctx, filter interface{}, opts ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{ctx, filter}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindOne", reflect.TypeOf((*MockFolderDAO)(nil).FindOne), varargs...)
+}
+
+// FindOneByID mocks base method.
+func (m *MockFolderDAO) FindOneByID(ctx context.Context, id int64) (*model.Folder, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindOneByID", ctx, id)
+	ret0, _ := ret[0].(*model.Folder)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindOneByID indicates an expected call of FindOneByID.
+func (mr *MockFolderDAOMockRecorder) FindOneByID(ctx, id interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindOneByID", reflect.TypeOf((*MockFolderDAO)(nil).FindOneByID), ctx, id)
+}
+
+// Update mocks base method.
+func (m *MockFolderDAO) Update(ctx context.Context, filter *model.FolderFilter, update map[string]any) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Update", ctx, filter, update)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Update indicates an expected call of Update.
+func (mr *MockFolderDAOMockRecorder) Update(ctx, filter, update interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockFolderDAO)(nil).Update), ctx, filter, update)
+}
+
+// UpdateOne mocks base method.
+func (m_2 *MockFolderDAO) UpdateOne(ctx context.Context, m *model.Folder, update map[string]any) error {
+	m_2.ctrl.T.Helper()
+	ret := m_2.ctrl.Call(m_2, "UpdateOne", ctx, m, update)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpdateOne indicates an expected call of UpdateOne.
+func (mr *MockFolderDAOMockRecorder) UpdateOne(ctx, m, update interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOne", reflect.TypeOf((*MockFolderDAO)(nil).UpdateOne), ctx, m, update)
+}
+
 // MockUploadSessionDAO is a mock of UploadSessionDAO interface.
 type MockUploadSessionDAO struct {
 	ctrl     *gomock.Controller

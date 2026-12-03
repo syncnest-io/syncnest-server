@@ -69,3 +69,34 @@ func TestAddFolderMapsExistingEntryToAlreadyExists(t *testing.T) {
 		t.Fatalf("AddFolder() error = %v", err)
 	}
 }
+
+func TestDeleteFolderDeletesCurrentUsersFolder(t *testing.T) {
+	controller := gomock.NewController(t)
+	drives := drive.NewMockService(controller)
+	users := user.NewMockService(controller)
+	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
+	drives.EXPECT().DeleteFolder(gomock.Any(), int64(7), int64(30)).Return(nil)
+
+	client := newDesktopClient(t, &Service{drive: drives, users: users})
+	ctx, call := connect.NewClientContext(context.Background())
+	call.RequestHeader().Set("Authorization", "Bearer access-token")
+	if _, err := client.DeleteFolder(ctx, &drivev1.DeleteFolderRequest{FolderId: "30"}); err != nil {
+		t.Fatalf("DeleteFolder() error = %v", err)
+	}
+}
+
+func TestDeleteFolderMapsMissingFolderToNotFound(t *testing.T) {
+	controller := gomock.NewController(t)
+	drives := drive.NewMockService(controller)
+	users := user.NewMockService(controller)
+	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
+	drives.EXPECT().DeleteFolder(gomock.Any(), int64(7), int64(30)).Return(drive.ErrFolderNotFound)
+
+	client := newDesktopClient(t, &Service{drive: drives, users: users})
+	ctx, call := connect.NewClientContext(context.Background())
+	call.RequestHeader().Set("Authorization", "Bearer access-token")
+	_, err := client.DeleteFolder(ctx, &drivev1.DeleteFolderRequest{FolderId: "30"})
+	if connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("DeleteFolder() error = %v", err)
+	}
+}

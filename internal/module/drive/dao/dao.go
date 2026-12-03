@@ -10,6 +10,7 @@ func Init(i do.Injector) {
 	dbConn := do.MustInvoke[*gorm.DB](i)
 	do.ProvideValue(i, newBlobDao(dbConn))
 	do.ProvideValue(i, newEntryDao(dbConn))
+	do.ProvideValue(i, newFolderDao(dbConn))
 	do.ProvideValue(i, newUploadSessionDao(dbConn))
 	do.ProvideValue(i, newUploadPartDao(dbConn))
 }

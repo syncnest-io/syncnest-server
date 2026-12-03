@@ -94,6 +94,31 @@ func (s *Service) AddFolder(ctx context.Context, request *drivev1.AddFolderReque
 	return &drivev1.AddFolderResponse{Entry: entryToProto(entry)}, nil
 }
 
+func (s *Service) DeleteFolder(ctx context.Context, request *drivev1.DeleteFolderRequest) (*drivev1.DeleteFolderResponse, error) {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	folderID, err := parseID(request.GetFolderId())
+	if err != nil || folderID == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder ID")
+	}
+	if err := s.drive.DeleteFolder(ctx, currentUser.ID, folderID); err != nil {
+		switch {
+		case errors.Is(err, drive.ErrFolderNotFound):
+			return nil, connect.NewError(connect.CodeNotFound, "folder not found")
+		case errors.Is(err, drive.ErrInvalidFolder):
+			return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
+		default:
+			return nil, connect.NewError(connect.CodeInternal, "folder deletion failed")
+		}
+	}
+	return &drivev1.DeleteFolderResponse{}, nil
+}
+
 func (s *Service) UploadFile(ctx context.Context, stream drivev1.DesktopServiceUploadFileServerStream) (*drivev1.UploadFileResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {

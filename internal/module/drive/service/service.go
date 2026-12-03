@@ -11,6 +11,7 @@ import (
 type Service struct {
 	blobs          drive.BlobDAO
 	entries        drive.EntryDAO
+	folders        drive.FolderDAO
 	uploadSessions drive.UploadSessionDAO
 	uploadParts    drive.UploadPartDAO
 	storage        storage.ObjectStorage
@@ -32,6 +33,10 @@ func New(i do.Injector) (drive.Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	folders, err := do.Invoke[drive.FolderDAO](i)
+	if err != nil {
+		return nil, err
+	}
 	uploadSessions, err := do.Invoke[drive.UploadSessionDAO](i)
 	if err != nil {
 		return nil, err
@@ -47,6 +52,7 @@ func New(i do.Injector) (drive.Service, error) {
 	return &Service{
 		blobs:          blobs,
 		entries:        entries,
+		folders:        folders,
 		uploadSessions: uploadSessions,
 		uploadParts:    uploadParts,
 		storage:        storage,

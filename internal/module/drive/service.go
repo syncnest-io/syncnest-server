@@ -11,12 +11,14 @@ import (
 var (
 	ErrChecksumMismatch = errors.New("file checksum does not match")
 	ErrEntryExists      = errors.New("drive entry already exists")
+	ErrFolderNotFound   = errors.New("folder not found")
 	ErrInvalidFolder    = errors.New("invalid folder")
 	ErrInvalidUpload    = errors.New("invalid file upload")
 )
 
 type Service interface {
 	AddFolder(ctx context.Context, params model.AddFolderParams) (model.Entry, error)
+	DeleteFolder(ctx context.Context, ownerID, folderID int64) error
 	GetOwnerSummary(ctx context.Context, ownerID int64) (model.OwnerSummary, error)
 	ListRootFolders(ctx context.Context, ownerID int64) ([]model.FolderSummary, error)
 	UploadFile(ctx context.Context, params model.UploadFileParams) (model.Entry, error)

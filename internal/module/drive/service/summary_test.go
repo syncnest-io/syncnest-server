@@ -14,9 +14,12 @@ import (
 )
 
 func TestGetOwnerSummaryCountsRootFoldersAndFiles(t *testing.T) {
-	entries := drive.NewMockEntryDAO(gomock.NewController(t))
-	service := &Service{entries: entries}
+	controller := gomock.NewController(t)
+	entries := drive.NewMockEntryDAO(controller)
+	folderDAO := drive.NewMockFolderDAO(controller)
+	service := &Service{entries: entries, folders: folderDAO}
 	stored := summaryTestEntries()
+	folderDAO.EXPECT().Find(gomock.Any(), gomock.Any()).Return(summaryTestFolders(), nil)
 	entries.EXPECT().Find(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, filter *model.EntryFilter, _ ...db.Option) ([]*model.Entry, error) {
 			if len(filter.OwnerID.Args) != 1 || filter.OwnerID.Args[0] != int64(7) {
@@ -40,8 +43,18 @@ func TestGetOwnerSummaryCountsRootFoldersAndFiles(t *testing.T) {
 }
 
 func TestListRootFoldersAggregatesDescendantFiles(t *testing.T) {
-	entries := drive.NewMockEntryDAO(gomock.NewController(t))
-	service := &Service{entries: entries}
+	controller := gomock.NewController(t)
+	entries := drive.NewMockEntryDAO(controller)
+	folderDAO := drive.NewMockFolderDAO(controller)
+	service := &Service{entries: entries, folders: folderDAO}
+	folderDAO.EXPECT().Find(gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, filter *model.FolderFilter, _ ...db.Option) ([]*model.Folder, error) {
+			if len(filter.OwnerID.Args) != 1 || filter.OwnerID.Args[0] != int64(7) {
+				t.Fatalf("owner filter = %#v", filter.OwnerID)
+			}
+			return summaryTestFolders(), nil
+		},
+	)
 	entries.EXPECT().Find(gomock.Any(), gomock.Any()).Return(summaryTestEntries(), nil)
 
 	folders, err := service.ListRootFolders(context.Background(), 7)
@@ -56,6 +69,13 @@ func TestListRootFoldersAggregatesDescendantFiles(t *testing.T) {
 	}
 	if folders[1].Folder.ID != 20 || folders[1].FileCount != 0 || folders[1].StorageBytes != 0 {
 		t.Fatalf("second folder = %#v", folders[1])
+	}
+}
+
+func summaryTestFolders() []*model.Folder {
+	return []*model.Folder{
+		{Model: db.Model{ID: 1}, OwnerID: 7, EntryID: 10},
+		{Model: db.Model{ID: 2}, OwnerID: 7, EntryID: 20},
 	}
 }
 

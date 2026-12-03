@@ -20,24 +20,24 @@ func validateEntryName(name, kind string, invalidErr error) error {
 	return nil
 }
 
-func (s *Service) validateParent(ctx context.Context, ownerID, parentID int64, invalidErr error) error {
+func (s *Service) validateParent(ctx context.Context, ownerID, parentID int64, invalidErr error) (*model.Entry, error) {
 	if parentID == 0 {
-		return nil
+		return nil, nil
 	}
 	parent, err := s.entries.FindOne(ctx, &model.EntryFilter{
 		ID:      db.Eq(parentID),
 		OwnerID: db.Eq(ownerID),
 	})
 	if db.IsRecordNotFound(err) {
-		return fmt.Errorf("%w: parent directory does not exist", invalidErr)
+		return nil, fmt.Errorf("%w: parent directory does not exist", invalidErr)
 	}
 	if err != nil {
-		return fmt.Errorf("find parent directory: %w", err)
+		return nil, fmt.Errorf("find parent directory: %w", err)
 	}
 	if parent.Kind != model.EntryKindDirectory {
-		return fmt.Errorf("%w: parent is not a directory", invalidErr)
+		return nil, fmt.Errorf("%w: parent is not a directory", invalidErr)
 	}
-	return nil
+	return parent, nil
 }
 
 func (s *Service) ensureEntryAvailable(ctx context.Context, ownerID, parentID int64, name string) error {

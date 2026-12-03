@@ -12,16 +12,17 @@ import (
 )
 
 func (s *Service) GetOwnerSummary(ctx context.Context, ownerID int64) (model.OwnerSummary, error) {
+	folders, err := s.findOwnerFolders(ctx, ownerID)
+	if err != nil {
+		return model.OwnerSummary{}, err
+	}
 	entries, err := s.findOwnerEntries(ctx, ownerID)
 	if err != nil {
 		return model.OwnerSummary{}, err
 	}
 
-	var summary model.OwnerSummary
+	summary := model.OwnerSummary{FolderCount: uint64(len(folders))}
 	for _, entry := range entries {
-		if entry.Kind == model.EntryKindDirectory && entry.ParentID == 0 {
-			summary.FolderCount++
-		}
 		if entry.Kind == model.EntryKindFile {
 			summary.FileCount++
 			summary.StorageBytes += entry.Size
@@ -32,6 +33,10 @@ func (s *Service) GetOwnerSummary(ctx context.Context, ownerID int64) (model.Own
 }
 
 func (s *Service) ListRootFolders(ctx context.Context, ownerID int64) ([]model.FolderSummary, error) {
+	folders, err := s.findOwnerFolders(ctx, ownerID)
+	if err != nil {
+		return nil, err
+	}
 	entries, err := s.findOwnerEntries(ctx, ownerID)
 	if err != nil {
 		return nil, err
@@ -39,9 +44,13 @@ func (s *Service) ListRootFolders(ctx context.Context, ownerID int64) ([]model.F
 
 	byID := make(map[int64]*model.Entry, len(entries))
 	summaries := make(map[int64]*model.FolderSummary)
+	registeredEntryIDs := make(map[int64]struct{}, len(folders))
+	for _, folder := range folders {
+		registeredEntryIDs[folder.EntryID] = struct{}{}
+	}
 	for _, entry := range entries {
 		byID[entry.ID] = entry
-		if entry.Kind == model.EntryKindDirectory && entry.ParentID == 0 {
+		if _, registered := registeredEntryIDs[entry.ID]; registered && entry.Kind == model.EntryKindDirectory {
 			summaries[entry.ID] = &model.FolderSummary{
 				Folder:    *entry,
 				UpdatedAt: latestEntryTime(time.Time{}, entry),
@@ -76,6 +85,17 @@ func (s *Service) ListRootFolders(ctx context.Context, ownerID int64) ([]model.F
 		return result[i].UpdatedAt.After(result[j].UpdatedAt)
 	})
 	return result, nil
+}
+
+func (s *Service) findOwnerFolders(ctx context.Context, ownerID int64) ([]*model.Folder, error) {
+	if ownerID <= 0 {
+		return nil, fmt.Errorf("%w: owner is required", drive.ErrInvalidFolder)
+	}
+	folders, err := s.folders.Find(ctx, &model.FolderFilter{OwnerID: db.Eq(ownerID)})
+	if err != nil {
+		return nil, fmt.Errorf("list owner folders: %w", err)
+	}
+	return folders, nil
 }
 
 func (s *Service) findOwnerEntries(ctx context.Context, ownerID int64) ([]*model.Entry, error) {
