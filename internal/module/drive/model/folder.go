@@ -21,7 +21,8 @@ func (Folder) TableName() string {
 }
 
 type FolderFilter struct {
-	ID      db.F[int64]
-	OwnerID db.F[int64]
-	Name    db.F[string]
+	ID       db.F[int64]
+	OwnerID  db.F[int64]
+	Name     db.F[string]
+	Revision db.F[uint64]
 }

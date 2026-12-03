@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
@@ -31,6 +32,64 @@ func (s *Service) AddFolder(ctx context.Context, params model.AddFolderParams) (
 		return model.Folder{}, fmt.Errorf("create folder: %w", err)
 	}
 	return folder, nil
+}
+
+func (s *Service) RenameFolder(
+	ctx context.Context,
+	ownerID, folderID int64,
+	name string,
+	expectedRevision uint64,
+) (model.Folder, error) {
+	name = strings.TrimSpace(name)
+	if ownerID <= 0 || folderID <= 0 || expectedRevision == 0 {
+		return model.Folder{}, fmt.Errorf("%w: owner, folder, and revision are required", drive.ErrInvalidFolder)
+	}
+	if err := validateEntryName(name, "folder", drive.ErrInvalidFolder); err != nil {
+		return model.Folder{}, err
+	}
+
+	folder, err := s.folders.FindOne(ctx, &model.FolderFilter{
+		ID:      db.Eq(folderID),
+		OwnerID: db.Eq(ownerID),
+	})
+	if db.IsRecordNotFound(err) {
+		return model.Folder{}, drive.ErrFolderNotFound
+	}
+	if err != nil {
+		return model.Folder{}, fmt.Errorf("find folder: %w", err)
+	}
+	if folder.Revision != expectedRevision {
+		return model.Folder{}, drive.ErrRevisionConflict
+	}
+	if folder.Name == name {
+		return *folder, nil
+	}
+	if err := s.ensureFolderNameAvailable(ctx, ownerID, folderID, name); err != nil {
+		return model.Folder{}, err
+	}
+
+	updatedAt := time.Now()
+	updated, err := s.folders.Update(ctx, &model.FolderFilter{
+		ID:       db.Eq(folderID),
+		OwnerID:  db.Eq(ownerID),
+		Revision: db.Eq(expectedRevision),
+	}, map[string]any{
+		"name":              name,
+		"revision":          expectedRevision + 1,
+		"client_updated_at": updatedAt,
+		"updated_at":        updatedAt,
+	})
+	if err != nil {
+		return model.Folder{}, fmt.Errorf("rename folder: %w", err)
+	}
+	if updated == 0 {
+		return model.Folder{}, drive.ErrRevisionConflict
+	}
+	folder.Name = name
+	folder.Revision = expectedRevision + 1
+	folder.ClientUpdatedAt = sql.NullTime{Time: updatedAt, Valid: true}
+	folder.UpdatedAt = updatedAt
+	return *folder, nil
 }
 
 func (s *Service) AddDirectory(ctx context.Context, params model.AddDirectoryParams) (model.Entry, error) {
@@ -71,9 +130,9 @@ func (s *Service) AddDirectory(ctx context.Context, params model.AddDirectoryPar
 	return entry, nil
 }
 
-func (s *Service) DeleteFolder(ctx context.Context, ownerID, folderID int64) error {
-	if ownerID <= 0 || folderID <= 0 {
-		return fmt.Errorf("%w: owner and folder are required", drive.ErrInvalidFolder)
+func (s *Service) DeleteFolder(ctx context.Context, ownerID, folderID int64, expectedRevision uint64) error {
+	if ownerID <= 0 || folderID <= 0 || expectedRevision == 0 {
+		return fmt.Errorf("%w: owner, folder, and revision are required", drive.ErrInvalidFolder)
 	}
 	registeredFolder, err := s.folders.FindOne(ctx, &model.FolderFilter{
 		ID:      db.Eq(folderID),
@@ -85,14 +144,25 @@ func (s *Service) DeleteFolder(ctx context.Context, ownerID, folderID int64) err
 	if err != nil {
 		return fmt.Errorf("find folder: %w", err)
 	}
+	if registeredFolder.Revision != expectedRevision {
+		return drive.ErrRevisionConflict
+	}
 	if _, err := s.entries.Delete(ctx, &model.EntryFilter{
 		OwnerID:  db.Eq(ownerID),
 		FolderID: db.Eq(folderID),
 	}); err != nil {
 		return fmt.Errorf("delete folder entries: %w", err)
 	}
-	if err := s.folders.DeleteOne(ctx, registeredFolder); err != nil {
+	deleted, err := s.folders.Delete(ctx, &model.FolderFilter{
+		ID:       db.Eq(folderID),
+		OwnerID:  db.Eq(ownerID),
+		Revision: db.Eq(expectedRevision),
+	})
+	if err != nil {
 		return fmt.Errorf("delete folder: %w", err)
+	}
+	if deleted == 0 {
+		return drive.ErrRevisionConflict
 	}
 	return nil
 }
@@ -106,6 +176,20 @@ func (s *Service) ensureFolderAvailable(ctx context.Context, ownerID int64, name
 		return drive.ErrEntryExists
 	}
 	if db.IsRecordNotFound(err) {
+		return nil
+	}
+	return fmt.Errorf("check folder: %w", err)
+}
+
+func (s *Service) ensureFolderNameAvailable(ctx context.Context, ownerID, folderID int64, name string) error {
+	folder, err := s.folders.FindOne(ctx, &model.FolderFilter{
+		OwnerID: db.Eq(ownerID),
+		Name:    db.Eq(name),
+	})
+	if err == nil && folder.ID != folderID {
+		return drive.ErrEntryExists
+	}
+	if err == nil || db.IsRecordNotFound(err) {
 		return nil
 	}
 	return fmt.Errorf("check folder: %w", err)

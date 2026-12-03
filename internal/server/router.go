@@ -23,9 +23,11 @@ func NewAdminHandler(i do.Injector, allowedOrigins []string, logger *slog.Logger
 
 func NewDesktopHandler(i do.Injector, logger *slog.Logger) http.Handler {
 	service := do.MustInvoke[desktopv1.DesktopServiceHandler](i)
+	directoryService := do.MustInvoke[desktopv1.DirectoryServiceHandler](i)
 	authService := do.MustInvoke[desktopv1.DesktopAuthServiceHandler](i)
 	connectServer := connect.NewServer()
 	desktopv1.RegisterDesktopServiceHandler(connectServer, service)
+	desktopv1.RegisterDirectoryServiceHandler(connectServer, directoryService)
 	desktopv1.RegisterDesktopAuthServiceHandler(connectServer, authService)
 	return newHandler(connectServer, logger)
 }

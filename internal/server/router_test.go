@@ -38,8 +38,10 @@ func TestHandlersExposeOnlyTheirOwnService(t *testing.T) {
 	}{
 		{name: "admin service on admin port", handler: adminHandler, procedure: webv1.AdminServiceGetSystemInfoProcedure, wantStatus: http.StatusOK},
 		{name: "desktop service absent from admin port", handler: adminHandler, procedure: desktopv1.DesktopServicePingProcedure, wantStatus: http.StatusNotFound},
+		{name: "directory service absent from admin port", handler: adminHandler, procedure: desktopv1.DirectoryServiceListFoldersProcedure, wantStatus: http.StatusNotFound},
 		{name: "desktop auth absent from admin port", handler: adminHandler, procedure: desktopv1.DesktopAuthServiceGetCurrentUserProcedure, wantStatus: http.StatusNotFound},
 		{name: "desktop service on desktop port", handler: desktopHandler, procedure: desktopv1.DesktopServicePingProcedure, wantStatus: http.StatusOK},
+		{name: "directory service on desktop port", handler: desktopHandler, procedure: desktopv1.DirectoryServiceListFoldersProcedure, wantStatus: http.StatusUnauthorized},
 		{name: "desktop auth on desktop port", handler: desktopHandler, procedure: desktopv1.DesktopAuthServiceGetCurrentUserProcedure, wantStatus: http.StatusUnauthorized},
 		{name: "admin service absent from desktop port", handler: desktopHandler, procedure: webv1.AdminServiceGetSystemInfoProcedure, wantStatus: http.StatusNotFound},
 	}

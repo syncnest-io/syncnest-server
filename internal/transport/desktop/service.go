@@ -30,12 +30,15 @@ func Init(i do.Injector, profile server.Profile) {
 	do.Provide(i, func(i do.Injector) (desktopv1.DesktopServiceHandler, error) {
 		return New(i, profile)
 	})
+	do.Provide(i, func(i do.Injector) (desktopv1.DirectoryServiceHandler, error) {
+		return New(i, profile)
+	})
 	do.Provide(i, func(i do.Injector) (desktopv1.DesktopAuthServiceHandler, error) {
 		return NewAuth(i)
 	})
 }
 
-func New(i do.Injector, profile server.Profile) (desktopv1.DesktopServiceHandler, error) {
+func New(i do.Injector, profile server.Profile) (*Service, error) {
 	driveService, err := do.Invoke[drive.Service](i)
 	if err != nil {
 		return nil, err
@@ -86,6 +89,81 @@ func (s *Service) AddFolder(ctx context.Context, request *desktopv1.AddFolderReq
 		return nil, connect.NewError(connect.CodeInternal, "folder creation failed")
 	}
 	return &desktopv1.AddFolderResponse{Folder: folderToProto(folder)}, nil
+}
+
+func (s *Service) ListFolders(ctx context.Context, request *desktopv1.ListFoldersRequest) (*desktopv1.ListFoldersResponse, error) {
+	if request.GetParentId() != "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "synchronization folders are roots")
+	}
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	folders, err := s.drive.ListRootFolders(ctx, currentUser.ID)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "folder list failed")
+	}
+
+	pageSize := int(request.GetPageSize())
+	if pageSize <= 0 || pageSize > 200 {
+		pageSize = 100
+	}
+	offset := 0
+	if request.GetPageToken() != "" {
+		offset, err = strconv.Atoi(request.GetPageToken())
+		if err != nil || offset < 0 || offset > len(folders) {
+			return nil, connect.NewError(connect.CodeInvalidArgument, "invalid page token")
+		}
+	}
+	end := min(offset+pageSize, len(folders))
+	response := &desktopv1.ListFoldersResponse{
+		Folders:    make([]*desktopv1.Folder, 0, end-offset),
+		TotalCount: int64(len(folders)),
+	}
+	for _, summary := range folders[offset:end] {
+		response.Folders = append(response.Folders, folderToProto(summary.Folder))
+	}
+	if end < len(folders) {
+		response.NextPageToken = strconv.Itoa(end)
+	}
+	return response, nil
+}
+
+func (s *Service) RenameFolder(ctx context.Context, request *desktopv1.RenameFolderRequest) (*desktopv1.RenameFolderResponse, error) {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	folderID, err := parseID(request.GetFolderId())
+	if err != nil || folderID == 0 || request.GetExpectedRevision() == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder or revision")
+	}
+	folder, err := s.drive.RenameFolder(
+		ctx,
+		currentUser.ID,
+		folderID,
+		request.GetName(),
+		request.GetExpectedRevision(),
+	)
+	switch {
+	case errors.Is(err, drive.ErrInvalidFolder):
+		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
+	case errors.Is(err, drive.ErrEntryExists):
+		return nil, connect.NewError(connect.CodeAlreadyExists, "a folder with this name already exists")
+	case errors.Is(err, drive.ErrFolderNotFound):
+		return nil, connect.NewError(connect.CodeNotFound, "folder not found")
+	case errors.Is(err, drive.ErrRevisionConflict):
+		return nil, connect.NewError(connect.CodeAborted, "folder revision conflict")
+	case err != nil:
+		return nil, connect.NewError(connect.CodeInternal, "folder rename failed")
+	}
+	return &desktopv1.RenameFolderResponse{Folder: folderToProto(folder)}, nil
 }
 
 func (s *Service) AddDirectory(ctx context.Context, request *desktopv1.AddDirectoryRequest) (*desktopv1.AddDirectoryResponse, error) {
@@ -173,12 +251,17 @@ func (s *Service) DeleteFolder(ctx context.Context, request *desktopv1.DeleteFol
 	if err != nil || folderID == 0 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder ID")
 	}
-	if err := s.drive.DeleteFolder(ctx, currentUser.ID, folderID); err != nil {
+	if request.GetExpectedRevision() == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder revision")
+	}
+	if err := s.drive.DeleteFolder(ctx, currentUser.ID, folderID, request.GetExpectedRevision()); err != nil {
 		switch {
 		case errors.Is(err, drive.ErrFolderNotFound):
 			return nil, connect.NewError(connect.CodeNotFound, "folder not found")
 		case errors.Is(err, drive.ErrInvalidFolder):
 			return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
+		case errors.Is(err, drive.ErrRevisionConflict):
+			return nil, connect.NewError(connect.CodeAborted, "folder revision conflict")
 		default:
 			return nil, connect.NewError(connect.CodeInternal, "folder deletion failed")
 		}
@@ -327,6 +410,8 @@ func folderToProto(folder drivemodel.Folder) *desktopv1.Folder {
 	}
 	if folder.ClientUpdatedAt.Valid {
 		response.ModifiedAt = timestamppb.New(folder.ClientUpdatedAt.Time)
+	} else if !folder.UpdatedAt.IsZero() {
+		response.ModifiedAt = timestamppb.New(folder.UpdatedAt)
 	}
 	return response
 }

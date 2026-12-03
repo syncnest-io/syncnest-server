@@ -20,8 +20,9 @@ var (
 
 type Service interface {
 	AddFolder(ctx context.Context, params model.AddFolderParams) (model.Folder, error)
+	RenameFolder(ctx context.Context, ownerID, folderID int64, name string, expectedRevision uint64) (model.Folder, error)
 	AddDirectory(ctx context.Context, params model.AddDirectoryParams) (model.Entry, error)
-	DeleteFolder(ctx context.Context, ownerID, folderID int64) error
+	DeleteFolder(ctx context.Context, ownerID, folderID int64, expectedRevision uint64) error
 	ListDirectory(ctx context.Context, ownerID, folderID int64, relativePath string) ([]model.Entry, error)
 	GetOwnerSummary(ctx context.Context, ownerID int64) (model.OwnerSummary, error)
 	ListRootFolders(ctx context.Context, ownerID int64) ([]model.FolderSummary, error)

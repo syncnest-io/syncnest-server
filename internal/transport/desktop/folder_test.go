@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connectinprocess"
 	"github.com/golang/mock/gomock"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
@@ -64,6 +65,56 @@ func TestAddFolderMapsExistingEntryToAlreadyExists(t *testing.T) {
 	_, err := client.AddFolder(ctx, &desktopv1.AddFolderRequest{Name: "Projects"})
 	if connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatalf("AddFolder() error = %v", err)
+	}
+}
+
+func TestListFoldersReturnsCurrentUsersSynchronizationRoots(t *testing.T) {
+	controller := gomock.NewController(t)
+	drives := drive.NewMockService(controller)
+	users := user.NewMockService(controller)
+	modifiedAt := time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
+	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
+	drives.EXPECT().ListRootFolders(gomock.Any(), int64(7)).Return([]model.FolderSummary{{
+		Folder: model.Folder{
+			Model:           db.Model{ID: 30},
+			Name:            "Projects",
+			Revision:        2,
+			ClientUpdatedAt: sql.NullTime{Time: modifiedAt, Valid: true},
+		},
+	}}, nil)
+
+	client := newDirectoryClient(t, &Service{drive: drives, users: users})
+	ctx, call := connect.NewClientContext(context.Background())
+	call.RequestHeader().Set("Authorization", "Bearer access-token")
+	response, err := client.ListFolders(ctx, &desktopv1.ListFoldersRequest{})
+	if err != nil {
+		t.Fatalf("ListFolders() error = %v", err)
+	}
+	if response.GetTotalCount() != 1 || response.GetFolders()[0].GetId() != "30" || response.GetFolders()[0].GetRevision() != 2 {
+		t.Fatalf("ListFolders() = %#v", response)
+	}
+}
+
+func TestRenameFolderUpdatesCurrentUsersFolder(t *testing.T) {
+	controller := gomock.NewController(t)
+	drives := drive.NewMockService(controller)
+	users := user.NewMockService(controller)
+	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
+	drives.EXPECT().RenameFolder(gomock.Any(), int64(7), int64(30), "Work", uint64(2)).Return(
+		model.Folder{Model: db.Model{ID: 30}, Name: "Work", Revision: 3}, nil,
+	)
+
+	client := newDirectoryClient(t, &Service{drive: drives, users: users})
+	ctx, call := connect.NewClientContext(context.Background())
+	call.RequestHeader().Set("Authorization", "Bearer access-token")
+	response, err := client.RenameFolder(ctx, &desktopv1.RenameFolderRequest{
+		FolderId: "30", Name: "Work", ExpectedRevision: 2,
+	})
+	if err != nil {
+		t.Fatalf("RenameFolder() error = %v", err)
+	}
+	if response.GetFolder().GetName() != "Work" || response.GetFolder().GetRevision() != 3 {
+		t.Fatalf("RenameFolder() = %#v", response)
 	}
 }
 
@@ -127,12 +178,12 @@ func TestDeleteFolderDeletesCurrentUsersFolder(t *testing.T) {
 	drives := drive.NewMockService(controller)
 	users := user.NewMockService(controller)
 	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
-	drives.EXPECT().DeleteFolder(gomock.Any(), int64(7), int64(30)).Return(nil)
+	drives.EXPECT().DeleteFolder(gomock.Any(), int64(7), int64(30), uint64(2)).Return(nil)
 
 	client := newDesktopClient(t, &Service{drive: drives, users: users})
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer access-token")
-	if _, err := client.DeleteFolder(ctx, &desktopv1.DeleteFolderRequest{FolderId: "30"}); err != nil {
+	if _, err := client.DeleteFolder(ctx, &desktopv1.DeleteFolderRequest{FolderId: "30", ExpectedRevision: 2}); err != nil {
 		t.Fatalf("DeleteFolder() error = %v", err)
 	}
 }
@@ -142,13 +193,20 @@ func TestDeleteFolderMapsMissingFolderToNotFound(t *testing.T) {
 	drives := drive.NewMockService(controller)
 	users := user.NewMockService(controller)
 	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
-	drives.EXPECT().DeleteFolder(gomock.Any(), int64(7), int64(30)).Return(drive.ErrFolderNotFound)
+	drives.EXPECT().DeleteFolder(gomock.Any(), int64(7), int64(30), uint64(2)).Return(drive.ErrFolderNotFound)
 
 	client := newDesktopClient(t, &Service{drive: drives, users: users})
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer access-token")
-	_, err := client.DeleteFolder(ctx, &desktopv1.DeleteFolderRequest{FolderId: "30"})
+	_, err := client.DeleteFolder(ctx, &desktopv1.DeleteFolderRequest{FolderId: "30", ExpectedRevision: 2})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("DeleteFolder() error = %v", err)
 	}
+}
+
+func newDirectoryClient(t *testing.T, service desktopv1.DirectoryServiceHandler) desktopv1.DirectoryServiceClient {
+	t.Helper()
+	server := connect.NewServer()
+	desktopv1.RegisterDirectoryServiceHandler(server, service)
+	return desktopv1.NewDirectoryServiceClient(connect.NewClient(connectinprocess.New(server)))
 }

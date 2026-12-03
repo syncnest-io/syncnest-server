@@ -66,17 +66,17 @@ func (mr *MockServiceMockRecorder) AddFolder(ctx, params interface{}) *gomock.Ca
 }
 
 // DeleteFolder mocks base method.
-func (m *MockService) DeleteFolder(ctx context.Context, ownerID, folderID int64) error {
+func (m *MockService) DeleteFolder(ctx context.Context, ownerID, folderID int64, expectedRevision uint64) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteFolder", ctx, ownerID, folderID)
+	ret := m.ctrl.Call(m, "DeleteFolder", ctx, ownerID, folderID, expectedRevision)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // DeleteFolder indicates an expected call of DeleteFolder.
-func (mr *MockServiceMockRecorder) DeleteFolder(ctx, ownerID, folderID interface{}) *gomock.Call {
+func (mr *MockServiceMockRecorder) DeleteFolder(ctx, ownerID, folderID, expectedRevision interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteFolder", reflect.TypeOf((*MockService)(nil).DeleteFolder), ctx, ownerID, folderID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteFolder", reflect.TypeOf((*MockService)(nil).DeleteFolder), ctx, ownerID, folderID, expectedRevision)
 }
 
 // GetOwnerSummary mocks base method.
@@ -122,6 +122,21 @@ func (m *MockService) ListRootFolders(ctx context.Context, ownerID int64) ([]mod
 func (mr *MockServiceMockRecorder) ListRootFolders(ctx, ownerID interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRootFolders", reflect.TypeOf((*MockService)(nil).ListRootFolders), ctx, ownerID)
+}
+
+// RenameFolder mocks base method.
+func (m *MockService) RenameFolder(ctx context.Context, ownerID, folderID int64, name string, expectedRevision uint64) (model.Folder, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RenameFolder", ctx, ownerID, folderID, name, expectedRevision)
+	ret0, _ := ret[0].(model.Folder)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RenameFolder indicates an expected call of RenameFolder.
+func (mr *MockServiceMockRecorder) RenameFolder(ctx, ownerID, folderID, name, expectedRevision interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RenameFolder", reflect.TypeOf((*MockService)(nil).RenameFolder), ctx, ownerID, folderID, name, expectedRevision)
 }
 
 // UploadFile mocks base method.
