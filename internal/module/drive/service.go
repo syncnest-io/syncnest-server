@@ -15,6 +15,7 @@ var (
 	ErrFolderNotFound    = errors.New("folder not found")
 	ErrInvalidFolder     = errors.New("invalid folder")
 	ErrInvalidUpload     = errors.New("invalid file upload")
+	ErrRevisionConflict  = errors.New("drive entry revision conflict")
 )
 
 type Service interface {

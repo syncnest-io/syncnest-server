@@ -211,6 +211,10 @@ func (s *Service) UploadFile(ctx context.Context, stream desktopv1.DesktopServic
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid parent ID")
 	}
+	expectedEntryID, err := parseID(metadata.GetExpectedEntryId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid expected entry ID")
+	}
 	modifiedAt := time.Time{}
 	if metadata.GetModifiedAt() != nil {
 		if err := metadata.GetModifiedAt().CheckValid(); err != nil {
@@ -220,21 +224,27 @@ func (s *Service) UploadFile(ctx context.Context, stream desktopv1.DesktopServic
 	}
 
 	entry, err := s.drive.UploadFile(ctx, drivemodel.UploadFileParams{
-		OwnerID:          currentUser.ID,
-		FolderID:         folderID,
-		ParentID:         parentID,
-		Name:             metadata.GetName(),
-		MediaType:        metadata.GetMediaType(),
-		ExpectedSize:     metadata.GetSize(),
-		ExpectedChecksum: metadata.GetContentHash(),
-		ClientUpdatedAt:  modifiedAt,
-		Content:          &uploadStreamReader{stream: stream},
+		OwnerID:             currentUser.ID,
+		FolderID:            folderID,
+		ParentID:            parentID,
+		Name:                metadata.GetName(),
+		MediaType:           metadata.GetMediaType(),
+		ExpectedSize:        metadata.GetSize(),
+		ExpectedChecksum:    metadata.GetContentHash(),
+		ExpectedEntryID:     expectedEntryID,
+		ExpectedRevision:    metadata.GetExpectedRevision(),
+		ExpectedContentHash: metadata.GetExpectedContentHash(),
+		ClientUpdatedAt:     modifiedAt,
+		Content:             &uploadStreamReader{stream: stream},
 	})
 	if errors.Is(err, drive.ErrInvalidUpload) || errors.Is(err, drive.ErrChecksumMismatch) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
 	}
 	if errors.Is(err, drive.ErrEntryExists) {
 		return nil, connect.NewError(connect.CodeAlreadyExists, "an entry with this name already exists")
+	}
+	if errors.Is(err, drive.ErrRevisionConflict) {
+		return nil, connect.NewError(connect.CodeAborted, "the remote file changed; refresh before uploading")
 	}
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "file upload failed")
@@ -293,13 +303,15 @@ func bearerToken(ctx context.Context) string {
 
 func entryToProto(entry drivemodel.Entry) *desktopv1.DriveEntry {
 	response := &desktopv1.DriveEntry{
-		Id:        strconv.FormatInt(entry.ID, 10),
-		FolderId:  strconv.FormatInt(entry.FolderID, 10),
-		ParentId:  strconv.FormatInt(entry.ParentID, 10),
-		Name:      entry.Name,
-		Size:      entry.Size,
-		MediaType: entry.MediaType,
-		Revision:  entry.Revision,
+		Id:          strconv.FormatInt(entry.ID, 10),
+		FolderId:    strconv.FormatInt(entry.FolderID, 10),
+		ParentId:    strconv.FormatInt(entry.ParentID, 10),
+		Name:        entry.Name,
+		Size:        entry.Size,
+		MediaType:   entry.MediaType,
+		Revision:    entry.Revision,
+		ContentHash: entry.ContentHash,
+		Kind:        string(entry.Kind),
 	}
 	if entry.ClientUpdatedAt.Valid {
 		response.ModifiedAt = timestamppb.New(entry.ClientUpdatedAt.Time)

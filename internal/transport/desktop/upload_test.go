@@ -31,7 +31,7 @@ func TestUploadFileStreamsDesktopMetadataAndContent(t *testing.T) {
 		if err != nil {
 			return model.Entry{}, err
 		}
-		if params.OwnerID != 7 || params.FolderID != 30 || params.ParentID != 12 || params.Name != "notes.txt" || params.ExpectedSize != 5 || string(content) != "notes" {
+		if params.OwnerID != 7 || params.FolderID != 30 || params.ParentID != 12 || params.Name != "notes.txt" || params.ExpectedSize != 5 || params.ExpectedEntryID != 44 || params.ExpectedRevision != 3 || params.ExpectedContentHash == "" || string(content) != "notes" {
 			t.Fatalf("params = %#v, content = %q", params, content)
 		}
 		return model.Entry{
@@ -41,7 +41,9 @@ func TestUploadFileStreamsDesktopMetadataAndContent(t *testing.T) {
 			Name:            params.Name,
 			Size:            params.ExpectedSize,
 			MediaType:       params.MediaType,
+			Kind:            model.EntryKindFile,
 			Revision:        1,
+			ContentHash:     params.ExpectedChecksum,
 			ClientUpdatedAt: sql.NullTime{Time: modifiedAt, Valid: true},
 		}, nil
 	})
@@ -54,13 +56,16 @@ func TestUploadFileStreamsDesktopMetadataAndContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := stream.Send(&desktopv1.UploadFileRequest{Payload: &desktopv1.UploadFileRequest_Metadata{Metadata: &desktopv1.UploadFileMetadata{
-		FolderId:    "30",
-		ParentId:    "12",
-		Name:        "notes.txt",
-		Size:        5,
-		ContentHash: "0000000000000000000000000000000000000000000000000000000000000000",
-		MediaType:   "text/plain",
-		ModifiedAt:  timestamppb.New(modifiedAt),
+		FolderId:            "30",
+		ParentId:            "12",
+		Name:                "notes.txt",
+		Size:                5,
+		ContentHash:         "0000000000000000000000000000000000000000000000000000000000000000",
+		MediaType:           "text/plain",
+		ModifiedAt:          timestamppb.New(modifiedAt),
+		ExpectedEntryId:     "44",
+		ExpectedRevision:    3,
+		ExpectedContentHash: "1111111111111111111111111111111111111111111111111111111111111111",
 	}}}); err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +78,7 @@ func TestUploadFileStreamsDesktopMetadataAndContent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CloseAndReceive() error = %v", err)
 	}
-	if response.GetEntry().GetId() != "30" || response.GetEntry().GetFolderId() != "30" || response.GetEntry().GetParentId() != "12" || response.GetEntry().GetName() != "notes.txt" {
+	if response.GetEntry().GetId() != "30" || response.GetEntry().GetFolderId() != "30" || response.GetEntry().GetParentId() != "12" || response.GetEntry().GetName() != "notes.txt" || response.GetEntry().GetContentHash() == "" || response.GetEntry().GetKind() != "file" {
 		t.Fatalf("response = %#v", response)
 	}
 }

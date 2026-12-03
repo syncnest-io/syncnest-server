@@ -27,6 +27,7 @@ type Entry struct {
 	MediaType       string       `gorm:"type:varchar(255);not null;default:''" json:"media_type"`
 	Revision        uint64       `gorm:"type:bigint unsigned;not null;default:1;index:idx_drive_entries_owner_updated,priority:2" json:"revision"`
 	ClientUpdatedAt sql.NullTime `gorm:"type:datetime(3)" json:"client_updated_at"`
+	ContentHash     string       `gorm:"-" json:"content_hash"`
 }
 
 func (Entry) TableName() string {
@@ -39,4 +40,5 @@ type EntryFilter struct {
 	FolderID db.F[int64]
 	ParentID db.F[int64]
 	Name     db.F[string]
+	Revision db.F[uint64]
 }

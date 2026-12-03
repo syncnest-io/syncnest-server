@@ -34,6 +34,13 @@ func (s *Service) ListDirectory(ctx context.Context, ownerID, folderID int64, re
 
 	result := make([]model.Entry, 0, len(entries))
 	for _, entry := range entries {
+		if entry.Kind == model.EntryKindFile {
+			blob, err := s.blobs.FindOneByID(ctx, entry.BlobID)
+			if err != nil {
+				return nil, fmt.Errorf("find entry content: %w", err)
+			}
+			entry.ContentHash = blob.Checksum
+		}
 		result = append(result, *entry)
 	}
 	return result, nil
