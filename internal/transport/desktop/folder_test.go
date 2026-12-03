@@ -14,7 +14,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
-	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
+	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/drive"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -41,7 +41,7 @@ func TestAddFolderCreatesDesktopDriveEntry(t *testing.T) {
 	client := newDesktopClient(t, &Service{drive: drives, users: users})
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer access-token")
-	response, err := client.AddFolder(ctx, &syncnestv1.AddFolderRequest{
+	response, err := client.AddFolder(ctx, &drivev1.AddFolderRequest{
 		ParentId:   "12",
 		Name:       "Projects",
 		ModifiedAt: timestamppb.New(modifiedAt),
@@ -64,7 +64,7 @@ func TestAddFolderMapsExistingEntryToAlreadyExists(t *testing.T) {
 	client := newDesktopClient(t, &Service{drive: drives, users: users})
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer access-token")
-	_, err := client.AddFolder(ctx, &syncnestv1.AddFolderRequest{Name: "Projects"})
+	_, err := client.AddFolder(ctx, &drivev1.AddFolderRequest{Name: "Projects"})
 	if connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatalf("AddFolder() error = %v", err)
 	}

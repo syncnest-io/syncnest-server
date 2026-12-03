@@ -10,11 +10,11 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
-	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/web/v1/admin"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func (s *Service) ListUsers(ctx context.Context, _ *syncnestv1.ListUsersRequest) (*syncnestv1.ListUsersResponse, error) {
+func (s *Service) ListUsers(ctx context.Context, _ *adminv1.ListUsersRequest) (*adminv1.ListUsersResponse, error) {
 	if err := s.requireAdmin(ctx); err != nil {
 		return nil, err
 	}
@@ -23,7 +23,7 @@ func (s *Service) ListUsers(ctx context.Context, _ *syncnestv1.ListUsersRequest)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "user list failed")
 	}
-	response := &syncnestv1.ListUsersResponse{Users: make([]*syncnestv1.UserSummary, 0, len(users))}
+	response := &adminv1.ListUsersResponse{Users: make([]*adminv1.UserSummary, 0, len(users))}
 	for _, stored := range users {
 		summary, summaryErr := s.drives.GetOwnerSummary(ctx, stored.ID)
 		if summaryErr != nil {
@@ -34,7 +34,7 @@ func (s *Service) ListUsers(ctx context.Context, _ *syncnestv1.ListUsersRequest)
 	return response, nil
 }
 
-func (s *Service) ListUserFolders(ctx context.Context, request *syncnestv1.ListUserFoldersRequest) (*syncnestv1.ListUserFoldersResponse, error) {
+func (s *Service) ListUserFolders(ctx context.Context, request *adminv1.ListUserFoldersRequest) (*adminv1.ListUserFoldersResponse, error) {
 	if err := s.requireAdmin(ctx); err != nil {
 		return nil, err
 	}
@@ -47,7 +47,7 @@ func (s *Service) ListUserFolders(ctx context.Context, request *syncnestv1.ListU
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "folder list failed")
 	}
-	response := &syncnestv1.ListUserFoldersResponse{Folders: make([]*syncnestv1.UserFolder, 0, len(folders))}
+	response := &adminv1.ListUserFoldersResponse{Folders: make([]*adminv1.UserFolder, 0, len(folders))}
 	for _, folder := range folders {
 		response.Folders = append(response.Folders, folderSummaryToProto(folder))
 	}
@@ -68,8 +68,8 @@ func (s *Service) requireAdmin(ctx context.Context) error {
 	return nil
 }
 
-func userSummaryToProto(stored usermodel.User, summary model.OwnerSummary) *syncnestv1.UserSummary {
-	return &syncnestv1.UserSummary{
+func userSummaryToProto(stored usermodel.User, summary model.OwnerSummary) *adminv1.UserSummary {
+	return &adminv1.UserSummary{
 		User:                 userToProto(stored),
 		FolderCount:          summary.FolderCount,
 		FileCount:            summary.FileCount,
@@ -80,12 +80,12 @@ func userSummaryToProto(stored usermodel.User, summary model.OwnerSummary) *sync
 	}
 }
 
-func folderSummaryToProto(summary model.FolderSummary) *syncnestv1.UserFolder {
+func folderSummaryToProto(summary model.FolderSummary) *adminv1.UserFolder {
 	clientUpdatedAt := (*timestamppb.Timestamp)(nil)
 	if summary.Folder.ClientUpdatedAt.Valid {
 		clientUpdatedAt = timestampOrNil(summary.Folder.ClientUpdatedAt.Time)
 	}
-	return &syncnestv1.UserFolder{
+	return &adminv1.UserFolder{
 		Id:              strconv.FormatInt(summary.Folder.ID, 10),
 		Name:            summary.Folder.Name,
 		FileCount:       summary.FileCount,

@@ -9,6 +9,7 @@ build:
 generate:
 	@test -x web/node_modules/.bin/protoc-gen-es || (echo "run 'make web-install' before 'make generate'"; exit 1)
 	buf generate
+	buf generate --template buf.gen.web.yaml
 
 test:
 	go test ./...

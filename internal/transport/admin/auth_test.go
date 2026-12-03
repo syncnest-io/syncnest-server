@@ -21,7 +21,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
 	"github.com/syncnest-io/syncnest-server/pkg/cache"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
-	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/web/v1/admin"
 )
 
 func TestAuthenticationRPCs(t *testing.T) {
@@ -46,22 +46,22 @@ func TestAuthenticationRPCs(t *testing.T) {
 	do.OverrideValue[user.UserDAO](injector, users)
 	do.ProvideValue[drive.Service](injector, drive.NewMockService(gomock.NewController(t)))
 	admin.Init(injector, server.Profile{Version: "test", StartedAt: time.Unix(1, 0)})
-	adminService, err := do.Invoke[syncnestv1.AdminServiceHandler](injector)
+	adminService, err := do.Invoke[adminv1.AdminServiceHandler](injector)
 	if err != nil {
 		t.Fatal(err)
 	}
 	connectServer := connect.NewServer()
-	syncnestv1.RegisterAdminServiceHandler(connectServer, adminService)
-	rpcClient := syncnestv1.NewAdminServiceClient(connect.NewClient(connectinprocess.New(connectServer)))
+	adminv1.RegisterAdminServiceHandler(connectServer, adminService)
+	rpcClient := adminv1.NewAdminServiceClient(connect.NewClient(connectinprocess.New(connectServer)))
 
-	if _, err := rpcClient.GetCurrentUser(context.Background(), &syncnestv1.GetCurrentUserRequest{}); connect.CodeOf(err) != connect.CodeUnauthenticated {
+	if _, err := rpcClient.GetCurrentUser(context.Background(), &adminv1.GetCurrentUserRequest{}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetCurrentUser() error = %v, want unauthenticated", err)
 	}
-	if _, err := rpcClient.Login(context.Background(), &syncnestv1.LoginRequest{Username: "admin", Password: "wrong"}); connect.CodeOf(err) != connect.CodeUnauthenticated {
+	if _, err := rpcClient.Login(context.Background(), &adminv1.LoginRequest{Username: "admin", Password: "wrong"}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("Login() error = %v, want unauthenticated", err)
 	}
 
-	loginResponse, err := rpcClient.Login(context.Background(), &syncnestv1.LoginRequest{Username: "admin", Password: "secret"})
+	loginResponse, err := rpcClient.Login(context.Background(), &adminv1.LoginRequest{Username: "admin", Password: "secret"})
 	if err != nil {
 		t.Fatalf("Login() error = %v", err)
 	}
@@ -74,7 +74,7 @@ func TestAuthenticationRPCs(t *testing.T) {
 
 	currentContext, currentCall := connect.NewClientContext(context.Background())
 	currentCall.RequestHeader().Set("Authorization", "Bearer "+loginResponse.GetAccessToken())
-	currentResponse, err := rpcClient.GetCurrentUser(currentContext, &syncnestv1.GetCurrentUserRequest{})
+	currentResponse, err := rpcClient.GetCurrentUser(currentContext, &adminv1.GetCurrentUserRequest{})
 	if err != nil {
 		t.Fatalf("GetCurrentUser() error = %v", err)
 	}
@@ -82,21 +82,21 @@ func TestAuthenticationRPCs(t *testing.T) {
 		t.Fatalf("GetCurrentUser() user = %#v", currentResponse.GetUser())
 	}
 
-	refreshResponse, err := rpcClient.RefreshToken(context.Background(), &syncnestv1.RefreshTokenRequest{RefreshToken: loginResponse.GetRefreshToken()})
+	refreshResponse, err := rpcClient.RefreshToken(context.Background(), &adminv1.RefreshTokenRequest{RefreshToken: loginResponse.GetRefreshToken()})
 	if err != nil || refreshResponse.GetAccessToken() == "" || refreshResponse.GetRefreshToken() == "" {
 		t.Fatalf("RefreshToken() = %#v, %v", refreshResponse, err)
 	}
-	if _, err := rpcClient.RefreshToken(context.Background(), &syncnestv1.RefreshTokenRequest{RefreshToken: loginResponse.GetRefreshToken()}); connect.CodeOf(err) != connect.CodeUnauthenticated {
+	if _, err := rpcClient.RefreshToken(context.Background(), &adminv1.RefreshTokenRequest{RefreshToken: loginResponse.GetRefreshToken()}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("RefreshToken(old token) error = %v, want unauthenticated", err)
 	}
 
-	if _, err := rpcClient.Logout(context.Background(), &syncnestv1.LogoutRequest{RefreshToken: refreshResponse.GetRefreshToken()}); err != nil {
+	if _, err := rpcClient.Logout(context.Background(), &adminv1.LogoutRequest{RefreshToken: refreshResponse.GetRefreshToken()}); err != nil {
 		t.Fatalf("Logout() error = %v", err)
 	}
 
 	staleContext, staleCall := connect.NewClientContext(context.Background())
 	staleCall.RequestHeader().Set("Authorization", "Bearer "+refreshResponse.GetAccessToken())
-	if _, err := rpcClient.GetCurrentUser(staleContext, &syncnestv1.GetCurrentUserRequest{}); connect.CodeOf(err) != connect.CodeUnauthenticated {
+	if _, err := rpcClient.GetCurrentUser(staleContext, &adminv1.GetCurrentUserRequest{}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetCurrentUser() after logout error = %v, want unauthenticated", err)
 	}
 }

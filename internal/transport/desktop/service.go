@@ -16,7 +16,8 @@ import (
 	drivemodel "github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	"github.com/syncnest-io/syncnest-server/internal/server"
-	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
+	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/auth"
+	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/drive"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -27,15 +28,15 @@ type Service struct {
 }
 
 func Init(i do.Injector, profile server.Profile) {
-	do.Provide(i, func(i do.Injector) (syncnestv1.DesktopServiceHandler, error) {
+	do.Provide(i, func(i do.Injector) (drivev1.DesktopServiceHandler, error) {
 		return New(i, profile)
 	})
-	do.Provide(i, func(i do.Injector) (syncnestv1.DesktopAuthServiceHandler, error) {
+	do.Provide(i, func(i do.Injector) (authv1.DesktopAuthServiceHandler, error) {
 		return NewAuth(i)
 	})
 }
 
-func New(i do.Injector, profile server.Profile) (syncnestv1.DesktopServiceHandler, error) {
+func New(i do.Injector, profile server.Profile) (drivev1.DesktopServiceHandler, error) {
 	driveService, err := do.Invoke[drive.Service](i)
 	if err != nil {
 		return nil, err
@@ -47,15 +48,15 @@ func New(i do.Injector, profile server.Profile) (syncnestv1.DesktopServiceHandle
 	return &Service{profile: profile, drive: driveService, users: users}, nil
 }
 
-func (s *Service) Ping(context.Context, *syncnestv1.PingRequest) (*syncnestv1.PingResponse, error) {
-	return &syncnestv1.PingResponse{
+func (s *Service) Ping(context.Context, *drivev1.PingRequest) (*drivev1.PingResponse, error) {
+	return &drivev1.PingResponse{
 		ServiceName:   "syncnest-desktop",
 		ServerVersion: s.profile.Version,
 		ServerTime:    timestamppb.New(time.Now()),
 	}, nil
 }
 
-func (s *Service) AddFolder(ctx context.Context, request *syncnestv1.AddFolderRequest) (*syncnestv1.AddFolderResponse, error) {
+func (s *Service) AddFolder(ctx context.Context, request *drivev1.AddFolderRequest) (*drivev1.AddFolderResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -90,10 +91,10 @@ func (s *Service) AddFolder(ctx context.Context, request *syncnestv1.AddFolderRe
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "folder creation failed")
 	}
-	return &syncnestv1.AddFolderResponse{Entry: entryToProto(entry)}, nil
+	return &drivev1.AddFolderResponse{Entry: entryToProto(entry)}, nil
 }
 
-func (s *Service) UploadFile(ctx context.Context, stream syncnestv1.DesktopServiceUploadFileServerStream) (*syncnestv1.UploadFileResponse, error) {
+func (s *Service) UploadFile(ctx context.Context, stream drivev1.DesktopServiceUploadFileServerStream) (*drivev1.UploadFileResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -141,11 +142,11 @@ func (s *Service) UploadFile(ctx context.Context, stream syncnestv1.DesktopServi
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "file upload failed")
 	}
-	return &syncnestv1.UploadFileResponse{Entry: entryToProto(entry)}, nil
+	return &drivev1.UploadFileResponse{Entry: entryToProto(entry)}, nil
 }
 
 type uploadStreamReader struct {
-	stream  syncnestv1.DesktopServiceUploadFileServerStream
+	stream  drivev1.DesktopServiceUploadFileServerStream
 	pending []byte
 }
 
@@ -156,9 +157,9 @@ func (r *uploadStreamReader) Read(destination []byte) (int, error) {
 			return 0, err
 		}
 		switch payload := request.GetPayload().(type) {
-		case *syncnestv1.UploadFileRequest_Chunk:
+		case *drivev1.UploadFileRequest_Chunk:
 			r.pending = payload.Chunk
-		case *syncnestv1.UploadFileRequest_Metadata:
+		case *drivev1.UploadFileRequest_Metadata:
 			return 0, fmt.Errorf("%w: metadata may only be sent once", drive.ErrInvalidUpload)
 		default:
 			return 0, fmt.Errorf("%w: upload message is empty", drive.ErrInvalidUpload)
@@ -193,8 +194,8 @@ func bearerToken(ctx context.Context) string {
 	return strings.TrimSpace(token)
 }
 
-func entryToProto(entry drivemodel.Entry) *syncnestv1.DriveEntry {
-	response := &syncnestv1.DriveEntry{
+func entryToProto(entry drivemodel.Entry) *drivev1.DriveEntry {
+	response := &drivev1.DriveEntry{
 		Id:        strconv.FormatInt(entry.ID, 10),
 		ParentId:  strconv.FormatInt(entry.ParentID, 10),
 		Name:      entry.Name,

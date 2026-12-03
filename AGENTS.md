@@ -28,10 +28,14 @@ Reusable infrastructure contracts and implementations belong in `pkg/<capability
 for example, object storage belongs in `pkg/storage`, not under a business
 module.
 
-Frontend/backend application APIs MUST use ConnectRPC with schemas defined in
-`proto/`. Do not add ad hoc REST endpoints or hand-written JSON clients when a
-ConnectRPC service can express the operation. Generate Go and TypeScript types
-with `buf generate` after every protocol change.
+Frontend/backend application APIs MUST use ConnectRPC with shared schemas in
+the `proto/syncnest/` `syncnest-proto` Git submodule. The parent `proto/`
+directory belongs to this repository and may contain server-owned schemas.
+Change shared schemas in the submodule repository, then update its commit; do
+not edit the submodule only from the server repository. Do not add ad hoc REST
+endpoints or hand-written JSON clients when a ConnectRPC service can express
+the operation. Generate Go and TypeScript types with `make generate` after
+every protocol or submodule update.
 
 ## Dependency Direction
 

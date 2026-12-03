@@ -17,7 +17,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/server"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
-	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/web/v1/admin"
 )
 
 func TestDirectoryRPCsReturnUserAndFolderSummaries(t *testing.T) {
@@ -61,7 +61,7 @@ func TestDirectoryRPCsReturnUserAndFolderSummaries(t *testing.T) {
 	client := newDirectoryTestClient(t, users, drives)
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer test-token")
-	usersResponse, err := client.ListUsers(ctx, &syncnestv1.ListUsersRequest{})
+	usersResponse, err := client.ListUsers(ctx, &adminv1.ListUsersRequest{})
 	if err != nil {
 		t.Fatalf("ListUsers() error = %v", err)
 	}
@@ -69,7 +69,7 @@ func TestDirectoryRPCsReturnUserAndFolderSummaries(t *testing.T) {
 		t.Fatalf("ListUsers() = %#v", usersResponse)
 	}
 
-	foldersResponse, err := client.ListUserFolders(ctx, &syncnestv1.ListUserFoldersRequest{UserId: "7"})
+	foldersResponse, err := client.ListUserFolders(ctx, &adminv1.ListUserFoldersRequest{UserId: "7"})
 	if err != nil {
 		t.Fatalf("ListUserFolders() error = %v", err)
 	}
@@ -87,12 +87,12 @@ func TestDirectoryRPCsRequireAdministrator(t *testing.T) {
 	client := newDirectoryTestClient(t, users, drives)
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer user-token")
-	if _, err := client.ListUsers(ctx, &syncnestv1.ListUsersRequest{}); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if _, err := client.ListUsers(ctx, &adminv1.ListUsersRequest{}); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("ListUsers() error = %v, want permission denied", err)
 	}
 }
 
-func newDirectoryTestClient(t *testing.T, users user.Service, drives drive.Service) syncnestv1.AdminServiceClient {
+func newDirectoryTestClient(t *testing.T, users user.Service, drives drive.Service) adminv1.AdminServiceClient {
 	t.Helper()
 	injector := do.New()
 	do.ProvideValue[user.Service](injector, users)
@@ -102,6 +102,6 @@ func newDirectoryTestClient(t *testing.T, users user.Service, drives drive.Servi
 		t.Fatal(err)
 	}
 	connectServer := connect.NewServer()
-	syncnestv1.RegisterAdminServiceHandler(connectServer, service)
-	return syncnestv1.NewAdminServiceClient(connect.NewClient(connectinprocess.New(connectServer)))
+	adminv1.RegisterAdminServiceHandler(connectServer, service)
+	return adminv1.NewAdminServiceClient(connect.NewClient(connectinprocess.New(connectServer)))
 }

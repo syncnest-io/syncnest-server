@@ -9,11 +9,11 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
-	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/web/v1/admin"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func (s *Service) Login(ctx context.Context, request *syncnestv1.LoginRequest) (*syncnestv1.LoginResponse, error) {
+func (s *Service) Login(ctx context.Context, request *adminv1.LoginRequest) (*adminv1.LoginResponse, error) {
 	currentUser, tokens, err := s.users.Login(ctx, request.GetUsername(), request.GetPassword())
 	if errors.Is(err, user.ErrInvalidCredentials) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid credentials")
@@ -22,7 +22,7 @@ func (s *Service) Login(ctx context.Context, request *syncnestv1.LoginRequest) (
 		return nil, connect.NewError(connect.CodeInternal, "login failed")
 	}
 
-	return &syncnestv1.LoginResponse{
+	return &adminv1.LoginResponse{
 		User:                  userToProto(currentUser),
 		AccessToken:           tokens.AccessToken,
 		RefreshToken:          tokens.RefreshToken,
@@ -31,7 +31,7 @@ func (s *Service) Login(ctx context.Context, request *syncnestv1.LoginRequest) (
 	}, nil
 }
 
-func (s *Service) RefreshToken(ctx context.Context, request *syncnestv1.RefreshTokenRequest) (*syncnestv1.RefreshTokenResponse, error) {
+func (s *Service) RefreshToken(ctx context.Context, request *adminv1.RefreshTokenRequest) (*adminv1.RefreshTokenResponse, error) {
 	tokens, err := s.users.Refresh(ctx, request.GetRefreshToken())
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid refresh token")
@@ -39,7 +39,7 @@ func (s *Service) RefreshToken(ctx context.Context, request *syncnestv1.RefreshT
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "token refresh failed")
 	}
-	return &syncnestv1.RefreshTokenResponse{
+	return &adminv1.RefreshTokenResponse{
 		AccessToken:           tokens.AccessToken,
 		RefreshToken:          tokens.RefreshToken,
 		AccessTokenExpiresAt:  timestamppb.New(tokens.AccessTokenExpiresAt),
@@ -47,7 +47,7 @@ func (s *Service) RefreshToken(ctx context.Context, request *syncnestv1.RefreshT
 	}, nil
 }
 
-func (s *Service) GetCurrentUser(ctx context.Context, _ *syncnestv1.GetCurrentUserRequest) (*syncnestv1.GetCurrentUserResponse, error) {
+func (s *Service) GetCurrentUser(ctx context.Context, _ *adminv1.GetCurrentUserRequest) (*adminv1.GetCurrentUserResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -55,21 +55,21 @@ func (s *Service) GetCurrentUser(ctx context.Context, _ *syncnestv1.GetCurrentUs
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
 	}
-	return &syncnestv1.GetCurrentUserResponse{User: userToProto(currentUser)}, nil
+	return &adminv1.GetCurrentUserResponse{User: userToProto(currentUser)}, nil
 }
 
-func (s *Service) Logout(ctx context.Context, request *syncnestv1.LogoutRequest) (*syncnestv1.LogoutResponse, error) {
+func (s *Service) Logout(ctx context.Context, request *adminv1.LogoutRequest) (*adminv1.LogoutResponse, error) {
 	if request.GetRefreshToken() == "" {
-		return &syncnestv1.LogoutResponse{}, nil
+		return &adminv1.LogoutResponse{}, nil
 	}
 	if err := s.users.Logout(ctx, request.GetRefreshToken()); err != nil && !errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeInternal, "logout failed")
 	}
-	return &syncnestv1.LogoutResponse{}, nil
+	return &adminv1.LogoutResponse{}, nil
 }
 
-func userToProto(currentUser usermodel.User) *syncnestv1.User {
-	return &syncnestv1.User{
+func userToProto(currentUser usermodel.User) *adminv1.User {
+	return &adminv1.User{
 		Id:          strconv.FormatInt(currentUser.ID, 10),
 		Username:    currentUser.Username,
 		DisplayName: currentUser.DisplayName,

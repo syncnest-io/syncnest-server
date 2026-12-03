@@ -20,7 +20,9 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
 	"github.com/syncnest-io/syncnest-server/internal/transport/desktop"
 	"github.com/syncnest-io/syncnest-server/pkg/cache"
-	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
+	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/auth"
+	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/drive"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/web/v1/admin"
 )
 
 func TestHandlersExposeOnlyTheirOwnService(t *testing.T) {
@@ -35,12 +37,12 @@ func TestHandlersExposeOnlyTheirOwnService(t *testing.T) {
 		procedure  string
 		wantStatus int
 	}{
-		{name: "admin service on admin port", handler: adminHandler, procedure: syncnestv1.AdminServiceGetSystemInfoProcedure, wantStatus: http.StatusOK},
-		{name: "desktop service absent from admin port", handler: adminHandler, procedure: syncnestv1.DesktopServicePingProcedure, wantStatus: http.StatusNotFound},
-		{name: "desktop auth absent from admin port", handler: adminHandler, procedure: syncnestv1.DesktopAuthServiceGetCurrentUserProcedure, wantStatus: http.StatusNotFound},
-		{name: "desktop service on desktop port", handler: desktopHandler, procedure: syncnestv1.DesktopServicePingProcedure, wantStatus: http.StatusOK},
-		{name: "desktop auth on desktop port", handler: desktopHandler, procedure: syncnestv1.DesktopAuthServiceGetCurrentUserProcedure, wantStatus: http.StatusUnauthorized},
-		{name: "admin service absent from desktop port", handler: desktopHandler, procedure: syncnestv1.AdminServiceGetSystemInfoProcedure, wantStatus: http.StatusNotFound},
+		{name: "admin service on admin port", handler: adminHandler, procedure: adminv1.AdminServiceGetSystemInfoProcedure, wantStatus: http.StatusOK},
+		{name: "desktop service absent from admin port", handler: adminHandler, procedure: drivev1.DesktopServicePingProcedure, wantStatus: http.StatusNotFound},
+		{name: "desktop auth absent from admin port", handler: adminHandler, procedure: authv1.DesktopAuthServiceGetCurrentUserProcedure, wantStatus: http.StatusNotFound},
+		{name: "desktop service on desktop port", handler: desktopHandler, procedure: drivev1.DesktopServicePingProcedure, wantStatus: http.StatusOK},
+		{name: "desktop auth on desktop port", handler: desktopHandler, procedure: authv1.DesktopAuthServiceGetCurrentUserProcedure, wantStatus: http.StatusUnauthorized},
+		{name: "admin service absent from desktop port", handler: desktopHandler, procedure: adminv1.AdminServiceGetSystemInfoProcedure, wantStatus: http.StatusNotFound},
 	}
 
 	for _, test := range tests {
@@ -74,7 +76,7 @@ func TestAdminCORSPreflight(t *testing.T) {
 		[]string{"http://localhost:5173"},
 		logger,
 	)
-	request := httptest.NewRequest(http.MethodOptions, syncnestv1.AdminServiceGetSystemInfoProcedure, nil)
+	request := httptest.NewRequest(http.MethodOptions, adminv1.AdminServiceGetSystemInfoProcedure, nil)
 	request.Header.Set("Origin", "http://localhost:5173")
 	request.Header.Set("Access-Control-Request-Method", http.MethodPost)
 	request.Header.Set("Access-Control-Request-Headers", "Content-Type,Connect-Protocol-Version")

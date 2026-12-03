@@ -10,22 +10,24 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/samber/do/v2"
-	syncnestv1 "github.com/syncnest-io/syncnest-server/pkg/proto/v1"
+	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/auth"
+	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/drive"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/web/v1/admin"
 )
 
 func NewAdminHandler(i do.Injector, allowedOrigins []string, logger *slog.Logger) http.Handler {
-	service := do.MustInvoke[syncnestv1.AdminServiceHandler](i)
+	service := do.MustInvoke[adminv1.AdminServiceHandler](i)
 	connectServer := connect.NewServer()
-	syncnestv1.RegisterAdminServiceHandler(connectServer, service)
+	adminv1.RegisterAdminServiceHandler(connectServer, service)
 	return corsMiddleware(allowedOrigins, newHandler(connectServer, logger))
 }
 
 func NewDesktopHandler(i do.Injector, logger *slog.Logger) http.Handler {
-	service := do.MustInvoke[syncnestv1.DesktopServiceHandler](i)
-	authService := do.MustInvoke[syncnestv1.DesktopAuthServiceHandler](i)
+	service := do.MustInvoke[drivev1.DesktopServiceHandler](i)
+	authService := do.MustInvoke[authv1.DesktopAuthServiceHandler](i)
 	connectServer := connect.NewServer()
-	syncnestv1.RegisterDesktopServiceHandler(connectServer, service)
-	syncnestv1.RegisterDesktopAuthServiceHandler(connectServer, authService)
+	drivev1.RegisterDesktopServiceHandler(connectServer, service)
+	authv1.RegisterDesktopAuthServiceHandler(connectServer, authService)
 	return newHandler(connectServer, logger)
 }
 
