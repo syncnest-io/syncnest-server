@@ -169,6 +169,34 @@ func TestUploadFileRejectsStaleRevisionBeforeStoringContent(t *testing.T) {
 	}
 }
 
+func TestUploadFileRejectsChangedContentAtSameRevision(t *testing.T) {
+	controller := gomock.NewController(t)
+	blobs := drive.NewMockBlobDAO(controller)
+	entries := drive.NewMockEntryDAO(controller)
+	folders := drive.NewMockFolderDAO(controller)
+	storage := &fakeStorage{}
+	service := &Service{blobs: blobs, entries: entries, folders: folders, storage: storage}
+
+	folders.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Folder{}, nil)
+	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Entry{
+		Model: db.Model{ID: 22}, OwnerID: 7, FolderID: 50, Name: "notes.txt",
+		Kind: model.EntryKindFile, BlobID: 8, Revision: 3,
+	}, nil)
+	blobs.EXPECT().FindOneByID(gomock.Any(), int64(8)).Return(&model.Blob{Checksum: checksumOf("changed remotely")}, nil)
+
+	_, err := service.UploadFile(context.Background(), model.UploadFileParams{
+		OwnerID: 7, FolderID: 50, Name: "notes.txt", ExpectedSize: 5,
+		ExpectedChecksum: checksumOf("notes"), ExpectedEntryID: 22, ExpectedRevision: 3,
+		ExpectedContentHash: checksumOf("previous"), Content: strings.NewReader("notes"),
+	})
+	if !errors.Is(err, drive.ErrRevisionConflict) {
+		t.Fatalf("UploadFile() error = %v", err)
+	}
+	if storage.contents != "" {
+		t.Fatalf("conflicting upload wrote content %q", storage.contents)
+	}
+}
+
 type fakeStorage struct {
 	contents string
 	deleted  string
