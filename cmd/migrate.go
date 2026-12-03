@@ -83,6 +83,21 @@ func migrateLegacyDriveFolderRoots(ctx context.Context, database *gorm.DB) error
 			return fmt.Errorf("drop legacy entry name index: %w", err)
 		}
 	}
+	if err := migrateLegacyDriveFolderData(ctx, database); err != nil {
+		return err
+	}
+	if migrator.HasIndex(&drivemodel.Folder{}, "uk_drive_folders_entry") {
+		if err := migrator.DropIndex(&drivemodel.Folder{}, "uk_drive_folders_entry"); err != nil {
+			return fmt.Errorf("drop legacy folder entry index: %w", err)
+		}
+	}
+	if err := migrator.DropColumn("drive_folders", "entry_id"); err != nil {
+		return fmt.Errorf("drop folder entry ID: %w", err)
+	}
+	return nil
+}
+
+func migrateLegacyDriveFolderData(ctx context.Context, database *gorm.DB) error {
 	if err := database.WithContext(ctx).Exec(`
 		UPDATE drive_folders AS drive_folder
 		INNER JOIN drive_entries AS root_entry ON root_entry.id = drive_folder.entry_id
@@ -95,7 +110,7 @@ func migrateLegacyDriveFolderRoots(ctx context.Context, database *gorm.DB) error
 	}
 	if err := database.WithContext(ctx).Exec(`
 		WITH RECURSIVE folder_entries AS (
-			SELECT drive_folder.id AS folder_id, drive_folder.entry_id AS entry_id
+			SELECT drive_folder.entry_id AS folder_id, drive_folder.entry_id AS entry_id
 			FROM drive_folders AS drive_folder
 			UNION ALL
 			SELECT folder_entries.folder_id, child.id
@@ -114,19 +129,33 @@ func migrateLegacyDriveFolderRoots(ctx context.Context, database *gorm.DB) error
 		SET drive_entry.parent_id = 0`).Error; err != nil {
 		return fmt.Errorf("reparent direct children: %w", err)
 	}
+	// Preserve the desktop's stored root Entry ID by making it the Folder's new
+	// primary key. The temporary high-bit range prevents collisions between old
+	// Folder IDs and target Entry IDs; IDs are otherwise restricted to int64.
+	if err := database.WithContext(ctx).Exec(`
+		UPDATE drive_folders
+		SET id = entry_id
+		WHERE id > 9223372036854775807`).Error; err != nil {
+		return fmt.Errorf("recover interrupted folder ID migration: %w", err)
+	}
+	if err := database.WithContext(ctx).Exec(`
+		UPDATE drive_folders
+		SET id = id + 9223372036854775808`).Error; err != nil {
+		return fmt.Errorf("stage folder IDs: %w", err)
+	}
+	if err := database.WithContext(ctx).Exec(`
+		UPDATE drive_folders
+		SET id = entry_id`).Error; err != nil {
+		return fmt.Errorf("promote root entry IDs to folder IDs: %w", err)
+	}
+	if err := database.WithContext(ctx).Exec(`ALTER TABLE drive_folders AUTO_INCREMENT = 1`).Error; err != nil {
+		return fmt.Errorf("reset folder ID sequence: %w", err)
+	}
 	if err := database.WithContext(ctx).Exec(`
 		DELETE root_entry
 		FROM drive_entries AS root_entry
 		INNER JOIN drive_folders AS drive_folder ON drive_folder.entry_id = root_entry.id`).Error; err != nil {
 		return fmt.Errorf("delete legacy root entries: %w", err)
-	}
-	if migrator.HasIndex(&drivemodel.Folder{}, "uk_drive_folders_entry") {
-		if err := migrator.DropIndex(&drivemodel.Folder{}, "uk_drive_folders_entry"); err != nil {
-			return fmt.Errorf("drop legacy folder entry index: %w", err)
-		}
-	}
-	if err := migrator.DropColumn("drive_folders", "entry_id"); err != nil {
-		return fmt.Errorf("drop folder entry ID: %w", err)
 	}
 	return nil
 }

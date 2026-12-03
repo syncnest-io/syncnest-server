@@ -18,21 +18,19 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func TestAddFolderCreatesDesktopDriveEntry(t *testing.T) {
+func TestAddFolderCreatesSynchronizationRoot(t *testing.T) {
 	controller := gomock.NewController(t)
 	drives := drive.NewMockService(controller)
 	users := user.NewMockService(controller)
 	modifiedAt := time.Date(2026, 12, 2, 10, 0, 0, 123, time.UTC)
 	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
-	drives.EXPECT().AddFolder(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, params model.AddFolderParams) (model.Entry, error) {
-		if params.OwnerID != 7 || params.ParentID != 12 || params.Name != "Projects" || !params.ClientUpdatedAt.Equal(modifiedAt) {
+	drives.EXPECT().AddFolder(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, params model.AddFolderParams) (model.Folder, error) {
+		if params.OwnerID != 7 || params.Name != "Projects" || !params.ClientUpdatedAt.Equal(modifiedAt) {
 			t.Fatalf("params = %#v", params)
 		}
-		return model.Entry{
+		return model.Folder{
 			Model:           db.Model{ID: 30},
-			ParentID:        params.ParentID,
 			Name:            params.Name,
-			Kind:            model.EntryKindDirectory,
 			Revision:        1,
 			ClientUpdatedAt: sql.NullTime{Time: modifiedAt, Valid: true},
 		}, nil
@@ -42,14 +40,13 @@ func TestAddFolderCreatesDesktopDriveEntry(t *testing.T) {
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer access-token")
 	response, err := client.AddFolder(ctx, &drivev1.AddFolderRequest{
-		ParentId:   "12",
 		Name:       "Projects",
 		ModifiedAt: timestamppb.New(modifiedAt),
 	})
 	if err != nil {
 		t.Fatalf("AddFolder() error = %v", err)
 	}
-	if response.GetEntry().GetId() != "30" || response.GetEntry().GetParentId() != "12" || response.GetEntry().GetName() != "Projects" {
+	if response.GetFolder().GetId() != "30" || response.GetFolder().GetName() != "Projects" {
 		t.Fatalf("response = %#v", response)
 	}
 }
@@ -59,7 +56,7 @@ func TestAddFolderMapsExistingEntryToAlreadyExists(t *testing.T) {
 	drives := drive.NewMockService(controller)
 	users := user.NewMockService(controller)
 	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
-	drives.EXPECT().AddFolder(gomock.Any(), gomock.Any()).Return(model.Entry{}, drive.ErrEntryExists)
+	drives.EXPECT().AddFolder(gomock.Any(), gomock.Any()).Return(model.Folder{}, drive.ErrEntryExists)
 
 	client := newDesktopClient(t, &Service{drive: drives, users: users})
 	ctx, call := connect.NewClientContext(context.Background())
@@ -67,6 +64,30 @@ func TestAddFolderMapsExistingEntryToAlreadyExists(t *testing.T) {
 	_, err := client.AddFolder(ctx, &drivev1.AddFolderRequest{Name: "Projects"})
 	if connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatalf("AddFolder() error = %v", err)
+	}
+}
+
+func TestAddDirectoryCreatesEntryBelowFolder(t *testing.T) {
+	controller := gomock.NewController(t)
+	drives := drive.NewMockService(controller)
+	users := user.NewMockService(controller)
+	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
+	drives.EXPECT().AddDirectory(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, params model.AddDirectoryParams) (model.Entry, error) {
+		if params.OwnerID != 7 || params.FolderID != 30 || params.ParentID != 12 || params.Name != "Design" {
+			t.Fatalf("params = %#v", params)
+		}
+		return model.Entry{Model: db.Model{ID: 40}, FolderID: 30, ParentID: 12, Name: "Design", Kind: model.EntryKindDirectory}, nil
+	})
+
+	client := newDesktopClient(t, &Service{drive: drives, users: users})
+	ctx, call := connect.NewClientContext(context.Background())
+	call.RequestHeader().Set("Authorization", "Bearer access-token")
+	response, err := client.AddDirectory(ctx, &drivev1.AddDirectoryRequest{FolderId: "30", ParentId: "12", Name: "Design"})
+	if err != nil {
+		t.Fatalf("AddDirectory() error = %v", err)
+	}
+	if response.GetEntry().GetId() != "40" || response.GetEntry().GetFolderId() != "30" || response.GetEntry().GetParentId() != "12" {
+		t.Fatalf("response = %#v", response)
 	}
 }
 

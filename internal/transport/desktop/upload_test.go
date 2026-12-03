@@ -31,11 +31,12 @@ func TestUploadFileStreamsDesktopMetadataAndContent(t *testing.T) {
 		if err != nil {
 			return model.Entry{}, err
 		}
-		if params.OwnerID != 7 || params.ParentID != 12 || params.Name != "notes.txt" || params.ExpectedSize != 5 || string(content) != "notes" {
+		if params.OwnerID != 7 || params.FolderID != 30 || params.ParentID != 12 || params.Name != "notes.txt" || params.ExpectedSize != 5 || string(content) != "notes" {
 			t.Fatalf("params = %#v, content = %q", params, content)
 		}
 		return model.Entry{
 			Model:           db.Model{ID: 30},
+			FolderID:        params.FolderID,
 			ParentID:        params.ParentID,
 			Name:            params.Name,
 			Size:            params.ExpectedSize,
@@ -53,6 +54,7 @@ func TestUploadFileStreamsDesktopMetadataAndContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := stream.Send(&drivev1.UploadFileRequest{Payload: &drivev1.UploadFileRequest_Metadata{Metadata: &drivev1.UploadFileMetadata{
+		FolderId:    "30",
 		ParentId:    "12",
 		Name:        "notes.txt",
 		Size:        5,
@@ -71,7 +73,7 @@ func TestUploadFileStreamsDesktopMetadataAndContent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CloseAndReceive() error = %v", err)
 	}
-	if response.GetEntry().GetId() != "30" || response.GetEntry().GetParentId() != "12" || response.GetEntry().GetName() != "notes.txt" {
+	if response.GetEntry().GetId() != "30" || response.GetEntry().GetFolderId() != "30" || response.GetEntry().GetParentId() != "12" || response.GetEntry().GetName() != "notes.txt" {
 		t.Fatalf("response = %#v", response)
 	}
 }

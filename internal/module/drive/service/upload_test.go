@@ -22,12 +22,14 @@ func TestUploadFileCreatesBlobAndEntry(t *testing.T) {
 	controller := gomock.NewController(t)
 	blobs := drive.NewMockBlobDAO(controller)
 	entries := drive.NewMockEntryDAO(controller)
+	folders := drive.NewMockFolderDAO(controller)
 	storage := &fakeStorage{}
-	service := &Service{blobs: blobs, entries: entries, storage: storage}
+	service := &Service{blobs: blobs, entries: entries, folders: folders, storage: storage}
 	content := "syncnest upload"
 	checksum := checksumOf(content)
 	modifiedAt := time.Date(2026, 12, 2, 10, 0, 0, 123, time.UTC)
 
+	folders.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Folder{}, nil)
 	gomock.InOrder(
 		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Entry{FolderID: 50, Kind: model.EntryKindDirectory}, nil),
 		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound),
@@ -47,6 +49,7 @@ func TestUploadFileCreatesBlobAndEntry(t *testing.T) {
 
 	entry, err := service.UploadFile(context.Background(), model.UploadFileParams{
 		OwnerID:          7,
+		FolderID:         50,
 		ParentID:         12,
 		Name:             "notes.txt",
 		MediaType:        "text/plain",
@@ -72,12 +75,15 @@ func TestUploadFileCreatesBlobAndEntry(t *testing.T) {
 func TestUploadFileRejectsChecksumMismatchAndDeletesNewObject(t *testing.T) {
 	controller := gomock.NewController(t)
 	entries := drive.NewMockEntryDAO(controller)
+	folders := drive.NewMockFolderDAO(controller)
 	storage := &fakeStorage{}
-	service := &Service{entries: entries, storage: storage}
+	service := &Service{entries: entries, folders: folders, storage: storage}
+	folders.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Folder{}, nil)
 	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
 
 	_, err := service.UploadFile(context.Background(), model.UploadFileParams{
 		OwnerID:          7,
+		FolderID:         50,
 		Name:             "notes.txt",
 		ExpectedSize:     5,
 		ExpectedChecksum: checksumOf("other"),
