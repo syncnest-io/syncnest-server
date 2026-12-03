@@ -91,6 +91,37 @@ func TestAddDirectoryCreatesEntryBelowFolder(t *testing.T) {
 	}
 }
 
+func TestListDirectoryReturnsRemoteEntries(t *testing.T) {
+	controller := gomock.NewController(t)
+	drives := drive.NewMockService(controller)
+	users := user.NewMockService(controller)
+	modifiedAt := time.Date(2026, 12, 3, 10, 0, 0, 123000000, time.UTC)
+	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
+	drives.EXPECT().ListDirectory(gomock.Any(), int64(7), int64(30), "Design").Return([]model.Entry{{
+		Model:           db.Model{ID: 40},
+		FolderID:        30,
+		ParentID:        12,
+		Name:            "plan.pdf",
+		Kind:            model.EntryKindFile,
+		Revision:        2,
+		ClientUpdatedAt: sql.NullTime{Time: modifiedAt, Valid: true},
+	}}, nil)
+
+	client := newDesktopClient(t, &Service{drive: drives, users: users})
+	ctx, call := connect.NewClientContext(context.Background())
+	call.RequestHeader().Set("Authorization", "Bearer access-token")
+	response, err := client.ListDirectory(ctx, &drivev1.ListDirectoryRequest{FolderId: "30", RelativePath: "Design"})
+	if err != nil {
+		t.Fatalf("ListDirectory() error = %v", err)
+	}
+	if len(response.GetEntries()) != 1 || response.GetEntries()[0].GetName() != "plan.pdf" {
+		t.Fatalf("ListDirectory() response = %#v", response)
+	}
+	if !response.GetEntries()[0].GetModifiedAt().AsTime().Equal(modifiedAt) {
+		t.Fatalf("modified_at = %v, want %v", response.GetEntries()[0].GetModifiedAt(), modifiedAt)
+	}
+}
+
 func TestDeleteFolderDeletesCurrentUsersFolder(t *testing.T) {
 	controller := gomock.NewController(t)
 	drives := drive.NewMockService(controller)

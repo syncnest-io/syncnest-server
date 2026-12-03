@@ -132,6 +132,36 @@ func (s *Service) AddDirectory(ctx context.Context, request *drivev1.AddDirector
 	return &drivev1.AddDirectoryResponse{Entry: entryToProto(entry)}, nil
 }
 
+func (s *Service) ListDirectory(ctx context.Context, request *drivev1.ListDirectoryRequest) (*drivev1.ListDirectoryResponse, error) {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	folderID, err := parseID(request.GetFolderId())
+	if err != nil || folderID == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder ID")
+	}
+
+	entries, err := s.drive.ListDirectory(ctx, currentUser.ID, folderID, request.GetRelativePath())
+	if errors.Is(err, drive.ErrFolderNotFound) || errors.Is(err, drive.ErrDirectoryNotFound) {
+		return nil, connect.NewError(connect.CodeNotFound, "directory not found")
+	}
+	if errors.Is(err, drive.ErrInvalidFolder) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "directory listing failed")
+	}
+	response := &drivev1.ListDirectoryResponse{Entries: make([]*drivev1.DriveEntry, 0, len(entries))}
+	for _, entry := range entries {
+		response.Entries = append(response.Entries, entryToProto(entry))
+	}
+	return response, nil
+}
+
 func (s *Service) DeleteFolder(ctx context.Context, request *drivev1.DeleteFolderRequest) (*drivev1.DeleteFolderResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
