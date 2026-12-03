@@ -1,12 +1,9 @@
 name: Build
 
 on:
-  push:
-    branches:
-      - main
-      - dev
-  pull_request:
-  workflow_dispatch:
+  release:
+    types:
+      - published
 
 permissions:
   contents: read
