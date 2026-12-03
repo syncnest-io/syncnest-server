@@ -10,7 +10,7 @@ import (
 
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
-	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/auth"
+	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/auth"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

@@ -14,7 +14,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
-	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/drive"
+	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/drive"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

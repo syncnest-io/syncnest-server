@@ -12,7 +12,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
-	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/auth"
+	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/auth"
 )
 
 func TestDesktopAuthenticationRPCs(t *testing.T) {

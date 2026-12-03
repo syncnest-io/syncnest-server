@@ -1014,9 +1014,9 @@ const file_web_v1_admin_admin_proto_rawDesc = "" +
 	"\x0eGetCurrentUser\x12,.syncnest.web.v1.admin.GetCurrentUserRequest\x1a-.syncnest.web.v1.admin.GetCurrentUserResponse\x12^\n" +
 	"\tListUsers\x12'.syncnest.web.v1.admin.ListUsersRequest\x1a(.syncnest.web.v1.admin.ListUsersResponse\x12p\n" +
 	"\x0fListUserFolders\x12-.syncnest.web.v1.admin.ListUserFoldersRequest\x1a..syncnest.web.v1.admin.ListUserFoldersResponse\x12U\n" +
-	"\x06Logout\x12$.syncnest.web.v1.admin.LogoutRequest\x1a%.syncnest.web.v1.admin.LogoutResponseB\xe6\x01\n" +
+	"\x06Logout\x12$.syncnest.web.v1.admin.LogoutRequest\x1a%.syncnest.web.v1.admin.LogoutResponseB\xef\x01\n" +
 	"\x19com.syncnest.web.v1.adminB\n" +
-	"AdminProtoP\x01ZEgithub.com/syncnest-io/syncnest-server/pkg/proto/web/v1/admin;adminv1\xa2\x02\x04SWVA\xaa\x02\x15Syncnest.Web.V1.Admin\xca\x02\x15Syncnest\\Web\\V1\\Admin\xe2\x02!Syncnest\\Web\\V1\\Admin\\GPBMetadata\xea\x02\x18Syncnest::Web::V1::Adminb\x06proto3"
+	"AdminProtoP\x01ZNgithub.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1/admin;adminv1\xa2\x02\x04SWVA\xaa\x02\x15Syncnest.Web.V1.Admin\xca\x02\x15Syncnest\\Web\\V1\\Admin\xe2\x02!Syncnest\\Web\\V1\\Admin\\GPBMetadata\xea\x02\x18Syncnest::Web::V1::Adminb\x06proto3"
 
 var (
 	file_web_v1_admin_admin_proto_rawDescOnce sync.Once

@@ -20,9 +20,9 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
 	"github.com/syncnest-io/syncnest-server/internal/transport/desktop"
 	"github.com/syncnest-io/syncnest-server/pkg/cache"
-	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/auth"
-	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/drive"
-	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/web/v1/admin"
+	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/auth"
+	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/drive"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1/admin"
 )
 
 func TestHandlersExposeOnlyTheirOwnService(t *testing.T) {

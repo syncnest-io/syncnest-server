@@ -16,8 +16,8 @@ import (
 	drivemodel "github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	"github.com/syncnest-io/syncnest-server/internal/server"
-	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/auth"
-	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/drive"
+	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/auth"
+	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/drive"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

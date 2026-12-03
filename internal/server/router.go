@@ -10,9 +10,9 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/samber/do/v2"
-	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/auth"
-	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/desktop/v1/drive"
-	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/web/v1/admin"
+	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/auth"
+	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/drive"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1/admin"
 )
 
 func NewAdminHandler(i do.Injector, allowedOrigins []string, logger *slog.Logger) http.Handler {

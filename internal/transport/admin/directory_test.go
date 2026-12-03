@@ -17,7 +17,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/server"
 	"github.com/syncnest-io/syncnest-server/internal/transport/admin"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
-	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/web/v1/admin"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1/admin"
 )
 
 func TestDirectoryRPCsReturnUserAndFolderSummaries(t *testing.T) {

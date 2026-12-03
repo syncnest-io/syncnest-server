@@ -8,7 +8,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	"github.com/syncnest-io/syncnest-server/internal/server"
-	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/web/v1/admin"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1/admin"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
