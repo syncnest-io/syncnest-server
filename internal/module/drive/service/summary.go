@@ -22,6 +22,9 @@ func (s *Service) GetOwnerSummary(ctx context.Context, ownerID int64) (model.Own
 	}
 
 	summary := model.OwnerSummary{FolderCount: uint64(len(folders))}
+	for _, folder := range folders {
+		summary.LastContentUpdatedAt = latestFolderTime(summary.LastContentUpdatedAt, folder)
+	}
 	for _, entry := range entries {
 		if entry.Kind == model.EntryKindFile {
 			summary.FileCount++
@@ -42,28 +45,16 @@ func (s *Service) ListRootFolders(ctx context.Context, ownerID int64) ([]model.F
 		return nil, err
 	}
 
-	byID := make(map[int64]*model.Entry, len(entries))
-	summaries := make(map[int64]*model.FolderSummary)
-	registeredEntryIDs := make(map[int64]struct{}, len(folders))
+	summaries := make(map[int64]*model.FolderSummary, len(folders))
 	for _, folder := range folders {
-		registeredEntryIDs[folder.EntryID] = struct{}{}
-	}
-	for _, entry := range entries {
-		byID[entry.ID] = entry
-		if _, registered := registeredEntryIDs[entry.ID]; registered && entry.Kind == model.EntryKindDirectory {
-			summaries[entry.ID] = &model.FolderSummary{
-				Folder:    *entry,
-				UpdatedAt: latestEntryTime(time.Time{}, entry),
-			}
+		summaries[folder.ID] = &model.FolderSummary{
+			Folder:    *folder,
+			UpdatedAt: latestFolderTime(time.Time{}, folder),
 		}
 	}
 
 	for _, entry := range entries {
-		if entry.ParentID == 0 {
-			continue
-		}
-		rootID := rootFolderID(entry, byID)
-		summary := summaries[rootID]
+		summary := summaries[entry.FolderID]
 		if summary == nil {
 			continue
 		}
@@ -109,30 +100,21 @@ func (s *Service) findOwnerEntries(ctx context.Context, ownerID int64) ([]*model
 	return entries, nil
 }
 
-func rootFolderID(entry *model.Entry, byID map[int64]*model.Entry) int64 {
-	visited := make(map[int64]struct{})
-	current := entry
-	for current.ParentID != 0 {
-		if _, seen := visited[current.ID]; seen {
-			return 0
-		}
-		visited[current.ID] = struct{}{}
-		parent := byID[current.ParentID]
-		if parent == nil {
-			return 0
-		}
-		current = parent
-	}
-	if current.Kind != model.EntryKindDirectory {
-		return 0
-	}
-	return current.ID
-}
-
 func latestEntryTime(current time.Time, entry *model.Entry) time.Time {
 	candidate := entry.UpdatedAt
 	if entry.ClientUpdatedAt.Valid && entry.ClientUpdatedAt.Time.After(candidate) {
 		candidate = entry.ClientUpdatedAt.Time
+	}
+	if candidate.After(current) {
+		return candidate
+	}
+	return current
+}
+
+func latestFolderTime(current time.Time, folder *model.Folder) time.Time {
+	candidate := folder.UpdatedAt
+	if folder.ClientUpdatedAt.Valid && folder.ClientUpdatedAt.Time.After(candidate) {
+		candidate = folder.ClientUpdatedAt.Time
 	}
 	if candidate.After(current) {
 		return candidate

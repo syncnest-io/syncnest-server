@@ -20,13 +20,28 @@ func validateEntryName(name, kind string, invalidErr error) error {
 	return nil
 }
 
-func (s *Service) validateParent(ctx context.Context, ownerID, parentID int64, invalidErr error) (*model.Entry, error) {
+func (s *Service) validateFolder(ctx context.Context, ownerID, folderID int64, invalidErr error) (*model.Folder, error) {
+	folder, err := s.folders.FindOne(ctx, &model.FolderFilter{
+		ID:      db.Eq(folderID),
+		OwnerID: db.Eq(ownerID),
+	})
+	if db.IsRecordNotFound(err) {
+		return nil, fmt.Errorf("%w: folder does not exist", invalidErr)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find folder: %w", err)
+	}
+	return folder, nil
+}
+
+func (s *Service) validateParent(ctx context.Context, ownerID, folderID, parentID int64, invalidErr error) (*model.Entry, error) {
 	if parentID == 0 {
 		return nil, nil
 	}
 	parent, err := s.entries.FindOne(ctx, &model.EntryFilter{
-		ID:      db.Eq(parentID),
-		OwnerID: db.Eq(ownerID),
+		ID:       db.Eq(parentID),
+		OwnerID:  db.Eq(ownerID),
+		FolderID: db.Eq(folderID),
 	})
 	if db.IsRecordNotFound(err) {
 		return nil, fmt.Errorf("%w: parent directory does not exist", invalidErr)
@@ -40,9 +55,9 @@ func (s *Service) validateParent(ctx context.Context, ownerID, parentID int64, i
 	return parent, nil
 }
 
-func (s *Service) ensureEntryAvailable(ctx context.Context, ownerID, parentID int64, name string) error {
+func (s *Service) ensureEntryAvailable(ctx context.Context, folderID, parentID int64, name string) error {
 	_, err := s.entries.FindOne(ctx, &model.EntryFilter{
-		OwnerID:  db.Eq(ownerID),
+		FolderID: db.Eq(folderID),
 		ParentID: db.Eq(parentID),
 		Name:     db.Eq(name),
 	})

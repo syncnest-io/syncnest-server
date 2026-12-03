@@ -35,11 +35,26 @@ func (m *MockService) EXPECT() *MockServiceMockRecorder {
 	return m.recorder
 }
 
+// AddDirectory mocks base method.
+func (m *MockService) AddDirectory(ctx context.Context, params model.AddDirectoryParams) (model.Entry, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AddDirectory", ctx, params)
+	ret0, _ := ret[0].(model.Entry)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AddDirectory indicates an expected call of AddDirectory.
+func (mr *MockServiceMockRecorder) AddDirectory(ctx, params interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddDirectory", reflect.TypeOf((*MockService)(nil).AddDirectory), ctx, params)
+}
+
 // AddFolder mocks base method.
-func (m *MockService) AddFolder(ctx context.Context, params model.AddFolderParams) (model.Entry, error) {
+func (m *MockService) AddFolder(ctx context.Context, params model.AddFolderParams) (model.Folder, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "AddFolder", ctx, params)
-	ret0, _ := ret[0].(model.Entry)
+	ret0, _ := ret[0].(model.Folder)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

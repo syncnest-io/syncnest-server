@@ -46,11 +46,10 @@ func TestDirectoryRPCsReturnUserAndFolderSummaries(t *testing.T) {
 		LastContentUpdatedAt: now,
 	}, nil)
 	drives.EXPECT().ListRootFolders(gomock.Any(), int64(7)).Return([]drivemodel.FolderSummary{{
-		Folder: drivemodel.Entry{
+		Folder: drivemodel.Folder{
 			Model:    db.Model{ID: 12, UpdatedAt: now},
 			OwnerID:  7,
 			Name:     "Work",
-			Kind:     drivemodel.EntryKindDirectory,
 			Revision: 2,
 		},
 		FileCount:    3,

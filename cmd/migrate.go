@@ -57,20 +57,43 @@ func migrateTables(ctx context.Context, configPath string) (err error) {
 	if err != nil {
 		return fmt.Errorf("initialize database: %w", err)
 	}
+	if err := migrateLegacyDriveFolderRoots(ctx, database); err != nil {
+		return fmt.Errorf("migrate drive folder roots: %w", err)
+	}
 	if err := database.WithContext(ctx).AutoMigrate(migrationModels()...); err != nil {
 		return fmt.Errorf("migrate database tables: %w", err)
-	}
-	if err := backfillDriveFolders(ctx, database); err != nil {
-		return fmt.Errorf("backfill drive folders: %w", err)
-	}
-	if err := backfillDriveEntryFolderIDs(ctx, database); err != nil {
-		return fmt.Errorf("backfill drive entry folder IDs: %w", err)
 	}
 	return nil
 }
 
-func backfillDriveEntryFolderIDs(ctx context.Context, database *gorm.DB) error {
-	return database.WithContext(ctx).Exec(`
+func migrateLegacyDriveFolderRoots(ctx context.Context, database *gorm.DB) error {
+	migrator := database.WithContext(ctx).Migrator()
+	if !migrator.HasTable("drive_folders") || !migrator.HasColumn("drive_folders", "entry_id") {
+		return nil
+	}
+	for _, field := range []string{"Name", "Revision", "ClientUpdatedAt"} {
+		if !migrator.HasColumn(&drivemodel.Folder{}, field) {
+			if err := migrator.AddColumn(&drivemodel.Folder{}, field); err != nil {
+				return fmt.Errorf("add folder %s column: %w", field, err)
+			}
+		}
+	}
+	if migrator.HasIndex(&drivemodel.Entry{}, "uk_drive_entries_name") {
+		if err := migrator.DropIndex(&drivemodel.Entry{}, "uk_drive_entries_name"); err != nil {
+			return fmt.Errorf("drop legacy entry name index: %w", err)
+		}
+	}
+	if err := database.WithContext(ctx).Exec(`
+		UPDATE drive_folders AS drive_folder
+		INNER JOIN drive_entries AS root_entry ON root_entry.id = drive_folder.entry_id
+		SET drive_folder.name = root_entry.name,
+			drive_folder.revision = root_entry.revision,
+			drive_folder.client_updated_at = root_entry.client_updated_at,
+			drive_folder.created_at = root_entry.created_at,
+			drive_folder.updated_at = root_entry.updated_at`).Error; err != nil {
+		return fmt.Errorf("copy root metadata: %w", err)
+	}
+	if err := database.WithContext(ctx).Exec(`
 		WITH RECURSIVE folder_entries AS (
 			SELECT drive_folder.id AS folder_id, drive_folder.entry_id AS entry_id
 			FROM drive_folders AS drive_folder
@@ -82,18 +105,30 @@ func backfillDriveEntryFolderIDs(ctx context.Context, database *gorm.DB) error {
 		UPDATE drive_entries AS drive_entry
 		INNER JOIN folder_entries ON folder_entries.entry_id = drive_entry.id
 		SET drive_entry.folder_id = folder_entries.folder_id
-		WHERE drive_entry.folder_id <> folder_entries.folder_id`).Error
-}
-
-func backfillDriveFolders(ctx context.Context, database *gorm.DB) error {
-	return database.WithContext(ctx).Exec(`
-		INSERT INTO drive_folders (owner_id, entry_id, created_at, updated_at)
-		SELECT drive_entry.owner_id, drive_entry.id, drive_entry.created_at, drive_entry.updated_at
-		FROM drive_entries AS drive_entry
-		LEFT JOIN drive_folders AS drive_folder ON drive_folder.entry_id = drive_entry.id
-		WHERE drive_entry.parent_id = 0
-		  AND drive_entry.kind = ?
-		  AND drive_folder.id IS NULL`, drivemodel.EntryKindDirectory).Error
+		WHERE drive_entry.folder_id <> folder_entries.folder_id`).Error; err != nil {
+		return fmt.Errorf("backfill entry folder IDs: %w", err)
+	}
+	if err := database.WithContext(ctx).Exec(`
+		UPDATE drive_entries AS drive_entry
+		INNER JOIN drive_folders AS drive_folder ON drive_entry.parent_id = drive_folder.entry_id
+		SET drive_entry.parent_id = 0`).Error; err != nil {
+		return fmt.Errorf("reparent direct children: %w", err)
+	}
+	if err := database.WithContext(ctx).Exec(`
+		DELETE root_entry
+		FROM drive_entries AS root_entry
+		INNER JOIN drive_folders AS drive_folder ON drive_folder.entry_id = root_entry.id`).Error; err != nil {
+		return fmt.Errorf("delete legacy root entries: %w", err)
+	}
+	if migrator.HasIndex(&drivemodel.Folder{}, "uk_drive_folders_entry") {
+		if err := migrator.DropIndex(&drivemodel.Folder{}, "uk_drive_folders_entry"); err != nil {
+			return fmt.Errorf("drop legacy folder entry index: %w", err)
+		}
+	}
+	if err := migrator.DropColumn("drive_folders", "entry_id"); err != nil {
+		return fmt.Errorf("drop folder entry ID: %w", err)
+	}
+	return nil
 }
 
 func migrationModels() []any {

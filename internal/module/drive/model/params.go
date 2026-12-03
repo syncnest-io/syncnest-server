@@ -7,6 +7,13 @@ import (
 
 type AddFolderParams struct {
 	OwnerID         int64
+	Name            string
+	ClientUpdatedAt time.Time
+}
+
+type AddDirectoryParams struct {
+	OwnerID         int64
+	FolderID        int64
 	ParentID        int64
 	Name            string
 	ClientUpdatedAt time.Time
@@ -14,6 +21,7 @@ type AddFolderParams struct {
 
 type UploadFileParams struct {
 	OwnerID          int64
+	FolderID         int64
 	ParentID         int64
 	Name             string
 	MediaType        string

@@ -64,10 +64,6 @@ func (s *Service) AddFolder(ctx context.Context, request *drivev1.AddFolderReque
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
 	}
-	parentID, err := parseID(request.GetParentId())
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid parent ID")
-	}
 	modifiedAt := time.Time{}
 	if request.GetModifiedAt() != nil {
 		if err := request.GetModifiedAt().CheckValid(); err != nil {
@@ -76,9 +72,8 @@ func (s *Service) AddFolder(ctx context.Context, request *drivev1.AddFolderReque
 		modifiedAt = request.GetModifiedAt().AsTime()
 	}
 
-	entry, err := s.drive.AddFolder(ctx, drivemodel.AddFolderParams{
+	folder, err := s.drive.AddFolder(ctx, drivemodel.AddFolderParams{
 		OwnerID:         currentUser.ID,
-		ParentID:        parentID,
 		Name:            request.GetName(),
 		ClientUpdatedAt: modifiedAt,
 	})
@@ -91,7 +86,50 @@ func (s *Service) AddFolder(ctx context.Context, request *drivev1.AddFolderReque
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "folder creation failed")
 	}
-	return &drivev1.AddFolderResponse{Entry: entryToProto(entry)}, nil
+	return &drivev1.AddFolderResponse{Folder: folderToProto(folder)}, nil
+}
+
+func (s *Service) AddDirectory(ctx context.Context, request *drivev1.AddDirectoryRequest) (*drivev1.AddDirectoryResponse, error) {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	folderID, err := parseID(request.GetFolderId())
+	if err != nil || folderID == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder ID")
+	}
+	parentID, err := parseID(request.GetParentId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid parent ID")
+	}
+	modifiedAt := time.Time{}
+	if request.GetModifiedAt() != nil {
+		if err := request.GetModifiedAt().CheckValid(); err != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, "invalid modified time")
+		}
+		modifiedAt = request.GetModifiedAt().AsTime()
+	}
+
+	entry, err := s.drive.AddDirectory(ctx, drivemodel.AddDirectoryParams{
+		OwnerID:         currentUser.ID,
+		FolderID:        folderID,
+		ParentID:        parentID,
+		Name:            request.GetName(),
+		ClientUpdatedAt: modifiedAt,
+	})
+	if errors.Is(err, drive.ErrInvalidFolder) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
+	}
+	if errors.Is(err, drive.ErrEntryExists) {
+		return nil, connect.NewError(connect.CodeAlreadyExists, "an entry with this name already exists")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "directory creation failed")
+	}
+	return &drivev1.AddDirectoryResponse{Entry: entryToProto(entry)}, nil
 }
 
 func (s *Service) DeleteFolder(ctx context.Context, request *drivev1.DeleteFolderRequest) (*drivev1.DeleteFolderResponse, error) {
@@ -136,6 +174,10 @@ func (s *Service) UploadFile(ctx context.Context, stream drivev1.DesktopServiceU
 	if metadata == nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "file metadata must be the first message")
 	}
+	folderID, err := parseID(metadata.GetFolderId())
+	if err != nil || folderID == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder ID")
+	}
 	parentID, err := parseID(metadata.GetParentId())
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid parent ID")
@@ -150,6 +192,7 @@ func (s *Service) UploadFile(ctx context.Context, stream drivev1.DesktopServiceU
 
 	entry, err := s.drive.UploadFile(ctx, drivemodel.UploadFileParams{
 		OwnerID:          currentUser.ID,
+		FolderID:         folderID,
 		ParentID:         parentID,
 		Name:             metadata.GetName(),
 		MediaType:        metadata.GetMediaType(),
@@ -222,6 +265,7 @@ func bearerToken(ctx context.Context) string {
 func entryToProto(entry drivemodel.Entry) *drivev1.DriveEntry {
 	response := &drivev1.DriveEntry{
 		Id:        strconv.FormatInt(entry.ID, 10),
+		FolderId:  strconv.FormatInt(entry.FolderID, 10),
 		ParentId:  strconv.FormatInt(entry.ParentID, 10),
 		Name:      entry.Name,
 		Size:      entry.Size,
@@ -230,6 +274,18 @@ func entryToProto(entry drivemodel.Entry) *drivev1.DriveEntry {
 	}
 	if entry.ClientUpdatedAt.Valid {
 		response.ModifiedAt = timestamppb.New(entry.ClientUpdatedAt.Time)
+	}
+	return response
+}
+
+func folderToProto(folder drivemodel.Folder) *drivev1.Folder {
+	response := &drivev1.Folder{
+		Id:       strconv.FormatInt(folder.ID, 10),
+		Name:     folder.Name,
+		Revision: folder.Revision,
+	}
+	if folder.ClientUpdatedAt.Valid {
+		response.ModifiedAt = timestamppb.New(folder.ClientUpdatedAt.Time)
 	}
 	return response
 }

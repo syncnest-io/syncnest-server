@@ -10,7 +10,7 @@ type OwnerSummary struct {
 }
 
 type FolderSummary struct {
-	Folder       Entry
+	Folder       Folder
 	FileCount    uint64
 	StorageBytes uint64
 	UpdatedAt    time.Time

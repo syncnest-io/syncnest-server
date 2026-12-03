@@ -25,11 +25,13 @@ func (s *Service) UploadFile(ctx context.Context, params model.UploadFileParams)
 	if err := validateUpload(params); err != nil {
 		return model.Entry{}, err
 	}
-	parent, err := s.validateParent(ctx, params.OwnerID, params.ParentID, drive.ErrInvalidUpload)
-	if err != nil {
+	if _, err := s.validateFolder(ctx, params.OwnerID, params.FolderID, drive.ErrInvalidUpload); err != nil {
 		return model.Entry{}, err
 	}
-	if err := s.ensureEntryAvailable(ctx, params.OwnerID, params.ParentID, params.Name); err != nil {
+	if _, err := s.validateParent(ctx, params.OwnerID, params.FolderID, params.ParentID, drive.ErrInvalidUpload); err != nil {
+		return model.Entry{}, err
+	}
+	if err := s.ensureEntryAvailable(ctx, params.FolderID, params.ParentID, params.Name); err != nil {
 		return model.Entry{}, err
 	}
 
@@ -55,6 +57,7 @@ func (s *Service) UploadFile(ctx context.Context, params model.UploadFileParams)
 	}
 	entry := model.Entry{
 		OwnerID:   params.OwnerID,
+		FolderID:  params.FolderID,
 		ParentID:  params.ParentID,
 		Name:      params.Name,
 		Kind:      model.EntryKindFile,
@@ -62,9 +65,6 @@ func (s *Service) UploadFile(ctx context.Context, params model.UploadFileParams)
 		Size:      stored.Size,
 		MediaType: params.MediaType,
 		Revision:  1,
-	}
-	if parent != nil {
-		entry.FolderID = parent.FolderID
 	}
 	if !params.ClientUpdatedAt.IsZero() {
 		entry.ClientUpdatedAt = sql.NullTime{Time: params.ClientUpdatedAt, Valid: true}
@@ -82,8 +82,8 @@ func (s *Service) UploadFile(ctx context.Context, params model.UploadFileParams)
 }
 
 func validateUpload(params model.UploadFileParams) error {
-	if params.OwnerID <= 0 {
-		return fmt.Errorf("%w: owner is required", drive.ErrInvalidUpload)
+	if params.OwnerID <= 0 || params.FolderID <= 0 {
+		return fmt.Errorf("%w: owner and folder are required", drive.ErrInvalidUpload)
 	}
 	if params.ParentID < 0 {
 		return fmt.Errorf("%w: invalid parent", drive.ErrInvalidUpload)
