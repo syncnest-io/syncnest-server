@@ -87,10 +87,10 @@ MySQL 连接和连接池由 `[database]` 配置，可通过 `SYNCNEST_DATABASE_D
 
 两个端口均提供 `GET /healthz`。当前基础 RPC：
 
-- `syncnest.web.v1.admin.AdminService/GetSystemInfo`
-- `syncnest.desktop.v1.drive.DesktopService/Ping`
-- `syncnest.desktop.v1.drive.DesktopService/AddFolder`
-- `syncnest.desktop.v1.drive.DesktopService/UploadFile`
+- `syncnest.web.v1.AdminService/GetSystemInfo`
+- `syncnest.desktop.v1.DesktopService/Ping`
+- `syncnest.desktop.v1.DesktopService/AddFolder`
+- `syncnest.desktop.v1.DesktopService/UploadFile`
 
 配置文件为 `configs/config.toml`。配置项可用 `SYNCNEST_` 前缀的环境变量覆盖，例如：
 
@@ -106,7 +106,7 @@ go run ./cmd serve --config configs/config.toml
 Web 管理端允许的来源由 `admin.allowed_origins` 配置，也可以用逗号分隔的
 `SYNCNEST_ADMIN_ALLOWED_ORIGINS` 覆盖。生产环境应配置为管理前端的准确来源。
 
-Web 认证使用 `syncnest.web.v1.admin.AdminService` 的 ConnectRPC 方法：
+Web 认证使用 `syncnest.web.v1.AdminService` 的 ConnectRPC 方法：
 
 - `Login`
 - `GetCurrentUser`

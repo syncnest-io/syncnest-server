@@ -12,7 +12,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
-	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/auth"
+	desktopv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1"
 )
 
 func TestDesktopAuthenticationRPCs(t *testing.T) {
@@ -43,7 +43,7 @@ func TestDesktopAuthenticationRPCs(t *testing.T) {
 	users.EXPECT().Logout(gomock.Any(), "next-refresh-token").Return(nil)
 
 	client := newDesktopAuthClient(&AuthService{users: users})
-	loginResponse, err := client.Login(context.Background(), &authv1.DesktopAuthServiceLoginRequest{Username: "desktop-user", Password: "secret"})
+	loginResponse, err := client.Login(context.Background(), &desktopv1.DesktopAuthServiceLoginRequest{Username: "desktop-user", Password: "secret"})
 	if err != nil {
 		t.Fatalf("Login() error = %v", err)
 	}
@@ -53,16 +53,16 @@ func TestDesktopAuthenticationRPCs(t *testing.T) {
 
 	currentContext, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer access-token")
-	currentResponse, err := client.GetCurrentUser(currentContext, &authv1.DesktopAuthServiceGetCurrentUserRequest{})
+	currentResponse, err := client.GetCurrentUser(currentContext, &desktopv1.DesktopAuthServiceGetCurrentUserRequest{})
 	if err != nil || currentResponse.GetUser().GetUsername() != "desktop-user" {
 		t.Fatalf("GetCurrentUser() = %#v, %v", currentResponse, err)
 	}
 
-	refreshResponse, err := client.RefreshToken(context.Background(), &authv1.DesktopAuthServiceRefreshTokenRequest{RefreshToken: "refresh-token"})
+	refreshResponse, err := client.RefreshToken(context.Background(), &desktopv1.DesktopAuthServiceRefreshTokenRequest{RefreshToken: "refresh-token"})
 	if err != nil || refreshResponse.GetAccessToken() != "next-access-token" || refreshResponse.GetRefreshToken() != "next-refresh-token" {
 		t.Fatalf("RefreshToken() = %#v, %v", refreshResponse, err)
 	}
-	if _, err := client.Logout(context.Background(), &authv1.DesktopAuthServiceLogoutRequest{RefreshToken: "next-refresh-token"}); err != nil {
+	if _, err := client.Logout(context.Background(), &desktopv1.DesktopAuthServiceLogoutRequest{RefreshToken: "next-refresh-token"}); err != nil {
 		t.Fatalf("Logout() error = %v", err)
 	}
 }
@@ -72,14 +72,14 @@ func TestDesktopLoginRejectsInvalidCredentials(t *testing.T) {
 	users := user.NewMockService(controller)
 	users.EXPECT().Login(gomock.Any(), "desktop-user", "wrong").Return(usermodel.User{}, usermodel.TokenPair{}, user.ErrInvalidCredentials)
 	client := newDesktopAuthClient(&AuthService{users: users})
-	_, err := client.Login(context.Background(), &authv1.DesktopAuthServiceLoginRequest{Username: "desktop-user", Password: "wrong"})
+	_, err := client.Login(context.Background(), &desktopv1.DesktopAuthServiceLoginRequest{Username: "desktop-user", Password: "wrong"})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("Login() error = %v", err)
 	}
 }
 
-func newDesktopAuthClient(service authv1.DesktopAuthServiceHandler) authv1.DesktopAuthServiceClient {
+func newDesktopAuthClient(service desktopv1.DesktopAuthServiceHandler) desktopv1.DesktopAuthServiceClient {
 	server := connect.NewServer()
-	authv1.RegisterDesktopAuthServiceHandler(server, service)
-	return authv1.NewDesktopAuthServiceClient(connect.NewClient(connectinprocess.New(server)))
+	desktopv1.RegisterDesktopAuthServiceHandler(server, service)
+	return desktopv1.NewDesktopAuthServiceClient(connect.NewClient(connectinprocess.New(server)))
 }

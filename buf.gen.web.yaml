@@ -7,4 +7,4 @@ plugins:
       - target=ts
       - import_extension=none
 inputs:
-  - proto_file: proto/syncnest/web/v1/admin/admin.proto
+  - proto_file: proto/syncnest/web/v1/admin.proto

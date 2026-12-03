@@ -10,7 +10,7 @@ import (
 
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
-	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/auth"
+	desktopv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -18,7 +18,7 @@ type AuthService struct {
 	users user.Service
 }
 
-func NewAuth(i do.Injector) (authv1.DesktopAuthServiceHandler, error) {
+func NewAuth(i do.Injector) (desktopv1.DesktopAuthServiceHandler, error) {
 	users, err := do.Invoke[user.Service](i)
 	if err != nil {
 		return nil, err
@@ -26,7 +26,7 @@ func NewAuth(i do.Injector) (authv1.DesktopAuthServiceHandler, error) {
 	return &AuthService{users: users}, nil
 }
 
-func (s *AuthService) Login(ctx context.Context, request *authv1.DesktopAuthServiceLoginRequest) (*authv1.DesktopAuthServiceLoginResponse, error) {
+func (s *AuthService) Login(ctx context.Context, request *desktopv1.DesktopAuthServiceLoginRequest) (*desktopv1.DesktopAuthServiceLoginResponse, error) {
 	currentUser, tokens, err := s.users.Login(ctx, request.GetUsername(), request.GetPassword())
 	if errors.Is(err, user.ErrInvalidCredentials) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid credentials")
@@ -34,7 +34,7 @@ func (s *AuthService) Login(ctx context.Context, request *authv1.DesktopAuthServ
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "login failed")
 	}
-	return &authv1.DesktopAuthServiceLoginResponse{
+	return &desktopv1.DesktopAuthServiceLoginResponse{
 		User:                  desktopUserToProto(currentUser),
 		AccessToken:           tokens.AccessToken,
 		RefreshToken:          tokens.RefreshToken,
@@ -43,7 +43,7 @@ func (s *AuthService) Login(ctx context.Context, request *authv1.DesktopAuthServ
 	}, nil
 }
 
-func (s *AuthService) RefreshToken(ctx context.Context, request *authv1.DesktopAuthServiceRefreshTokenRequest) (*authv1.DesktopAuthServiceRefreshTokenResponse, error) {
+func (s *AuthService) RefreshToken(ctx context.Context, request *desktopv1.DesktopAuthServiceRefreshTokenRequest) (*desktopv1.DesktopAuthServiceRefreshTokenResponse, error) {
 	tokens, err := s.users.Refresh(ctx, request.GetRefreshToken())
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid refresh token")
@@ -51,7 +51,7 @@ func (s *AuthService) RefreshToken(ctx context.Context, request *authv1.DesktopA
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "token refresh failed")
 	}
-	return &authv1.DesktopAuthServiceRefreshTokenResponse{
+	return &desktopv1.DesktopAuthServiceRefreshTokenResponse{
 		AccessToken:           tokens.AccessToken,
 		RefreshToken:          tokens.RefreshToken,
 		AccessTokenExpiresAt:  timestamppb.New(tokens.AccessTokenExpiresAt),
@@ -59,7 +59,7 @@ func (s *AuthService) RefreshToken(ctx context.Context, request *authv1.DesktopA
 	}, nil
 }
 
-func (s *AuthService) GetCurrentUser(ctx context.Context, _ *authv1.DesktopAuthServiceGetCurrentUserRequest) (*authv1.DesktopAuthServiceGetCurrentUserResponse, error) {
+func (s *AuthService) GetCurrentUser(ctx context.Context, _ *desktopv1.DesktopAuthServiceGetCurrentUserRequest) (*desktopv1.DesktopAuthServiceGetCurrentUserResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -67,21 +67,21 @@ func (s *AuthService) GetCurrentUser(ctx context.Context, _ *authv1.DesktopAuthS
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
 	}
-	return &authv1.DesktopAuthServiceGetCurrentUserResponse{User: desktopUserToProto(currentUser)}, nil
+	return &desktopv1.DesktopAuthServiceGetCurrentUserResponse{User: desktopUserToProto(currentUser)}, nil
 }
 
-func (s *AuthService) Logout(ctx context.Context, request *authv1.DesktopAuthServiceLogoutRequest) (*authv1.DesktopAuthServiceLogoutResponse, error) {
+func (s *AuthService) Logout(ctx context.Context, request *desktopv1.DesktopAuthServiceLogoutRequest) (*desktopv1.DesktopAuthServiceLogoutResponse, error) {
 	if request.GetRefreshToken() == "" {
-		return &authv1.DesktopAuthServiceLogoutResponse{}, nil
+		return &desktopv1.DesktopAuthServiceLogoutResponse{}, nil
 	}
 	if err := s.users.Logout(ctx, request.GetRefreshToken()); err != nil && !errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeInternal, "logout failed")
 	}
-	return &authv1.DesktopAuthServiceLogoutResponse{}, nil
+	return &desktopv1.DesktopAuthServiceLogoutResponse{}, nil
 }
 
-func desktopUserToProto(currentUser usermodel.User) *authv1.DesktopUser {
-	return &authv1.DesktopUser{
+func desktopUserToProto(currentUser usermodel.User) *desktopv1.DesktopUser {
+	return &desktopv1.DesktopUser{
 		Id:          strconv.FormatInt(currentUser.ID, 10),
 		Username:    currentUser.Username,
 		DisplayName: currentUser.DisplayName,

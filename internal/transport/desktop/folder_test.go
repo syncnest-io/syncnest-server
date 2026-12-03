@@ -14,7 +14,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
-	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/drive"
+	desktopv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -39,7 +39,7 @@ func TestAddFolderCreatesSynchronizationRoot(t *testing.T) {
 	client := newDesktopClient(t, &Service{drive: drives, users: users})
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer access-token")
-	response, err := client.AddFolder(ctx, &drivev1.AddFolderRequest{
+	response, err := client.AddFolder(ctx, &desktopv1.AddFolderRequest{
 		Name:       "Projects",
 		ModifiedAt: timestamppb.New(modifiedAt),
 	})
@@ -61,7 +61,7 @@ func TestAddFolderMapsExistingEntryToAlreadyExists(t *testing.T) {
 	client := newDesktopClient(t, &Service{drive: drives, users: users})
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer access-token")
-	_, err := client.AddFolder(ctx, &drivev1.AddFolderRequest{Name: "Projects"})
+	_, err := client.AddFolder(ctx, &desktopv1.AddFolderRequest{Name: "Projects"})
 	if connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatalf("AddFolder() error = %v", err)
 	}
@@ -82,7 +82,7 @@ func TestAddDirectoryCreatesEntryBelowFolder(t *testing.T) {
 	client := newDesktopClient(t, &Service{drive: drives, users: users})
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer access-token")
-	response, err := client.AddDirectory(ctx, &drivev1.AddDirectoryRequest{FolderId: "30", ParentId: "12", Name: "Design"})
+	response, err := client.AddDirectory(ctx, &desktopv1.AddDirectoryRequest{FolderId: "30", ParentId: "12", Name: "Design"})
 	if err != nil {
 		t.Fatalf("AddDirectory() error = %v", err)
 	}
@@ -110,7 +110,7 @@ func TestListDirectoryReturnsRemoteEntries(t *testing.T) {
 	client := newDesktopClient(t, &Service{drive: drives, users: users})
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer access-token")
-	response, err := client.ListDirectory(ctx, &drivev1.ListDirectoryRequest{FolderId: "30", RelativePath: "Design"})
+	response, err := client.ListDirectory(ctx, &desktopv1.ListDirectoryRequest{FolderId: "30", RelativePath: "Design"})
 	if err != nil {
 		t.Fatalf("ListDirectory() error = %v", err)
 	}
@@ -132,7 +132,7 @@ func TestDeleteFolderDeletesCurrentUsersFolder(t *testing.T) {
 	client := newDesktopClient(t, &Service{drive: drives, users: users})
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer access-token")
-	if _, err := client.DeleteFolder(ctx, &drivev1.DeleteFolderRequest{FolderId: "30"}); err != nil {
+	if _, err := client.DeleteFolder(ctx, &desktopv1.DeleteFolderRequest{FolderId: "30"}); err != nil {
 		t.Fatalf("DeleteFolder() error = %v", err)
 	}
 }
@@ -147,7 +147,7 @@ func TestDeleteFolderMapsMissingFolderToNotFound(t *testing.T) {
 	client := newDesktopClient(t, &Service{drive: drives, users: users})
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer access-token")
-	_, err := client.DeleteFolder(ctx, &drivev1.DeleteFolderRequest{FolderId: "30"})
+	_, err := client.DeleteFolder(ctx, &desktopv1.DeleteFolderRequest{FolderId: "30"})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("DeleteFolder() error = %v", err)
 	}

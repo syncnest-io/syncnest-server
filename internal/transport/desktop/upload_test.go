@@ -16,7 +16,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
-	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/drive"
+	desktopv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -53,7 +53,7 @@ func TestUploadFileStreamsDesktopMetadataAndContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := stream.Send(&drivev1.UploadFileRequest{Payload: &drivev1.UploadFileRequest_Metadata{Metadata: &drivev1.UploadFileMetadata{
+	if err := stream.Send(&desktopv1.UploadFileRequest{Payload: &desktopv1.UploadFileRequest_Metadata{Metadata: &desktopv1.UploadFileMetadata{
 		FolderId:    "30",
 		ParentId:    "12",
 		Name:        "notes.txt",
@@ -65,7 +65,7 @@ func TestUploadFileStreamsDesktopMetadataAndContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, chunk := range []string{"no", "tes"} {
-		if err := stream.Send(&drivev1.UploadFileRequest{Payload: &drivev1.UploadFileRequest_Chunk{Chunk: []byte(chunk)}}); err != nil {
+		if err := stream.Send(&desktopv1.UploadFileRequest{Payload: &desktopv1.UploadFileRequest_Chunk{Chunk: []byte(chunk)}}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -94,9 +94,9 @@ func TestUploadFileRequiresAuthentication(t *testing.T) {
 	}
 }
 
-func newDesktopClient(t *testing.T, service drivev1.DesktopServiceHandler) drivev1.DesktopServiceClient {
+func newDesktopClient(t *testing.T, service desktopv1.DesktopServiceHandler) desktopv1.DesktopServiceClient {
 	t.Helper()
 	server := connect.NewServer()
-	drivev1.RegisterDesktopServiceHandler(server, service)
-	return drivev1.NewDesktopServiceClient(connect.NewClient(connectinprocess.New(server)))
+	desktopv1.RegisterDesktopServiceHandler(server, service)
+	return desktopv1.NewDesktopServiceClient(connect.NewClient(connectinprocess.New(server)))
 }

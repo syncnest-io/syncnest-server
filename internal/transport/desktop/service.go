@@ -16,8 +16,7 @@ import (
 	drivemodel "github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	"github.com/syncnest-io/syncnest-server/internal/server"
-	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/auth"
-	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/drive"
+	desktopv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -28,15 +27,15 @@ type Service struct {
 }
 
 func Init(i do.Injector, profile server.Profile) {
-	do.Provide(i, func(i do.Injector) (drivev1.DesktopServiceHandler, error) {
+	do.Provide(i, func(i do.Injector) (desktopv1.DesktopServiceHandler, error) {
 		return New(i, profile)
 	})
-	do.Provide(i, func(i do.Injector) (authv1.DesktopAuthServiceHandler, error) {
+	do.Provide(i, func(i do.Injector) (desktopv1.DesktopAuthServiceHandler, error) {
 		return NewAuth(i)
 	})
 }
 
-func New(i do.Injector, profile server.Profile) (drivev1.DesktopServiceHandler, error) {
+func New(i do.Injector, profile server.Profile) (desktopv1.DesktopServiceHandler, error) {
 	driveService, err := do.Invoke[drive.Service](i)
 	if err != nil {
 		return nil, err
@@ -48,15 +47,15 @@ func New(i do.Injector, profile server.Profile) (drivev1.DesktopServiceHandler, 
 	return &Service{profile: profile, drive: driveService, users: users}, nil
 }
 
-func (s *Service) Ping(context.Context, *drivev1.PingRequest) (*drivev1.PingResponse, error) {
-	return &drivev1.PingResponse{
+func (s *Service) Ping(context.Context, *desktopv1.PingRequest) (*desktopv1.PingResponse, error) {
+	return &desktopv1.PingResponse{
 		ServiceName:   "syncnest-desktop",
 		ServerVersion: s.profile.Version,
 		ServerTime:    timestamppb.New(time.Now()),
 	}, nil
 }
 
-func (s *Service) AddFolder(ctx context.Context, request *drivev1.AddFolderRequest) (*drivev1.AddFolderResponse, error) {
+func (s *Service) AddFolder(ctx context.Context, request *desktopv1.AddFolderRequest) (*desktopv1.AddFolderResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -86,10 +85,10 @@ func (s *Service) AddFolder(ctx context.Context, request *drivev1.AddFolderReque
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "folder creation failed")
 	}
-	return &drivev1.AddFolderResponse{Folder: folderToProto(folder)}, nil
+	return &desktopv1.AddFolderResponse{Folder: folderToProto(folder)}, nil
 }
 
-func (s *Service) AddDirectory(ctx context.Context, request *drivev1.AddDirectoryRequest) (*drivev1.AddDirectoryResponse, error) {
+func (s *Service) AddDirectory(ctx context.Context, request *desktopv1.AddDirectoryRequest) (*desktopv1.AddDirectoryResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -129,10 +128,10 @@ func (s *Service) AddDirectory(ctx context.Context, request *drivev1.AddDirector
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "directory creation failed")
 	}
-	return &drivev1.AddDirectoryResponse{Entry: entryToProto(entry)}, nil
+	return &desktopv1.AddDirectoryResponse{Entry: entryToProto(entry)}, nil
 }
 
-func (s *Service) ListDirectory(ctx context.Context, request *drivev1.ListDirectoryRequest) (*drivev1.ListDirectoryResponse, error) {
+func (s *Service) ListDirectory(ctx context.Context, request *desktopv1.ListDirectoryRequest) (*desktopv1.ListDirectoryResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -155,14 +154,14 @@ func (s *Service) ListDirectory(ctx context.Context, request *drivev1.ListDirect
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "directory listing failed")
 	}
-	response := &drivev1.ListDirectoryResponse{Entries: make([]*drivev1.DriveEntry, 0, len(entries))}
+	response := &desktopv1.ListDirectoryResponse{Entries: make([]*desktopv1.DriveEntry, 0, len(entries))}
 	for _, entry := range entries {
 		response.Entries = append(response.Entries, entryToProto(entry))
 	}
 	return response, nil
 }
 
-func (s *Service) DeleteFolder(ctx context.Context, request *drivev1.DeleteFolderRequest) (*drivev1.DeleteFolderResponse, error) {
+func (s *Service) DeleteFolder(ctx context.Context, request *desktopv1.DeleteFolderRequest) (*desktopv1.DeleteFolderResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -184,10 +183,10 @@ func (s *Service) DeleteFolder(ctx context.Context, request *drivev1.DeleteFolde
 			return nil, connect.NewError(connect.CodeInternal, "folder deletion failed")
 		}
 	}
-	return &drivev1.DeleteFolderResponse{}, nil
+	return &desktopv1.DeleteFolderResponse{}, nil
 }
 
-func (s *Service) UploadFile(ctx context.Context, stream drivev1.DesktopServiceUploadFileServerStream) (*drivev1.UploadFileResponse, error) {
+func (s *Service) UploadFile(ctx context.Context, stream desktopv1.DesktopServiceUploadFileServerStream) (*desktopv1.UploadFileResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -240,11 +239,11 @@ func (s *Service) UploadFile(ctx context.Context, stream drivev1.DesktopServiceU
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "file upload failed")
 	}
-	return &drivev1.UploadFileResponse{Entry: entryToProto(entry)}, nil
+	return &desktopv1.UploadFileResponse{Entry: entryToProto(entry)}, nil
 }
 
 type uploadStreamReader struct {
-	stream  drivev1.DesktopServiceUploadFileServerStream
+	stream  desktopv1.DesktopServiceUploadFileServerStream
 	pending []byte
 }
 
@@ -255,9 +254,9 @@ func (r *uploadStreamReader) Read(destination []byte) (int, error) {
 			return 0, err
 		}
 		switch payload := request.GetPayload().(type) {
-		case *drivev1.UploadFileRequest_Chunk:
+		case *desktopv1.UploadFileRequest_Chunk:
 			r.pending = payload.Chunk
-		case *drivev1.UploadFileRequest_Metadata:
+		case *desktopv1.UploadFileRequest_Metadata:
 			return 0, fmt.Errorf("%w: metadata may only be sent once", drive.ErrInvalidUpload)
 		default:
 			return 0, fmt.Errorf("%w: upload message is empty", drive.ErrInvalidUpload)
@@ -292,8 +291,8 @@ func bearerToken(ctx context.Context) string {
 	return strings.TrimSpace(token)
 }
 
-func entryToProto(entry drivemodel.Entry) *drivev1.DriveEntry {
-	response := &drivev1.DriveEntry{
+func entryToProto(entry drivemodel.Entry) *desktopv1.DriveEntry {
+	response := &desktopv1.DriveEntry{
 		Id:        strconv.FormatInt(entry.ID, 10),
 		FolderId:  strconv.FormatInt(entry.FolderID, 10),
 		ParentId:  strconv.FormatInt(entry.ParentID, 10),
@@ -308,8 +307,8 @@ func entryToProto(entry drivemodel.Entry) *drivev1.DriveEntry {
 	return response
 }
 
-func folderToProto(folder drivemodel.Folder) *drivev1.Folder {
-	response := &drivev1.Folder{
+func folderToProto(folder drivemodel.Folder) *desktopv1.Folder {
+	response := &desktopv1.Folder{
 		Id:       strconv.FormatInt(folder.ID, 10),
 		Name:     folder.Name,
 		Revision: folder.Revision,

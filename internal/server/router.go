@@ -10,24 +10,23 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/samber/do/v2"
-	authv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/auth"
-	drivev1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1/drive"
-	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1/admin"
+	desktopv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1"
+	webv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1"
 )
 
 func NewAdminHandler(i do.Injector, allowedOrigins []string, logger *slog.Logger) http.Handler {
-	service := do.MustInvoke[adminv1.AdminServiceHandler](i)
+	service := do.MustInvoke[webv1.AdminServiceHandler](i)
 	connectServer := connect.NewServer()
-	adminv1.RegisterAdminServiceHandler(connectServer, service)
+	webv1.RegisterAdminServiceHandler(connectServer, service)
 	return corsMiddleware(allowedOrigins, newHandler(connectServer, logger))
 }
 
 func NewDesktopHandler(i do.Injector, logger *slog.Logger) http.Handler {
-	service := do.MustInvoke[drivev1.DesktopServiceHandler](i)
-	authService := do.MustInvoke[authv1.DesktopAuthServiceHandler](i)
+	service := do.MustInvoke[desktopv1.DesktopServiceHandler](i)
+	authService := do.MustInvoke[desktopv1.DesktopAuthServiceHandler](i)
 	connectServer := connect.NewServer()
-	drivev1.RegisterDesktopServiceHandler(connectServer, service)
-	authv1.RegisterDesktopAuthServiceHandler(connectServer, authService)
+	desktopv1.RegisterDesktopServiceHandler(connectServer, service)
+	desktopv1.RegisterDesktopAuthServiceHandler(connectServer, authService)
 	return newHandler(connectServer, logger)
 }
 

@@ -1,6 +1,6 @@
 import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
-import { AdminService, type User, type UserFolder, type UserSummary } from './gen/web/v1/admin/admin_pb'
+import { AdminService, type User, type UserFolder, type UserSummary } from './gen/web/v1/admin_pb'
 
 const accessTokenKey = 'syncnest_access_token'
 const refreshTokenKey = 'syncnest_refresh_token'
