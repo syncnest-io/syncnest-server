@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"errors"
 	"io"
@@ -19,13 +20,14 @@ import (
 	"github.com/syncnest-io/syncnest-server/pkg/storage"
 )
 
-func TestUploadFileCreatesBlobAndEntry(t *testing.T) {
+func TestUploadLifecycleCreatesBlobAndEntry(t *testing.T) {
 	controller := gomock.NewController(t)
 	blobs := drive.NewMockBlobDAO(controller)
 	entries := drive.NewMockEntryDAO(controller)
 	folders := drive.NewMockFolderDAO(controller)
-	storage := &fakeStorage{}
-	service := &Service{blobs: blobs, entries: entries, folders: folders, storage: storage}
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	objectStorage := &fakeStorage{}
+	service := &Service{blobs: blobs, entries: entries, folders: folders, uploadSessions: sessions, storage: objectStorage}
 	content := "syncnest upload"
 	checksum := checksumOf(content)
 	modifiedAt := time.Date(2026, 12, 2, 10, 0, 0, 123, time.UTC)
@@ -35,120 +37,150 @@ func TestUploadFileCreatesBlobAndEntry(t *testing.T) {
 		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Entry{FolderID: 50, Kind: model.EntryKindDirectory}, nil),
 		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound),
 	)
+	sessions.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, session *model.UploadSession, _ ...db.Option) error {
+		session.ID = 99
+		return nil
+	})
+
+	session, err := service.PrepareUpload(context.Background(), model.PrepareUploadParams{
+		OwnerID: 7, FolderID: 50, ParentID: 12, Name: "notes.txt", MediaType: "text/plain",
+		ExpectedSize: uint64(len(content)), ExpectedChecksum: checksum, ClientUpdatedAt: modifiedAt,
+	})
+	if err != nil {
+		t.Fatalf("PrepareUpload() error = %v", err)
+	}
+	if session.ID != 99 || session.Status != model.UploadStatusInitiated {
+		t.Fatalf("session = %#v", session)
+	}
+
+	initiated := session
+	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&initiated, nil)
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+	if err := service.UploadContent(context.Background(), 7, session.ID, strings.NewReader(content)); err != nil {
+		t.Fatalf("UploadContent() error = %v", err)
+	}
+
+	completing := session
+	completing.Status = model.UploadStatusCompleting
+	completing.ReceivedSize = uint64(len(content))
+	completing.TemporaryKey = checksum
+	completing.StorageUploadID = checksum
+	completing.StorageCreated = true
+	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&completing, nil)
+	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
 	blobs.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
-	blobs.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, blob *model.Blob, _ ...any) error {
+	blobs.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, blob *model.Blob, _ ...db.Option) error {
 		blob.ID = 11
 		return nil
 	})
-	entries.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, entry *model.Entry, _ ...any) error {
-		if entry.FolderID != 50 {
-			t.Fatalf("folder ID = %d, want 50", entry.FolderID)
-		}
+	entries.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, entry *model.Entry, _ ...db.Option) error {
 		entry.ID = 22
 		return nil
 	})
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
 
-	entry, err := service.UploadFile(context.Background(), model.UploadFileParams{
-		OwnerID:          7,
-		FolderID:         50,
-		ParentID:         12,
-		Name:             "notes.txt",
-		MediaType:        "text/plain",
-		ExpectedSize:     uint64(len(content)),
-		ExpectedChecksum: checksum,
-		ClientUpdatedAt:  modifiedAt,
-		Content:          strings.NewReader(content),
-	})
+	entry, err := service.CompleteUpload(context.Background(), 7, session.ID)
 	if err != nil {
-		t.Fatalf("UploadFile() error = %v", err)
+		t.Fatalf("CompleteUpload() error = %v", err)
 	}
-	if entry.ID != 22 || entry.OwnerID != 7 || entry.FolderID != 50 || entry.BlobID != 11 || entry.Name != "notes.txt" || entry.Size != uint64(len(content)) {
+	if entry.ID != 22 || entry.BlobID != 11 || entry.ContentHash != checksum || entry.Revision != 1 {
 		t.Fatalf("entry = %#v", entry)
 	}
-	if !entry.ClientUpdatedAt.Valid || !entry.ClientUpdatedAt.Time.Equal(modifiedAt) {
-		t.Fatalf("ClientUpdatedAt = %#v", entry.ClientUpdatedAt)
-	}
-	if storage.contents != content || storage.deleted != "" {
-		t.Fatalf("storage = %#v", storage)
+	if objectStorage.contents != content || objectStorage.deleted != "" {
+		t.Fatalf("storage = %#v", objectStorage)
 	}
 }
 
-func TestUploadFileRejectsChecksumMismatchAndDeletesNewObject(t *testing.T) {
+func TestUploadContentRejectsChecksumMismatchAndDeletesNewObject(t *testing.T) {
 	controller := gomock.NewController(t)
-	entries := drive.NewMockEntryDAO(controller)
-	folders := drive.NewMockFolderDAO(controller)
-	storage := &fakeStorage{}
-	service := &Service{entries: entries, folders: folders, storage: storage}
-	folders.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Folder{}, nil)
-	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
-
-	_, err := service.UploadFile(context.Background(), model.UploadFileParams{
-		OwnerID:          7,
-		FolderID:         50,
-		Name:             "notes.txt",
-		ExpectedSize:     5,
-		ExpectedChecksum: checksumOf("other"),
-		Content:          strings.NewReader("notes"),
-	})
-	if !errors.Is(err, drive.ErrChecksumMismatch) {
-		t.Fatalf("UploadFile() error = %v", err)
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	objectStorage := &fakeStorage{}
+	service := &Service{uploadSessions: sessions, storage: objectStorage}
+	session := &model.UploadSession{
+		Model: db.Model{ID: 99}, OwnerID: 7, ExpectedSize: 5,
+		ExpectedChecksum: checksumOf("other"), Status: model.UploadStatusInitiated,
+		ExpiresAt: time.Now().Add(time.Hour),
 	}
-	if storage.deleted == "" {
+	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil)
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+
+	err := service.UploadContent(context.Background(), 7, 99, strings.NewReader("notes"))
+	if !errors.Is(err, drive.ErrChecksumMismatch) {
+		t.Fatalf("UploadContent() error = %v", err)
+	}
+	if objectStorage.deleted == "" {
 		t.Fatal("new object was not deleted")
 	}
 }
 
-func TestUploadFileUpdatesMatchingRevision(t *testing.T) {
+func TestCompleteUploadRecoversAfterSessionMarkerFailure(t *testing.T) {
 	controller := gomock.NewController(t)
 	blobs := drive.NewMockBlobDAO(controller)
 	entries := drive.NewMockEntryDAO(controller)
-	folders := drive.NewMockFolderDAO(controller)
-	storage := &fakeStorage{}
-	service := &Service{blobs: blobs, entries: entries, folders: folders, storage: storage}
-	content := "updated content"
-	checksum := checksumOf(content)
-	previousChecksum := checksumOf("previous content")
-	existing := &model.Entry{
-		Model: db.Model{ID: 22}, OwnerID: 7, FolderID: 50, Name: "notes.txt",
-		Kind: model.EntryKindFile, BlobID: 8, Revision: 3,
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	service := &Service{blobs: blobs, entries: entries, uploadSessions: sessions, storage: &fakeStorage{}}
+	checksum := checksumOf("notes")
+	modifiedAt := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+	session := &model.UploadSession{
+		Model: db.Model{ID: 99}, OwnerID: 7, FolderID: 50, ParentID: 12,
+		Name: "notes.txt", MediaType: "text/plain", ExpectedSize: 5,
+		ReceivedSize: 5, ChecksumAlgorithm: "sha256", ExpectedChecksum: checksum,
+		ClientUpdatedAt: sql.NullTime{Time: modifiedAt, Valid: true},
+		TemporaryKey:    checksum, StorageCreated: true, Status: model.UploadStatusCompleting,
+		ExpiresAt: time.Now().Add(time.Hour),
+	}
+	entry := &model.Entry{
+		Model: db.Model{ID: 22}, OwnerID: 7, FolderID: 50, ParentID: 12,
+		Name: "notes.txt", Kind: model.EntryKindFile, BlobID: 11, Size: 5,
+		MediaType: "text/plain", Revision: 1,
+		ClientUpdatedAt: sql.NullTime{Time: modifiedAt, Valid: true},
+	}
+	blob := &model.Blob{
+		Model: db.Model{ID: 11}, ChecksumAlgorithm: "sha256", Checksum: checksum,
+		Size: 5, StorageBackend: "local", StorageKey: checksum, State: model.BlobStateReady,
 	}
 
-	folders.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Folder{}, nil)
-	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(existing, nil)
-	blobs.EXPECT().FindOneByID(gomock.Any(), int64(8)).Return(&model.Blob{Checksum: previousChecksum}, nil)
-	blobs.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
-	blobs.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, blob *model.Blob, _ ...any) error {
-		blob.ID = 11
-		return nil
-	})
-	entries.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, filter *model.EntryFilter, update map[string]any) (int64, error) {
-			if filter.Revision.GetArgs()[0] != uint64(3) || update["revision"] != uint64(4) {
-				t.Fatalf("filter = %#v, update = %#v", filter, update)
-			}
-			return 1, nil
-		},
+	gomock.InOrder(
+		sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil),
+		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound),
+		blobs.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound),
+		blobs.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, created *model.Blob, _ ...db.Option) error {
+			created.ID = blob.ID
+			return nil
+		}),
+		entries.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, created *model.Entry, _ ...db.Option) error {
+			created.ID = entry.ID
+			return nil
+		}),
+		sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(0), errors.New("database unavailable")),
 	)
-
-	entry, err := service.UploadFile(context.Background(), model.UploadFileParams{
-		OwnerID: 7, FolderID: 50, Name: "notes.txt", ExpectedSize: uint64(len(content)),
-		ExpectedChecksum: checksum, ExpectedEntryID: 22, ExpectedRevision: 3, ExpectedContentHash: previousChecksum,
-		Content: strings.NewReader(content),
-	})
-	if err != nil {
-		t.Fatalf("UploadFile() error = %v", err)
+	if _, err := service.CompleteUpload(context.Background(), 7, 99); err == nil {
+		t.Fatal("expected session marker failure")
 	}
-	if entry.Revision != 4 || entry.BlobID != 11 || entry.ContentHash != checksum {
-		t.Fatalf("entry = %#v", entry)
+
+	gomock.InOrder(
+		sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil),
+		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(entry, nil),
+		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(entry, nil),
+		blobs.EXPECT().FindOneByID(gomock.Any(), int64(11)).Return(blob, nil),
+		sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil),
+	)
+	recovered, err := service.CompleteUpload(context.Background(), 7, 99)
+	if err != nil {
+		t.Fatalf("CompleteUpload() retry error = %v", err)
+	}
+	if recovered.ID != 22 || recovered.ContentHash != checksum {
+		t.Fatalf("recovered entry = %#v", recovered)
 	}
 }
 
-func TestUploadFileRejectsStaleRevisionBeforeStoringContent(t *testing.T) {
+func TestPrepareUploadRejectsStaleRevisionBeforeCreatingSession(t *testing.T) {
 	controller := gomock.NewController(t)
 	entries := drive.NewMockEntryDAO(controller)
 	folders := drive.NewMockFolderDAO(controller)
-	storage := &fakeStorage{}
-	service := &Service{entries: entries, folders: folders, storage: storage}
+	service := &Service{entries: entries, folders: folders}
 
 	folders.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Folder{}, nil)
 	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Entry{
@@ -156,44 +188,33 @@ func TestUploadFileRejectsStaleRevisionBeforeStoringContent(t *testing.T) {
 		Kind: model.EntryKindFile, Revision: 4,
 	}, nil)
 
-	_, err := service.UploadFile(context.Background(), model.UploadFileParams{
+	_, err := service.PrepareUpload(context.Background(), model.PrepareUploadParams{
 		OwnerID: 7, FolderID: 50, Name: "notes.txt", ExpectedSize: 5,
-		ExpectedChecksum: checksumOf("notes"), ExpectedEntryID: 22, ExpectedRevision: 3, ExpectedContentHash: checksumOf("previous"),
-		Content: strings.NewReader("notes"),
+		ExpectedChecksum: checksumOf("notes"), ExpectedEntryID: 22, ExpectedRevision: 3,
+		ExpectedContentHash: checksumOf("previous"),
 	})
 	if !errors.Is(err, drive.ErrRevisionConflict) {
-		t.Fatalf("UploadFile() error = %v", err)
-	}
-	if storage.contents != "" {
-		t.Fatalf("stale upload wrote content %q", storage.contents)
+		t.Fatalf("PrepareUpload() error = %v", err)
 	}
 }
 
-func TestUploadFileRejectsChangedContentAtSameRevision(t *testing.T) {
+func TestAbortUploadDeletesOwnedTemporaryObject(t *testing.T) {
 	controller := gomock.NewController(t)
-	blobs := drive.NewMockBlobDAO(controller)
-	entries := drive.NewMockEntryDAO(controller)
-	folders := drive.NewMockFolderDAO(controller)
-	storage := &fakeStorage{}
-	service := &Service{blobs: blobs, entries: entries, folders: folders, storage: storage}
-
-	folders.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Folder{}, nil)
-	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Entry{
-		Model: db.Model{ID: 22}, OwnerID: 7, FolderID: 50, Name: "notes.txt",
-		Kind: model.EntryKindFile, BlobID: 8, Revision: 3,
-	}, nil)
-	blobs.EXPECT().FindOneByID(gomock.Any(), int64(8)).Return(&model.Blob{Checksum: checksumOf("changed remotely")}, nil)
-
-	_, err := service.UploadFile(context.Background(), model.UploadFileParams{
-		OwnerID: 7, FolderID: 50, Name: "notes.txt", ExpectedSize: 5,
-		ExpectedChecksum: checksumOf("notes"), ExpectedEntryID: 22, ExpectedRevision: 3,
-		ExpectedContentHash: checksumOf("previous"), Content: strings.NewReader("notes"),
-	})
-	if !errors.Is(err, drive.ErrRevisionConflict) {
-		t.Fatalf("UploadFile() error = %v", err)
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	objectStorage := &fakeStorage{}
+	service := &Service{uploadSessions: sessions, storage: objectStorage}
+	session := &model.UploadSession{
+		Model: db.Model{ID: 99}, OwnerID: 7, Status: model.UploadStatusCompleting,
+		TemporaryKey: "temporary-key", StorageCreated: true,
 	}
-	if storage.contents != "" {
-		t.Fatalf("conflicting upload wrote content %q", storage.contents)
+	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil)
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+
+	if err := service.AbortUpload(context.Background(), 7, 99); err != nil {
+		t.Fatalf("AbortUpload() error = %v", err)
+	}
+	if objectStorage.deleted != "temporary-key" {
+		t.Fatalf("deleted key = %q", objectStorage.deleted)
 	}
 }
 

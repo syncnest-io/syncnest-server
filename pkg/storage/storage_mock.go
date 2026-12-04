@@ -63,3 +63,108 @@ func (mr *MockObjectStorageMockRecorder) Put(ctx, content interface{}) *gomock.C
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Put", reflect.TypeOf((*MockObjectStorage)(nil).Put), ctx, content)
 }
+
+// MockReadSeekCloser is a mock of ReadSeekCloser interface.
+type MockReadSeekCloser struct {
+	ctrl     *gomock.Controller
+	recorder *MockReadSeekCloserMockRecorder
+}
+
+// MockReadSeekCloserMockRecorder is the mock recorder for MockReadSeekCloser.
+type MockReadSeekCloserMockRecorder struct {
+	mock *MockReadSeekCloser
+}
+
+// NewMockReadSeekCloser creates a new mock instance.
+func NewMockReadSeekCloser(ctrl *gomock.Controller) *MockReadSeekCloser {
+	mock := &MockReadSeekCloser{ctrl: ctrl}
+	mock.recorder = &MockReadSeekCloserMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockReadSeekCloser) EXPECT() *MockReadSeekCloserMockRecorder {
+	return m.recorder
+}
+
+// Close mocks base method.
+func (m *MockReadSeekCloser) Close() error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Close")
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Close indicates an expected call of Close.
+func (mr *MockReadSeekCloserMockRecorder) Close() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Close", reflect.TypeOf((*MockReadSeekCloser)(nil).Close))
+}
+
+// Read mocks base method.
+func (m *MockReadSeekCloser) Read(p []byte) (int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Read", p)
+	ret0, _ := ret[0].(int)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Read indicates an expected call of Read.
+func (mr *MockReadSeekCloserMockRecorder) Read(p interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Read", reflect.TypeOf((*MockReadSeekCloser)(nil).Read), p)
+}
+
+// Seek mocks base method.
+func (m *MockReadSeekCloser) Seek(offset int64, whence int) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Seek", offset, whence)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Seek indicates an expected call of Seek.
+func (mr *MockReadSeekCloserMockRecorder) Seek(offset, whence interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Seek", reflect.TypeOf((*MockReadSeekCloser)(nil).Seek), offset, whence)
+}
+
+// MockObjectReader is a mock of ObjectReader interface.
+type MockObjectReader struct {
+	ctrl     *gomock.Controller
+	recorder *MockObjectReaderMockRecorder
+}
+
+// MockObjectReaderMockRecorder is the mock recorder for MockObjectReader.
+type MockObjectReaderMockRecorder struct {
+	mock *MockObjectReader
+}
+
+// NewMockObjectReader creates a new mock instance.
+func NewMockObjectReader(ctrl *gomock.Controller) *MockObjectReader {
+	mock := &MockObjectReader{ctrl: ctrl}
+	mock.recorder = &MockObjectReaderMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockObjectReader) EXPECT() *MockObjectReaderMockRecorder {
+	return m.recorder
+}
+
+// Open mocks base method.
+func (m *MockObjectReader) Open(ctx context.Context, key string) (ReadSeekCloser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Open", ctx, key)
+	ret0, _ := ret[0].(ReadSeekCloser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Open indicates an expected call of Open.
+func (mr *MockObjectReaderMockRecorder) Open(ctx, key interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Open", reflect.TypeOf((*MockObjectReader)(nil).Open), ctx, key)
+}

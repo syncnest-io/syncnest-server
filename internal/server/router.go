@@ -14,11 +14,15 @@ import (
 	webv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1"
 )
 
+type DesktopFileRoutes struct {
+	Handler http.Handler
+}
+
 func NewAdminHandler(i do.Injector, allowedOrigins []string, logger *slog.Logger) http.Handler {
 	service := do.MustInvoke[webv1.AdminServiceHandler](i)
 	connectServer := connect.NewServer()
 	webv1.RegisterAdminServiceHandler(connectServer, service)
-	return corsMiddleware(allowedOrigins, newHandler(connectServer, logger))
+	return corsMiddleware(allowedOrigins, newHandler(connectServer, nil, logger))
 }
 
 func NewDesktopHandler(i do.Injector, logger *slog.Logger) http.Handler {
@@ -29,16 +33,20 @@ func NewDesktopHandler(i do.Injector, logger *slog.Logger) http.Handler {
 	desktopv1.RegisterDesktopServiceHandler(connectServer, service)
 	desktopv1.RegisterDirectoryServiceHandler(connectServer, directoryService)
 	desktopv1.RegisterDesktopAuthServiceHandler(connectServer, authService)
-	return newHandler(connectServer, logger)
+	fileRoutes := do.MustInvoke[DesktopFileRoutes](i)
+	return newHandler(connectServer, fileRoutes.Handler, logger)
 }
 
-func newHandler(connectServer *connect.Server, logger *slog.Logger) http.Handler {
+func newHandler(connectServer *connect.Server, fileRoutes http.Handler, logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok\n"))
 	})
+	if fileRoutes != nil {
+		mux.Handle("/files/", fileRoutes)
+	}
 	connecthttp.Mount(mux, connectServer)
 	return recoverMiddleware(logger, requestLoggerMiddleware(logger, mux))
 }

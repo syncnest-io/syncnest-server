@@ -1,9 +1,6 @@
 package model
 
-import (
-	"io"
-	"time"
-)
+import "time"
 
 type AddFolderParams struct {
 	OwnerID         int64
@@ -19,7 +16,7 @@ type AddDirectoryParams struct {
 	ClientUpdatedAt time.Time
 }
 
-type UploadFileParams struct {
+type PrepareUploadParams struct {
 	OwnerID             int64
 	FolderID            int64
 	ParentID            int64
@@ -31,5 +28,4 @@ type UploadFileParams struct {
 	ExpectedRevision    uint64
 	ExpectedContentHash string
 	ClientUpdatedAt     time.Time
-	Content             io.Reader
 }

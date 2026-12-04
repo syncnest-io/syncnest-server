@@ -13,6 +13,73 @@ import (
 	model "github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 )
 
+// MockReadSeekCloser is a mock of ReadSeekCloser interface.
+type MockReadSeekCloser struct {
+	ctrl     *gomock.Controller
+	recorder *MockReadSeekCloserMockRecorder
+}
+
+// MockReadSeekCloserMockRecorder is the mock recorder for MockReadSeekCloser.
+type MockReadSeekCloserMockRecorder struct {
+	mock *MockReadSeekCloser
+}
+
+// NewMockReadSeekCloser creates a new mock instance.
+func NewMockReadSeekCloser(ctrl *gomock.Controller) *MockReadSeekCloser {
+	mock := &MockReadSeekCloser{ctrl: ctrl}
+	mock.recorder = &MockReadSeekCloserMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockReadSeekCloser) EXPECT() *MockReadSeekCloserMockRecorder {
+	return m.recorder
+}
+
+// Close mocks base method.
+func (m *MockReadSeekCloser) Close() error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Close")
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Close indicates an expected call of Close.
+func (mr *MockReadSeekCloserMockRecorder) Close() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Close", reflect.TypeOf((*MockReadSeekCloser)(nil).Close))
+}
+
+// Read mocks base method.
+func (m *MockReadSeekCloser) Read(p []byte) (int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Read", p)
+	ret0, _ := ret[0].(int)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Read indicates an expected call of Read.
+func (mr *MockReadSeekCloserMockRecorder) Read(p interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Read", reflect.TypeOf((*MockReadSeekCloser)(nil).Read), p)
+}
+
+// Seek mocks base method.
+func (m *MockReadSeekCloser) Seek(offset int64, whence int) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Seek", offset, whence)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Seek indicates an expected call of Seek.
+func (mr *MockReadSeekCloserMockRecorder) Seek(offset, whence interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Seek", reflect.TypeOf((*MockReadSeekCloser)(nil).Seek), offset, whence)
+}
+
 // MockService is a mock of Service interface.
 type MockService struct {
 	ctrl     *gomock.Controller
@@ -34,6 +101,20 @@ func NewMockService(ctrl *gomock.Controller) *MockService {
 // EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockService) EXPECT() *MockServiceMockRecorder {
 	return m.recorder
+}
+
+// AbortUpload mocks base method.
+func (m *MockService) AbortUpload(ctx context.Context, ownerID, uploadID int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AbortUpload", ctx, ownerID, uploadID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// AbortUpload indicates an expected call of AbortUpload.
+func (mr *MockServiceMockRecorder) AbortUpload(ctx, ownerID, uploadID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AbortUpload", reflect.TypeOf((*MockService)(nil).AbortUpload), ctx, ownerID, uploadID)
 }
 
 // AddDirectory mocks base method.
@@ -66,6 +147,21 @@ func (mr *MockServiceMockRecorder) AddFolder(ctx, params interface{}) *gomock.Ca
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddFolder", reflect.TypeOf((*MockService)(nil).AddFolder), ctx, params)
 }
 
+// CompleteUpload mocks base method.
+func (m *MockService) CompleteUpload(ctx context.Context, ownerID, uploadID int64) (model.Entry, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CompleteUpload", ctx, ownerID, uploadID)
+	ret0, _ := ret[0].(model.Entry)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CompleteUpload indicates an expected call of CompleteUpload.
+func (mr *MockServiceMockRecorder) CompleteUpload(ctx, ownerID, uploadID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CompleteUpload", reflect.TypeOf((*MockService)(nil).CompleteUpload), ctx, ownerID, uploadID)
+}
+
 // DeleteFolder mocks base method.
 func (m *MockService) DeleteFolder(ctx context.Context, ownerID, folderID int64, expectedRevision uint64) error {
 	m.ctrl.T.Helper()
@@ -78,22 +174,6 @@ func (m *MockService) DeleteFolder(ctx context.Context, ownerID, folderID int64,
 func (mr *MockServiceMockRecorder) DeleteFolder(ctx, ownerID, folderID, expectedRevision interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteFolder", reflect.TypeOf((*MockService)(nil).DeleteFolder), ctx, ownerID, folderID, expectedRevision)
-}
-
-// DownloadFile mocks base method.
-func (m *MockService) DownloadFile(ctx context.Context, ownerID, folderID int64, relativePath string) (model.Entry, io.ReadCloser, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DownloadFile", ctx, ownerID, folderID, relativePath)
-	ret0, _ := ret[0].(model.Entry)
-	ret1, _ := ret[1].(io.ReadCloser)
-	ret2, _ := ret[2].(error)
-	return ret0, ret1, ret2
-}
-
-// DownloadFile indicates an expected call of DownloadFile.
-func (mr *MockServiceMockRecorder) DownloadFile(ctx, ownerID, folderID, relativePath interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DownloadFile", reflect.TypeOf((*MockService)(nil).DownloadFile), ctx, ownerID, folderID, relativePath)
 }
 
 // GetOwnerSummary mocks base method.
@@ -141,6 +221,37 @@ func (mr *MockServiceMockRecorder) ListRootFolders(ctx, ownerID interface{}) *go
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRootFolders", reflect.TypeOf((*MockService)(nil).ListRootFolders), ctx, ownerID)
 }
 
+// OpenDownload mocks base method.
+func (m *MockService) OpenDownload(ctx context.Context, ownerID, entryID int64, revision uint64) (model.Entry, ReadSeekCloser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "OpenDownload", ctx, ownerID, entryID, revision)
+	ret0, _ := ret[0].(model.Entry)
+	ret1, _ := ret[1].(ReadSeekCloser)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// OpenDownload indicates an expected call of OpenDownload.
+func (mr *MockServiceMockRecorder) OpenDownload(ctx, ownerID, entryID, revision interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OpenDownload", reflect.TypeOf((*MockService)(nil).OpenDownload), ctx, ownerID, entryID, revision)
+}
+
+// PrepareUpload mocks base method.
+func (m *MockService) PrepareUpload(ctx context.Context, params model.PrepareUploadParams) (model.UploadSession, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PrepareUpload", ctx, params)
+	ret0, _ := ret[0].(model.UploadSession)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PrepareUpload indicates an expected call of PrepareUpload.
+func (mr *MockServiceMockRecorder) PrepareUpload(ctx, params interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrepareUpload", reflect.TypeOf((*MockService)(nil).PrepareUpload), ctx, params)
+}
+
 // RenameFolder mocks base method.
 func (m *MockService) RenameFolder(ctx context.Context, ownerID, folderID int64, name string, expectedRevision uint64) (model.Folder, error) {
 	m.ctrl.T.Helper()
@@ -156,17 +267,31 @@ func (mr *MockServiceMockRecorder) RenameFolder(ctx, ownerID, folderID, name, ex
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RenameFolder", reflect.TypeOf((*MockService)(nil).RenameFolder), ctx, ownerID, folderID, name, expectedRevision)
 }
 
-// UploadFile mocks base method.
-func (m *MockService) UploadFile(ctx context.Context, params model.UploadFileParams) (model.Entry, error) {
+// ResolveDownload mocks base method.
+func (m *MockService) ResolveDownload(ctx context.Context, ownerID, folderID int64, relativePath string) (model.Entry, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UploadFile", ctx, params)
+	ret := m.ctrl.Call(m, "ResolveDownload", ctx, ownerID, folderID, relativePath)
 	ret0, _ := ret[0].(model.Entry)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// UploadFile indicates an expected call of UploadFile.
-func (mr *MockServiceMockRecorder) UploadFile(ctx, params interface{}) *gomock.Call {
+// ResolveDownload indicates an expected call of ResolveDownload.
+func (mr *MockServiceMockRecorder) ResolveDownload(ctx, ownerID, folderID, relativePath interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UploadFile", reflect.TypeOf((*MockService)(nil).UploadFile), ctx, params)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ResolveDownload", reflect.TypeOf((*MockService)(nil).ResolveDownload), ctx, ownerID, folderID, relativePath)
+}
+
+// UploadContent mocks base method.
+func (m *MockService) UploadContent(ctx context.Context, ownerID, uploadID int64, content io.Reader) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UploadContent", ctx, ownerID, uploadID, content)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UploadContent indicates an expected call of UploadContent.
+func (mr *MockServiceMockRecorder) UploadContent(ctx, ownerID, uploadID, content interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UploadContent", reflect.TypeOf((*MockService)(nil).UploadContent), ctx, ownerID, uploadID, content)
 }

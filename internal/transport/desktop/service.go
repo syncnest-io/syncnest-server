@@ -3,8 +3,6 @@ package desktop
 import (
 	"context"
 	"errors"
-	"fmt"
-	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -12,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/samber/do/v2"
 
+	"github.com/syncnest-io/syncnest-server/internal/config"
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	drivemodel "github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
@@ -24,17 +23,28 @@ type Service struct {
 	profile server.Profile
 	drive   drive.Service
 	users   user.Service
+	signer  fileURLSigner
 }
 
 func Init(i do.Injector, profile server.Profile) {
-	do.Provide(i, func(i do.Injector) (desktopv1.DesktopServiceHandler, error) {
+	do.Provide(i, func(i do.Injector) (*Service, error) {
 		return New(i, profile)
 	})
+	do.Provide(i, func(i do.Injector) (desktopv1.DesktopServiceHandler, error) {
+		return do.Invoke[*Service](i)
+	})
 	do.Provide(i, func(i do.Injector) (desktopv1.DirectoryServiceHandler, error) {
-		return New(i, profile)
+		return do.Invoke[*Service](i)
 	})
 	do.Provide(i, func(i do.Injector) (desktopv1.DesktopAuthServiceHandler, error) {
 		return NewAuth(i)
+	})
+	do.Provide(i, func(i do.Injector) (server.DesktopFileRoutes, error) {
+		service, err := do.Invoke[*Service](i)
+		if err != nil {
+			return server.DesktopFileRoutes{}, err
+		}
+		return server.DesktopFileRoutes{Handler: service.fileHandler()}, nil
 	})
 }
 
@@ -47,7 +57,13 @@ func New(i do.Injector, profile server.Profile) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{profile: profile, drive: driveService, users: users}, nil
+	cfg := do.MustInvoke[config.Config](i)
+	return &Service{
+		profile: profile,
+		drive:   driveService,
+		users:   users,
+		signer:  newFileURLSigner(cfg.Auth.JWTSecret),
+	}, nil
 }
 
 func (s *Service) Ping(context.Context, *desktopv1.PingRequest) (*desktopv1.PingResponse, error) {
@@ -269,7 +285,7 @@ func (s *Service) DeleteFolder(ctx context.Context, request *desktopv1.DeleteFol
 	return &desktopv1.DeleteFolderResponse{}, nil
 }
 
-func (s *Service) UploadFile(ctx context.Context, stream desktopv1.DesktopServiceUploadFileServerStream) (*desktopv1.UploadFileResponse, error) {
+func (s *Service) PrepareUpload(ctx context.Context, request *desktopv1.PrepareUploadRequest) (*desktopv1.PrepareUploadResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -278,49 +294,40 @@ func (s *Service) UploadFile(ctx context.Context, stream desktopv1.DesktopServic
 		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
 	}
 
-	first, err := stream.Receive()
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "file metadata is required")
-	}
-	metadata := first.GetMetadata()
-	if metadata == nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "file metadata must be the first message")
-	}
-	folderID, err := parseID(metadata.GetFolderId())
+	folderID, err := parseID(request.GetFolderId())
 	if err != nil || folderID == 0 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder ID")
 	}
-	parentID, err := parseID(metadata.GetParentId())
+	parentID, err := parseID(request.GetParentId())
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid parent ID")
 	}
-	expectedEntryID, err := parseID(metadata.GetExpectedEntryId())
+	expectedEntryID, err := parseID(request.GetExpectedEntryId())
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid expected entry ID")
 	}
 	modifiedAt := time.Time{}
-	if metadata.GetModifiedAt() != nil {
-		if err := metadata.GetModifiedAt().CheckValid(); err != nil {
+	if request.GetModifiedAt() != nil {
+		if err := request.GetModifiedAt().CheckValid(); err != nil {
 			return nil, connect.NewError(connect.CodeInvalidArgument, "invalid modified time")
 		}
-		modifiedAt = metadata.GetModifiedAt().AsTime()
+		modifiedAt = request.GetModifiedAt().AsTime()
 	}
 
-	entry, err := s.drive.UploadFile(ctx, drivemodel.UploadFileParams{
+	session, err := s.drive.PrepareUpload(ctx, drivemodel.PrepareUploadParams{
 		OwnerID:             currentUser.ID,
 		FolderID:            folderID,
 		ParentID:            parentID,
-		Name:                metadata.GetName(),
-		MediaType:           metadata.GetMediaType(),
-		ExpectedSize:        metadata.GetSize(),
-		ExpectedChecksum:    metadata.GetContentHash(),
+		Name:                request.GetName(),
+		MediaType:           request.GetMediaType(),
+		ExpectedSize:        request.GetSize(),
+		ExpectedChecksum:    request.GetContentHash(),
 		ExpectedEntryID:     expectedEntryID,
-		ExpectedRevision:    metadata.GetExpectedRevision(),
-		ExpectedContentHash: metadata.GetExpectedContentHash(),
+		ExpectedRevision:    request.GetExpectedRevision(),
+		ExpectedContentHash: request.GetExpectedContentHash(),
 		ClientUpdatedAt:     modifiedAt,
-		Content:             &uploadStreamReader{stream: stream},
 	})
-	if errors.Is(err, drive.ErrInvalidUpload) || errors.Is(err, drive.ErrChecksumMismatch) {
+	if errors.Is(err, drive.ErrInvalidUpload) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
 	}
 	if errors.Is(err, drive.ErrEntryExists) {
@@ -330,84 +337,92 @@ func (s *Service) UploadFile(ctx context.Context, stream desktopv1.DesktopServic
 		return nil, connect.NewError(connect.CodeAborted, "the remote file changed; refresh before uploading")
 	}
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, "file upload failed")
+		return nil, connect.NewError(connect.CodeInternal, "upload preparation failed")
 	}
-	return &desktopv1.UploadFileResponse{Entry: entryToProto(entry)}, nil
+	return &desktopv1.PrepareUploadResponse{
+		UploadId:  strconv.FormatInt(session.ID, 10),
+		UploadUrl: "/files/uploads/" + strconv.FormatInt(session.ID, 10),
+		ExpiresAt: timestamppb.New(session.ExpiresAt),
+	}, nil
 }
 
-func (s *Service) DownloadFile(ctx context.Context, request *desktopv1.DownloadFileRequest, stream desktopv1.DesktopServiceDownloadFileServerStream) error {
+func (s *Service) CompleteUpload(ctx context.Context, request *desktopv1.CompleteUploadRequest) (*desktopv1.CompleteUploadResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
-		return connect.NewError(connect.CodeUnauthenticated, "authentication required")
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
 	}
 	if err != nil {
-		return connect.NewError(connect.CodeInternal, "user lookup failed")
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	uploadID, err := parseID(request.GetUploadId())
+	if err != nil || uploadID == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid upload ID")
+	}
+	entry, err := s.drive.CompleteUpload(ctx, currentUser.ID, uploadID)
+	switch {
+	case errors.Is(err, drive.ErrUploadNotFound):
+		return nil, connect.NewError(connect.CodeNotFound, "upload session not found")
+	case errors.Is(err, drive.ErrUploadExpired):
+		return nil, connect.NewError(connect.CodeDeadlineExceeded, "upload session expired")
+	case errors.Is(err, drive.ErrUploadState):
+		return nil, connect.NewError(connect.CodeFailedPrecondition, "upload content is not ready")
+	case errors.Is(err, drive.ErrRevisionConflict):
+		return nil, connect.NewError(connect.CodeAborted, "the remote file changed; refresh before uploading")
+	case err != nil:
+		return nil, connect.NewError(connect.CodeInternal, "file upload completion failed")
+	}
+	return &desktopv1.CompleteUploadResponse{Entry: entryToProto(entry)}, nil
+}
+
+func (s *Service) AbortUpload(ctx context.Context, request *desktopv1.AbortUploadRequest) (*desktopv1.AbortUploadResponse, error) {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	uploadID, err := parseID(request.GetUploadId())
+	if err != nil || uploadID == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid upload ID")
+	}
+	err = s.drive.AbortUpload(ctx, currentUser.ID, uploadID)
+	switch {
+	case errors.Is(err, drive.ErrUploadNotFound):
+		return nil, connect.NewError(connect.CodeNotFound, "upload session not found")
+	case errors.Is(err, drive.ErrUploadState):
+		return nil, connect.NewError(connect.CodeFailedPrecondition, "completed upload cannot be aborted")
+	case err != nil:
+		return nil, connect.NewError(connect.CodeInternal, "upload abort failed")
+	}
+	return &desktopv1.AbortUploadResponse{}, nil
+}
+
+func (s *Service) PrepareDownload(ctx context.Context, request *desktopv1.PrepareDownloadRequest) (*desktopv1.PrepareDownloadResponse, error) {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
 	}
 	folderID, err := parseID(request.GetFolderId())
 	if err != nil || folderID == 0 {
-		return connect.NewError(connect.CodeInvalidArgument, "invalid folder ID")
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder ID")
 	}
-
-	entry, content, err := s.drive.DownloadFile(ctx, currentUser.ID, folderID, request.GetRelativePath())
-	if errors.Is(err, drive.ErrFolderNotFound) || errors.Is(err, drive.ErrDirectoryNotFound) {
-		return connect.NewError(connect.CodeNotFound, "file not found")
+	entry, err := s.drive.ResolveDownload(ctx, currentUser.ID, folderID, request.GetRelativePath())
+	switch {
+	case errors.Is(err, drive.ErrFolderNotFound), errors.Is(err, drive.ErrDirectoryNotFound):
+		return nil, connect.NewError(connect.CodeNotFound, "file not found")
+	case errors.Is(err, drive.ErrInvalidFolder):
+		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
+	case err != nil:
+		return nil, connect.NewError(connect.CodeInternal, "download preparation failed")
 	}
-	if errors.Is(err, drive.ErrInvalidFolder) {
-		return connect.NewError(connect.CodeInvalidArgument, err.Error())
-	}
-	if err != nil {
-		return connect.NewError(connect.CodeInternal, "file download failed")
-	}
-	defer content.Close()
-
-	if err := stream.Send(&desktopv1.DownloadFileResponse{
-		Payload: &desktopv1.DownloadFileResponse_Metadata{Metadata: entryToProto(entry)},
-	}); err != nil {
-		return err
-	}
-	buffer := make([]byte, 256*1024)
-	for {
-		read, readErr := content.Read(buffer)
-		if read > 0 {
-			chunk := append([]byte(nil), buffer[:read]...)
-			if err := stream.Send(&desktopv1.DownloadFileResponse{
-				Payload: &desktopv1.DownloadFileResponse_Chunk{Chunk: chunk},
-			}); err != nil {
-				return err
-			}
-		}
-		if errors.Is(readErr, io.EOF) {
-			return nil
-		}
-		if readErr != nil {
-			return connect.NewError(connect.CodeInternal, "file download failed")
-		}
-	}
-}
-
-type uploadStreamReader struct {
-	stream  desktopv1.DesktopServiceUploadFileServerStream
-	pending []byte
-}
-
-func (r *uploadStreamReader) Read(destination []byte) (int, error) {
-	for len(r.pending) == 0 {
-		request, err := r.stream.Receive()
-		if err != nil {
-			return 0, err
-		}
-		switch payload := request.GetPayload().(type) {
-		case *desktopv1.UploadFileRequest_Chunk:
-			r.pending = payload.Chunk
-		case *desktopv1.UploadFileRequest_Metadata:
-			return 0, fmt.Errorf("%w: metadata may only be sent once", drive.ErrInvalidUpload)
-		default:
-			return 0, fmt.Errorf("%w: upload message is empty", drive.ErrInvalidUpload)
-		}
-	}
-	read := copy(destination, r.pending)
-	r.pending = r.pending[read:]
-	return read, nil
+	downloadURL, expiresAt := s.signer.signDownload(currentUser.ID, entry.ID, entry.Revision)
+	return &desktopv1.PrepareDownloadResponse{
+		Entry: entryToProto(entry), DownloadUrl: downloadURL, ExpiresAt: timestamppb.New(expiresAt),
+	}, nil
 }
 
 func parseID(value string) (int64, error) {
@@ -426,7 +441,11 @@ func bearerToken(ctx context.Context) string {
 	if !ok {
 		return ""
 	}
-	authorization := strings.TrimSpace(callInfo.RequestHeader().Get("Authorization"))
+	return bearerTokenFromAuthorization(callInfo.RequestHeader().Get("Authorization"))
+}
+
+func bearerTokenFromAuthorization(authorization string) string {
+	authorization = strings.TrimSpace(authorization)
 	scheme, token, ok := strings.Cut(authorization, " ")
 	if !ok || !strings.EqualFold(scheme, "Bearer") {
 		return ""
@@ -465,5 +484,3 @@ func folderToProto(folder drivemodel.Folder) *desktopv1.Folder {
 	}
 	return response
 }
-
-var _ io.Reader = (*uploadStreamReader)(nil)

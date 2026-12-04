@@ -1,9 +1,14 @@
 package desktop
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -20,84 +25,116 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func TestUploadFileStreamsDesktopMetadataAndContent(t *testing.T) {
+func TestPrepareUploadReturnsHTTPDataURL(t *testing.T) {
 	controller := gomock.NewController(t)
 	drives := drive.NewMockService(controller)
 	users := user.NewMockService(controller)
 	modifiedAt := time.Date(2026, 12, 2, 10, 0, 0, 123, time.UTC)
+	expiresAt := modifiedAt.Add(time.Hour)
 	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
-	drives.EXPECT().UploadFile(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, params model.UploadFileParams) (model.Entry, error) {
-		content, err := io.ReadAll(params.Content)
-		if err != nil {
-			return model.Entry{}, err
+	drives.EXPECT().PrepareUpload(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, params model.PrepareUploadParams) (model.UploadSession, error) {
+		if params.OwnerID != 7 || params.FolderID != 30 || params.ParentID != 12 || params.Name != "notes.txt" || params.ExpectedEntryID != 44 || params.ExpectedRevision != 3 {
+			t.Fatalf("params = %#v", params)
 		}
-		if params.OwnerID != 7 || params.FolderID != 30 || params.ParentID != 12 || params.Name != "notes.txt" || params.ExpectedSize != 5 || params.ExpectedEntryID != 44 || params.ExpectedRevision != 3 || params.ExpectedContentHash == "" || string(content) != "notes" {
-			t.Fatalf("params = %#v, content = %q", params, content)
-		}
-		return model.Entry{
-			Model:           db.Model{ID: 30},
-			FolderID:        params.FolderID,
-			ParentID:        params.ParentID,
-			Name:            params.Name,
-			Size:            params.ExpectedSize,
-			MediaType:       params.MediaType,
-			Kind:            model.EntryKindFile,
-			Revision:        1,
-			ContentHash:     params.ExpectedChecksum,
-			ClientUpdatedAt: sql.NullTime{Time: modifiedAt, Valid: true},
-		}, nil
+		return model.UploadSession{Model: db.Model{ID: 99}, ExpiresAt: expiresAt}, nil
 	})
 
 	client := newDesktopClient(t, &Service{drive: drives, users: users})
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer access-token")
-	stream, err := client.UploadFile(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := stream.Send(&desktopv1.UploadFileRequest{Payload: &desktopv1.UploadFileRequest_Metadata{Metadata: &desktopv1.UploadFileMetadata{
-		FolderId:            "30",
-		ParentId:            "12",
-		Name:                "notes.txt",
-		Size:                5,
-		ContentHash:         "0000000000000000000000000000000000000000000000000000000000000000",
-		MediaType:           "text/plain",
-		ModifiedAt:          timestamppb.New(modifiedAt),
-		ExpectedEntryId:     "44",
-		ExpectedRevision:    3,
+	response, err := client.PrepareUpload(ctx, &desktopv1.PrepareUploadRequest{
+		FolderId: "30", ParentId: "12", Name: "notes.txt", Size: 5,
+		ContentHash: "0000000000000000000000000000000000000000000000000000000000000000",
+		MediaType:   "text/plain", ModifiedAt: timestamppb.New(modifiedAt),
+		ExpectedEntryId: "44", ExpectedRevision: 3,
 		ExpectedContentHash: "1111111111111111111111111111111111111111111111111111111111111111",
-	}}}); err != nil {
-		t.Fatal(err)
-	}
-	for _, chunk := range []string{"no", "tes"} {
-		if err := stream.Send(&desktopv1.UploadFileRequest{Payload: &desktopv1.UploadFileRequest_Chunk{Chunk: []byte(chunk)}}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	response, err := stream.CloseAndReceive()
+	})
 	if err != nil {
-		t.Fatalf("CloseAndReceive() error = %v", err)
+		t.Fatalf("PrepareUpload() error = %v", err)
 	}
-	if response.GetEntry().GetId() != "30" || response.GetEntry().GetFolderId() != "30" || response.GetEntry().GetParentId() != "12" || response.GetEntry().GetName() != "notes.txt" || response.GetEntry().GetContentHash() == "" || response.GetEntry().GetKind() != "file" {
+	if response.GetUploadId() != "99" || response.GetUploadUrl() != "/files/uploads/99" || !response.GetExpiresAt().AsTime().Equal(expiresAt) {
 		t.Fatalf("response = %#v", response)
 	}
 }
 
-func TestUploadFileRequiresAuthentication(t *testing.T) {
+func TestCompleteUploadReturnsEntry(t *testing.T) {
 	controller := gomock.NewController(t)
 	drives := drive.NewMockService(controller)
 	users := user.NewMockService(controller)
-	users.EXPECT().Current(gomock.Any(), "").Return(usermodel.User{}, user.ErrInvalidSession)
+	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
+	drives.EXPECT().CompleteUpload(gomock.Any(), int64(7), int64(99)).Return(model.Entry{
+		Model: db.Model{ID: 22}, FolderID: 30, Name: "notes.txt", Kind: model.EntryKindFile,
+		Size: 5, Revision: 1, ContentHash: "hash",
+	}, nil)
+
 	client := newDesktopClient(t, &Service{drive: drives, users: users})
-	stream, err := client.UploadFile(context.Background())
+	ctx, call := connect.NewClientContext(context.Background())
+	call.RequestHeader().Set("Authorization", "Bearer access-token")
+	response, err := client.CompleteUpload(ctx, &desktopv1.CompleteUploadRequest{UploadId: "99"})
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("CompleteUpload() error = %v", err)
 	}
-	_, err = stream.CloseAndReceive()
-	if connect.CodeOf(err) != connect.CodeUnauthenticated {
-		t.Fatalf("CloseAndReceive() error = %v", err)
+	if response.GetEntry().GetId() != "22" || response.GetEntry().GetKind() != "file" {
+		t.Fatalf("response = %#v", response)
 	}
 }
+
+func TestHTTPUploadStreamsRawRequestBody(t *testing.T) {
+	controller := gomock.NewController(t)
+	drives := drive.NewMockService(controller)
+	users := user.NewMockService(controller)
+	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
+	drives.EXPECT().UploadContent(gomock.Any(), int64(7), int64(99), gomock.Any()).DoAndReturn(
+		func(_ context.Context, _ int64, _ int64, content io.Reader) error {
+			data, err := io.ReadAll(content)
+			if err != nil || string(data) != "notes" {
+				t.Fatalf("content = %q, error = %v", data, err)
+			}
+			return nil
+		},
+	)
+	service := &Service{drive: drives, users: users}
+	request := httptest.NewRequest(http.MethodPut, "/files/uploads/99", bytes.NewBufferString("notes"))
+	request.Header.Set("Authorization", "Bearer access-token")
+	response := httptest.NewRecorder()
+	service.fileHandler().ServeHTTP(response, request)
+	if response.Code != http.StatusNoContent {
+		t.Fatalf("status = %d, body = %q", response.Code, response.Body.String())
+	}
+}
+
+func TestHTTPDownloadSupportsRange(t *testing.T) {
+	controller := gomock.NewController(t)
+	drives := drive.NewMockService(controller)
+	users := user.NewMockService(controller)
+	now := time.Date(2026, 12, 4, 11, 0, 0, 0, time.UTC)
+	signer := newFileURLSigner("test-secret-at-least-thirty-two-bytes")
+	signer.now = func() time.Time { return now }
+	content := []byte("syncnest")
+	digest := sha256.Sum256(content)
+	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
+	drives.EXPECT().OpenDownload(gomock.Any(), int64(7), int64(22), uint64(3)).Return(model.Entry{
+		Model: db.Model{ID: 22, UpdatedAt: now}, Name: "notes.txt", MediaType: "text/plain",
+		Size: uint64(len(content)), Revision: 3, ContentHash: hex.EncodeToString(digest[:]),
+		ClientUpdatedAt: sql.NullTime{Time: now, Valid: true},
+	}, &readSeekCloser{Reader: bytes.NewReader(content)}, nil)
+
+	downloadURL, _ := signer.signDownload(7, 22, 3)
+	request := httptest.NewRequest(http.MethodGet, downloadURL, nil)
+	request.Header.Set("Authorization", "Bearer access-token")
+	request.Header.Set("Range", "bytes=2-5")
+	response := httptest.NewRecorder()
+	(&Service{drive: drives, users: users, signer: signer}).fileHandler().ServeHTTP(response, request)
+	if response.Code != http.StatusPartialContent || response.Body.String() != "ncne" {
+		t.Fatalf("status = %d, body = %q, headers = %#v", response.Code, response.Body.String(), response.Header())
+	}
+}
+
+type readSeekCloser struct {
+	*bytes.Reader
+}
+
+func (*readSeekCloser) Close() error { return nil }
 
 func newDesktopClient(t *testing.T, service desktopv1.DesktopServiceHandler) desktopv1.DesktopServiceClient {
 	t.Helper()

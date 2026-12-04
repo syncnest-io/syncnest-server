@@ -16,37 +16,144 @@ import (
 	"github.com/syncnest-io/syncnest-server/pkg/storage"
 )
 
-const maxUploadFileSize = 10 << 30
+const (
+	maxUploadFileSize = 10 << 30
+	uploadSessionTTL  = time.Hour
+)
 
-func (s *Service) UploadFile(ctx context.Context, params model.UploadFileParams) (model.Entry, error) {
+func (s *Service) PrepareUpload(ctx context.Context, params model.PrepareUploadParams) (model.UploadSession, error) {
 	params.Name = strings.TrimSpace(params.Name)
 	params.MediaType = strings.TrimSpace(params.MediaType)
 	params.ExpectedChecksum = strings.ToLower(strings.TrimSpace(params.ExpectedChecksum))
 	params.ExpectedContentHash = strings.ToLower(strings.TrimSpace(params.ExpectedContentHash))
-	if err := validateUpload(params); err != nil {
-		return model.Entry{}, err
+	if err := validatePrepareUpload(params); err != nil {
+		return model.UploadSession{}, err
 	}
 	if _, err := s.validateFolder(ctx, params.OwnerID, params.FolderID, drive.ErrInvalidUpload); err != nil {
-		return model.Entry{}, err
+		return model.UploadSession{}, err
 	}
 	if _, err := s.validateParent(ctx, params.OwnerID, params.FolderID, params.ParentID, drive.ErrInvalidUpload); err != nil {
-		return model.Entry{}, err
+		return model.UploadSession{}, err
 	}
-	existing, err := s.resolveUploadTarget(ctx, params)
-	if err != nil {
-		return model.Entry{}, err
+	if _, err := s.resolveUploadTarget(ctx, params); err != nil {
+		return model.UploadSession{}, err
 	}
 
-	content := io.LimitReader(params.Content, int64(params.ExpectedSize)+1)
-	stored, err := s.storage.Put(ctx, content)
-	if err != nil {
-		return model.Entry{}, fmt.Errorf("store uploaded file: %w", err)
+	session := model.UploadSession{
+		OwnerID:             params.OwnerID,
+		FolderID:            params.FolderID,
+		ParentID:            params.ParentID,
+		Name:                params.Name,
+		MediaType:           params.MediaType,
+		ExpectedSize:        params.ExpectedSize,
+		ChecksumAlgorithm:   "sha256",
+		ExpectedChecksum:    params.ExpectedChecksum,
+		ExpectedEntryID:     params.ExpectedEntryID,
+		ExpectedRevision:    params.ExpectedRevision,
+		ExpectedContentHash: params.ExpectedContentHash,
+		StorageBackend:      "local",
+		Status:              model.UploadStatusInitiated,
+		ExpiresAt:           time.Now().Add(uploadSessionTTL),
 	}
-	if stored.Size != params.ExpectedSize || stored.Checksum != params.ExpectedChecksum {
+	if !params.ClientUpdatedAt.IsZero() {
+		session.ClientUpdatedAt = sql.NullTime{Time: params.ClientUpdatedAt, Valid: true}
+	}
+	if err := s.uploadSessions.Create(ctx, &session); err != nil {
+		return model.UploadSession{}, fmt.Errorf("create upload session: %w", err)
+	}
+	return session, nil
+}
+
+func (s *Service) UploadContent(ctx context.Context, ownerID, uploadID int64, content io.Reader) error {
+	session, err := s.findUploadSession(ctx, ownerID, uploadID)
+	if err != nil {
+		return err
+	}
+	if err := s.ensureUploadActive(ctx, session); err != nil {
+		return err
+	}
+	if session.Status == model.UploadStatusCompleting && session.TemporaryKey != "" {
+		return nil
+	}
+	if session.Status != model.UploadStatusInitiated {
+		return drive.ErrUploadState
+	}
+	updated, err := s.uploadSessions.Update(ctx, &model.UploadSessionFilter{
+		ID: db.Eq(session.ID), OwnerID: db.Eq(ownerID), Status: db.Eq(model.UploadStatusInitiated),
+	}, map[string]any{"status": model.UploadStatusUploading})
+	if err != nil {
+		return fmt.Errorf("start upload content: %w", err)
+	}
+	if updated == 0 {
+		return drive.ErrUploadState
+	}
+
+	stored, err := s.storage.Put(ctx, io.LimitReader(content, int64(session.ExpectedSize)+1))
+	if err != nil {
+		_, _ = s.uploadSessions.Update(ctx, &model.UploadSessionFilter{ID: db.Eq(session.ID), OwnerID: db.Eq(ownerID)}, map[string]any{"status": model.UploadStatusInitiated})
+		return fmt.Errorf("store uploaded file: %w", err)
+	}
+	if stored.Size != session.ExpectedSize || stored.Checksum != session.ExpectedChecksum {
 		if stored.Created {
 			_ = s.storage.Delete(context.WithoutCancel(ctx), stored.Key)
 		}
-		return model.Entry{}, drive.ErrChecksumMismatch
+		_, _ = s.uploadSessions.Update(ctx, &model.UploadSessionFilter{ID: db.Eq(session.ID), OwnerID: db.Eq(ownerID)}, map[string]any{"status": model.UploadStatusFailed})
+		return drive.ErrChecksumMismatch
+	}
+	updated, err = s.uploadSessions.Update(ctx, &model.UploadSessionFilter{
+		ID: db.Eq(session.ID), OwnerID: db.Eq(ownerID), Status: db.Eq(model.UploadStatusUploading),
+	}, map[string]any{
+		"received_size":     stored.Size,
+		"storage_upload_id": stored.ETag,
+		"temporary_key":     stored.Key,
+		"storage_created":   stored.Created,
+		"status":            model.UploadStatusCompleting,
+	})
+	if err != nil || updated == 0 {
+		if stored.Created {
+			_ = s.storage.Delete(context.WithoutCancel(ctx), stored.Key)
+		}
+		if err != nil {
+			return fmt.Errorf("record uploaded content: %w", err)
+		}
+		return drive.ErrUploadState
+	}
+	return nil
+}
+
+func (s *Service) CompleteUpload(ctx context.Context, ownerID, uploadID int64) (model.Entry, error) {
+	session, err := s.findUploadSession(ctx, ownerID, uploadID)
+	if err != nil {
+		return model.Entry{}, err
+	}
+	if session.Status == model.UploadStatusCompleted {
+		return s.completedUploadEntry(ctx, session)
+	}
+	if err := s.ensureUploadActive(ctx, session); err != nil {
+		return model.Entry{}, err
+	}
+	if session.Status != model.UploadStatusCompleting || session.TemporaryKey == "" || session.ReceivedSize != session.ExpectedSize {
+		return model.Entry{}, drive.ErrUploadState
+	}
+
+	params := uploadParamsFromSession(session)
+	existing, err := s.resolveUploadTarget(ctx, params)
+	if err != nil {
+		if errors.Is(err, drive.ErrEntryExists) || errors.Is(err, drive.ErrRevisionConflict) {
+			entry, recovered, recoverErr := s.recoverCommittedUpload(ctx, session)
+			if recoverErr != nil {
+				return model.Entry{}, recoverErr
+			}
+			if recovered {
+				return entry, nil
+			}
+		}
+		return model.Entry{}, err
+	}
+	stored := storage.StoredObject{
+		Key: session.TemporaryKey, ETag: session.StorageUploadID,
+		Checksum: session.ExpectedChecksum, Size: session.ReceivedSize,
+		Created: session.StorageCreated,
 	}
 
 	blob, createdBlob, err := s.findOrCreateBlob(ctx, stored)
@@ -55,8 +162,41 @@ func (s *Service) UploadFile(ctx context.Context, params model.UploadFileParams)
 	}
 	if !createdBlob && stored.Created && (blob.StorageBackend != "local" || blob.StorageKey != stored.Key) {
 		_ = s.storage.Delete(context.WithoutCancel(ctx), stored.Key)
-		stored.Created = false
 	}
+	entry, err := s.commitUploadEntry(ctx, params, existing, blob, stored)
+	if err != nil {
+		return model.Entry{}, err
+	}
+	if err := s.markUploadCompleted(ctx, session, entry.ID, blob.ID); err != nil {
+		return model.Entry{}, err
+	}
+	return entry, nil
+}
+
+func (s *Service) AbortUpload(ctx context.Context, ownerID, uploadID int64) error {
+	session, err := s.findUploadSession(ctx, ownerID, uploadID)
+	if err != nil {
+		return err
+	}
+	if session.Status == model.UploadStatusAborted {
+		return nil
+	}
+	if session.Status == model.UploadStatusCompleted {
+		return drive.ErrUploadState
+	}
+	if session.StorageCreated && session.TemporaryKey != "" {
+		if err := s.storage.Delete(ctx, session.TemporaryKey); err != nil {
+			return fmt.Errorf("delete aborted upload: %w", err)
+		}
+	}
+	_, err = s.uploadSessions.Update(ctx, &model.UploadSessionFilter{ID: db.Eq(session.ID), OwnerID: db.Eq(ownerID)}, map[string]any{"status": model.UploadStatusAborted})
+	if err != nil {
+		return fmt.Errorf("abort upload session: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) commitUploadEntry(ctx context.Context, params model.PrepareUploadParams, existing *model.Entry, blob *model.Blob, stored storage.StoredObject) (model.Entry, error) {
 	entry := model.Entry{
 		OwnerID:     params.OwnerID,
 		FolderID:    params.FolderID,
@@ -113,7 +253,7 @@ func (s *Service) UploadFile(ctx context.Context, params model.UploadFileParams)
 	return *existing, nil
 }
 
-func (s *Service) resolveUploadTarget(ctx context.Context, params model.UploadFileParams) (*model.Entry, error) {
+func (s *Service) resolveUploadTarget(ctx context.Context, params model.PrepareUploadParams) (*model.Entry, error) {
 	if params.ExpectedRevision == 0 {
 		if err := s.ensureEntryAvailable(ctx, params.FolderID, params.ParentID, params.Name); err != nil {
 			return nil, err
@@ -147,7 +287,7 @@ func (s *Service) resolveUploadTarget(ctx context.Context, params model.UploadFi
 	return entry, nil
 }
 
-func validateUpload(params model.UploadFileParams) error {
+func validatePrepareUpload(params model.PrepareUploadParams) error {
 	if params.OwnerID <= 0 || params.FolderID <= 0 {
 		return fmt.Errorf("%w: owner and folder are required", drive.ErrInvalidUpload)
 	}
@@ -174,10 +314,130 @@ func validateUpload(params model.UploadFileParams) error {
 	if err != nil || len(checksum) != 32 {
 		return fmt.Errorf("%w: SHA-256 checksum is required", drive.ErrInvalidUpload)
 	}
-	if params.Content == nil {
-		return fmt.Errorf("%w: file content is required", drive.ErrInvalidUpload)
+	return nil
+}
+
+func (s *Service) findUploadSession(ctx context.Context, ownerID, uploadID int64) (*model.UploadSession, error) {
+	if ownerID <= 0 || uploadID <= 0 {
+		return nil, drive.ErrUploadNotFound
+	}
+	session, err := s.uploadSessions.FindOne(ctx, &model.UploadSessionFilter{ID: db.Eq(uploadID), OwnerID: db.Eq(ownerID)})
+	if db.IsRecordNotFound(err) {
+		return nil, drive.ErrUploadNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find upload session: %w", err)
+	}
+	return session, nil
+}
+
+func (s *Service) ensureUploadActive(ctx context.Context, session *model.UploadSession) error {
+	if !session.ExpiresAt.After(time.Now()) {
+		_, _ = s.uploadSessions.Update(ctx, &model.UploadSessionFilter{ID: db.Eq(session.ID), OwnerID: db.Eq(session.OwnerID)}, map[string]any{"status": model.UploadStatusExpired})
+		return drive.ErrUploadExpired
 	}
 	return nil
+}
+
+func uploadParamsFromSession(session *model.UploadSession) model.PrepareUploadParams {
+	params := model.PrepareUploadParams{
+		OwnerID: session.OwnerID, FolderID: session.FolderID, ParentID: session.ParentID,
+		Name: session.Name, MediaType: session.MediaType, ExpectedSize: session.ExpectedSize,
+		ExpectedChecksum: session.ExpectedChecksum, ExpectedEntryID: session.ExpectedEntryID,
+		ExpectedRevision: session.ExpectedRevision, ExpectedContentHash: session.ExpectedContentHash,
+	}
+	if session.ClientUpdatedAt.Valid {
+		params.ClientUpdatedAt = session.ClientUpdatedAt.Time
+	}
+	return params
+}
+
+func (s *Service) completedUploadEntry(ctx context.Context, session *model.UploadSession) (model.Entry, error) {
+	if session.EntryID == 0 {
+		return model.Entry{}, drive.ErrUploadState
+	}
+	entry, err := s.entries.FindOneByID(ctx, session.EntryID)
+	if err != nil {
+		return model.Entry{}, fmt.Errorf("find completed upload entry: %w", err)
+	}
+	if entry.OwnerID != session.OwnerID || entry.BlobID == 0 {
+		return model.Entry{}, drive.ErrUploadState
+	}
+	blob, err := s.blobs.FindOneByID(ctx, entry.BlobID)
+	if err != nil {
+		return model.Entry{}, fmt.Errorf("find completed upload blob: %w", err)
+	}
+	entry.ContentHash = blob.Checksum
+	entry.Size = blob.Size
+	return *entry, nil
+}
+
+// recoverCommittedUpload closes the small window where the entry commit
+// succeeded but persisting the completed session failed. Matching every
+// immutable upload precondition prevents an unrelated newer version from being
+// claimed by this session.
+func (s *Service) recoverCommittedUpload(ctx context.Context, session *model.UploadSession) (model.Entry, bool, error) {
+	entry, err := s.entries.FindOne(ctx, &model.EntryFilter{
+		OwnerID:  db.Eq(session.OwnerID),
+		FolderID: db.Eq(session.FolderID),
+		ParentID: db.Eq(session.ParentID),
+		Name:     db.Eq(session.Name),
+	})
+	if db.IsRecordNotFound(err) {
+		return model.Entry{}, false, nil
+	}
+	if err != nil {
+		return model.Entry{}, false, fmt.Errorf("find committed upload entry: %w", err)
+	}
+	wantRevision := uint64(1)
+	if session.ExpectedRevision > 0 {
+		wantRevision = session.ExpectedRevision + 1
+		if entry.ID != session.ExpectedEntryID {
+			return model.Entry{}, false, nil
+		}
+	}
+	if entry.Kind != model.EntryKindFile || entry.Revision != wantRevision || entry.BlobID == 0 ||
+		entry.MediaType != session.MediaType || entry.Size != session.ExpectedSize ||
+		!sameClientUpdatedAt(entry.ClientUpdatedAt, session.ClientUpdatedAt) {
+		return model.Entry{}, false, nil
+	}
+	blob, err := s.blobs.FindOneByID(ctx, entry.BlobID)
+	if err != nil {
+		return model.Entry{}, false, fmt.Errorf("find committed upload blob: %w", err)
+	}
+	if blob.State != model.BlobStateReady || blob.ChecksumAlgorithm != session.ChecksumAlgorithm ||
+		blob.Checksum != session.ExpectedChecksum || blob.Size != session.ExpectedSize {
+		return model.Entry{}, false, nil
+	}
+	if err := s.markUploadCompleted(ctx, session, entry.ID, blob.ID); err != nil {
+		return model.Entry{}, false, err
+	}
+	entry.ContentHash = blob.Checksum
+	entry.Size = blob.Size
+	return *entry, true, nil
+}
+
+func (s *Service) markUploadCompleted(ctx context.Context, session *model.UploadSession, entryID, blobID int64) error {
+	updated, err := s.uploadSessions.Update(ctx, &model.UploadSessionFilter{
+		ID: db.Eq(session.ID), OwnerID: db.Eq(session.OwnerID), Status: db.Eq(model.UploadStatusCompleting),
+	}, map[string]any{
+		"status": model.UploadStatusCompleted, "completed_at": time.Now(),
+		"entry_id": entryID, "blob_id": blobID,
+	})
+	if err != nil {
+		return fmt.Errorf("complete upload session: %w", err)
+	}
+	if updated == 0 {
+		return drive.ErrUploadState
+	}
+	return nil
+}
+
+func sameClientUpdatedAt(left, right sql.NullTime) bool {
+	if left.Valid != right.Valid {
+		return false
+	}
+	return !left.Valid || left.Time.Equal(right.Time)
 }
 
 func (s *Service) findOrCreateBlob(ctx context.Context, stored storage.StoredObject) (*model.Blob, bool, error) {

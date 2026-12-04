@@ -17,7 +17,16 @@ var (
 	ErrInvalidFolder     = errors.New("invalid folder")
 	ErrInvalidUpload     = errors.New("invalid file upload")
 	ErrRevisionConflict  = errors.New("drive entry revision conflict")
+	ErrUploadNotFound    = errors.New("upload session not found")
+	ErrUploadExpired     = errors.New("upload session expired")
+	ErrUploadState       = errors.New("invalid upload session state")
 )
+
+type ReadSeekCloser interface {
+	io.Reader
+	io.Seeker
+	io.Closer
+}
 
 type Service interface {
 	AddFolder(ctx context.Context, params model.AddFolderParams) (model.Folder, error)
@@ -25,8 +34,12 @@ type Service interface {
 	AddDirectory(ctx context.Context, params model.AddDirectoryParams) (model.Entry, error)
 	DeleteFolder(ctx context.Context, ownerID, folderID int64, expectedRevision uint64) error
 	ListDirectory(ctx context.Context, ownerID, folderID int64, relativePath string) ([]model.Entry, error)
-	DownloadFile(ctx context.Context, ownerID, folderID int64, relativePath string) (model.Entry, io.ReadCloser, error)
+	ResolveDownload(ctx context.Context, ownerID, folderID int64, relativePath string) (model.Entry, error)
+	OpenDownload(ctx context.Context, ownerID, entryID int64, revision uint64) (model.Entry, ReadSeekCloser, error)
 	GetOwnerSummary(ctx context.Context, ownerID int64) (model.OwnerSummary, error)
 	ListRootFolders(ctx context.Context, ownerID int64) ([]model.FolderSummary, error)
-	UploadFile(ctx context.Context, params model.UploadFileParams) (model.Entry, error)
+	PrepareUpload(ctx context.Context, params model.PrepareUploadParams) (model.UploadSession, error)
+	UploadContent(ctx context.Context, ownerID, uploadID int64, content io.Reader) error
+	CompleteUpload(ctx context.Context, ownerID, uploadID int64) (model.Entry, error)
+	AbortUpload(ctx context.Context, ownerID, uploadID int64) error
 }

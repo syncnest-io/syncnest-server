@@ -65,12 +65,15 @@ go run ./cmd user add --username admin --password syncnest --display-name Admini
 `migrate table` 使用当前数据库配置创建或补齐 user、session 和 drive 相关表，
 可重复执行。
 
-Desktop 客户端通过 `DesktopService/UploadFile` 客户端流上传文件。第一条消息必须
-提供文件名、大小、SHA-256、媒体类型和修改时间，后续消息发送文件分块；服务端会
-使用 Bearer access token 确定文件所有者。文件默认存放在 `data/storage`，可通过
-`SYNCNEST_STORAGE_PATH` 覆盖。云盘模块负责文件元数据、校验和与生命周期，文件内容
-通过 `pkg/storage` 中的 `storage.ObjectStorage` 写入配置层注册的存储后端；当前默认
-后端为本地文件系统。
+Desktop 文件传输采用控制面与数据面分离的方式：客户端先调用 ConnectRPC
+`PrepareUpload` 创建上传会话，再向返回的地址执行带 Bearer access token 的原始
+HTTP `PUT`，最后调用 `CompleteUpload` 提交元数据；失败时可调用 `AbortUpload` 清理
+会话。下载先调用 `PrepareDownload` 获取绑定用户、文件版本和有效期的签名地址，再
+使用带 Bearer access token 的 HTTP `GET` 获取内容。下载接口支持标准 `Range` 请求。
+
+文件默认存放在 `data/storage`，可通过 `SYNCNEST_STORAGE_PATH` 覆盖。云盘模块负责
+文件元数据、SHA-256 校验和与生命周期，文件内容通过 `pkg/storage` 中的
+`storage.ObjectStorage` 写入配置层注册的存储后端；当前默认后端为本地文件系统。
 
 Desktop 客户端通过 `DesktopService/AddFolder` 添加同步文件夹。请求使用 Bearer
 access token 确定所有者；`parent_id` 为空时添加到用户云盘根目录。服务端校验父目录
@@ -90,7 +93,15 @@ MySQL 连接和连接池由 `[database]` 配置，可通过 `SYNCNEST_DATABASE_D
 - `syncnest.web.v1.AdminService/GetSystemInfo`
 - `syncnest.desktop.v1.DesktopService/Ping`
 - `syncnest.desktop.v1.DesktopService/AddFolder`
-- `syncnest.desktop.v1.DesktopService/UploadFile`
+- `syncnest.desktop.v1.DesktopService/PrepareUpload`
+- `syncnest.desktop.v1.DesktopService/CompleteUpload`
+- `syncnest.desktop.v1.DesktopService/AbortUpload`
+- `syncnest.desktop.v1.DesktopService/PrepareDownload`
+
+Desktop 文件数据面与 ConnectRPC 共用 `8081` 端口：
+
+- `PUT /files/uploads/{upload_id}`
+- `GET /files/downloads/{entry_id}`
 
 配置文件为 `configs/config.toml`。配置项可用 `SYNCNEST_` 前缀的环境变量覆盖，例如：
 

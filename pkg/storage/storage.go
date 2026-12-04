@@ -19,7 +19,13 @@ type ObjectStorage interface {
 	Delete(ctx context.Context, key string) error
 }
 
+type ReadSeekCloser interface {
+	io.Reader
+	io.Seeker
+	io.Closer
+}
+
 // ObjectReader is implemented by storage backends that can stream stored objects.
 type ObjectReader interface {
-	Open(ctx context.Context, key string) (io.ReadCloser, error)
+	Open(ctx context.Context, key string) (ReadSeekCloser, error)
 }

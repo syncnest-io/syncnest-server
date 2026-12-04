@@ -80,7 +80,7 @@ func (s *Local) Delete(ctx context.Context, key string) error {
 	return nil
 }
 
-func (s *Local) Open(ctx context.Context, key string) (io.ReadCloser, error) {
+func (s *Local) Open(ctx context.Context, key string) (ReadSeekCloser, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

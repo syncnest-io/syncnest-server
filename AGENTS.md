@@ -34,8 +34,11 @@ directory belongs to this repository and may contain server-owned schemas.
 Change shared schemas in the submodule repository, then update its commit; do
 not edit the submodule only from the server repository. Do not add ad hoc REST
 endpoints or hand-written JSON clients when a ConnectRPC service can express
-the operation. Generate Go and TypeScript types with `make generate` after
-every protocol or submodule update.
+the operation. Authenticated raw HTTP endpoints are permitted only as the
+binary file data plane after a ConnectRPC method has created or authorized the
+transfer; metadata, lifecycle transitions, and other application operations
+remain ConnectRPC APIs. Generate Go and TypeScript types with `make generate`
+after every protocol or submodule update.
 
 ## Dependency Direction
 
