@@ -80,6 +80,21 @@ func (s *Local) Delete(ctx context.Context, key string) error {
 	return nil
 }
 
+func (s *Local) Open(ctx context.Context, key string) (io.ReadCloser, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	objectPath, err := s.objectPath(key)
+	if err != nil {
+		return nil, err
+	}
+	file, err := os.Open(objectPath)
+	if err != nil {
+		return nil, fmt.Errorf("open object: %w", err)
+	}
+	return file, nil
+}
+
 func (s *Local) objectPath(key string) (string, error) {
 	cleanKey := filepath.Clean(filepath.FromSlash(key))
 	if cleanKey == "." || filepath.IsAbs(cleanKey) || cleanKey == ".." {

@@ -335,6 +335,56 @@ func (s *Service) UploadFile(ctx context.Context, stream desktopv1.DesktopServic
 	return &desktopv1.UploadFileResponse{Entry: entryToProto(entry)}, nil
 }
 
+func (s *Service) DownloadFile(ctx context.Context, request *desktopv1.DownloadFileRequest, stream desktopv1.DesktopServiceDownloadFileServerStream) error {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	folderID, err := parseID(request.GetFolderId())
+	if err != nil || folderID == 0 {
+		return connect.NewError(connect.CodeInvalidArgument, "invalid folder ID")
+	}
+
+	entry, content, err := s.drive.DownloadFile(ctx, currentUser.ID, folderID, request.GetRelativePath())
+	if errors.Is(err, drive.ErrFolderNotFound) || errors.Is(err, drive.ErrDirectoryNotFound) {
+		return connect.NewError(connect.CodeNotFound, "file not found")
+	}
+	if errors.Is(err, drive.ErrInvalidFolder) {
+		return connect.NewError(connect.CodeInvalidArgument, err.Error())
+	}
+	if err != nil {
+		return connect.NewError(connect.CodeInternal, "file download failed")
+	}
+	defer content.Close()
+
+	if err := stream.Send(&desktopv1.DownloadFileResponse{
+		Payload: &desktopv1.DownloadFileResponse_Metadata{Metadata: entryToProto(entry)},
+	}); err != nil {
+		return err
+	}
+	buffer := make([]byte, 256*1024)
+	for {
+		read, readErr := content.Read(buffer)
+		if read > 0 {
+			chunk := append([]byte(nil), buffer[:read]...)
+			if err := stream.Send(&desktopv1.DownloadFileResponse{
+				Payload: &desktopv1.DownloadFileResponse_Chunk{Chunk: chunk},
+			}); err != nil {
+				return err
+			}
+		}
+		if errors.Is(readErr, io.EOF) {
+			return nil
+		}
+		if readErr != nil {
+			return connect.NewError(connect.CodeInternal, "file download failed")
+		}
+	}
+}
+
 type uploadStreamReader struct {
 	stream  desktopv1.DesktopServiceUploadFileServerStream
 	pending []byte

@@ -6,6 +6,7 @@ package drive
 
 import (
 	context "context"
+	io "io"
 	reflect "reflect"
 
 	gomock "github.com/golang/mock/gomock"
@@ -77,6 +78,22 @@ func (m *MockService) DeleteFolder(ctx context.Context, ownerID, folderID int64,
 func (mr *MockServiceMockRecorder) DeleteFolder(ctx, ownerID, folderID, expectedRevision interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteFolder", reflect.TypeOf((*MockService)(nil).DeleteFolder), ctx, ownerID, folderID, expectedRevision)
+}
+
+// DownloadFile mocks base method.
+func (m *MockService) DownloadFile(ctx context.Context, ownerID, folderID int64, relativePath string) (model.Entry, io.ReadCloser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DownloadFile", ctx, ownerID, folderID, relativePath)
+	ret0, _ := ret[0].(model.Entry)
+	ret1, _ := ret[1].(io.ReadCloser)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// DownloadFile indicates an expected call of DownloadFile.
+func (mr *MockServiceMockRecorder) DownloadFile(ctx, ownerID, folderID, relativePath interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DownloadFile", reflect.TypeOf((*MockService)(nil).DownloadFile), ctx, ownerID, folderID, relativePath)
 }
 
 // GetOwnerSummary mocks base method.

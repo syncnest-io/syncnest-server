@@ -4,6 +4,7 @@ package drive
 import (
 	"context"
 	"errors"
+	"io"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 )
@@ -24,6 +25,7 @@ type Service interface {
 	AddDirectory(ctx context.Context, params model.AddDirectoryParams) (model.Entry, error)
 	DeleteFolder(ctx context.Context, ownerID, folderID int64, expectedRevision uint64) error
 	ListDirectory(ctx context.Context, ownerID, folderID int64, relativePath string) ([]model.Entry, error)
+	DownloadFile(ctx context.Context, ownerID, folderID int64, relativePath string) (model.Entry, io.ReadCloser, error)
 	GetOwnerSummary(ctx context.Context, ownerID int64) (model.OwnerSummary, error)
 	ListRootFolders(ctx context.Context, ownerID int64) ([]model.FolderSummary, error)
 	UploadFile(ctx context.Context, params model.UploadFileParams) (model.Entry, error)
