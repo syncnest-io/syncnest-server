@@ -236,6 +236,21 @@ func (mr *MockServiceMockRecorder) ListDirectory(ctx, ownerID, folderID, relativ
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListDirectory", reflect.TypeOf((*MockService)(nil).ListDirectory), ctx, ownerID, folderID, relativePath)
 }
 
+// ListEntryChanges mocks base method.
+func (m *MockService) ListEntryChanges(ctx context.Context, ownerID, folderID int64, afterSequence uint64, pageSize uint32) (model.EntryChangesPage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListEntryChanges", ctx, ownerID, folderID, afterSequence, pageSize)
+	ret0, _ := ret[0].(model.EntryChangesPage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListEntryChanges indicates an expected call of ListEntryChanges.
+func (mr *MockServiceMockRecorder) ListEntryChanges(ctx, ownerID, folderID, afterSequence, pageSize interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListEntryChanges", reflect.TypeOf((*MockService)(nil).ListEntryChanges), ctx, ownerID, folderID, afterSequence, pageSize)
+}
+
 // ListRootFolders mocks base method.
 func (m *MockService) ListRootFolders(ctx context.Context, ownerID int64) ([]model.FolderSummary, error) {
 	m.ctrl.T.Helper()

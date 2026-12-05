@@ -37,6 +37,7 @@ type Service interface {
 	DeleteEntry(ctx context.Context, ownerID, folderID, entryID int64, expectedRevision uint64) error
 	DeleteFolder(ctx context.Context, ownerID, folderID int64, expectedRevision uint64) error
 	ListDirectory(ctx context.Context, ownerID, folderID int64, relativePath string) ([]model.Entry, error)
+	ListEntryChanges(ctx context.Context, ownerID, folderID int64, afterSequence uint64, pageSize uint32) (model.EntryChangesPage, error)
 	ResolveDownload(ctx context.Context, ownerID, folderID int64, relativePath string) (model.Entry, error)
 	OpenDownload(ctx context.Context, ownerID, entryID int64, revision uint64) (model.Entry, ReadSeekCloser, error)
 	GetOwnerSummary(ctx context.Context, ownerID int64) (model.OwnerSummary, error)

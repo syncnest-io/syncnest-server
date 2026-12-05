@@ -35,7 +35,11 @@ type EntryDAO interface {
 	FindOne(ctx context.Context, filter *model.EntryFilter, opts ...db.Option) (*model.Entry, error)
 	Delete(ctx context.Context, filter *model.EntryFilter) (int64, error)
 	DeleteOne(ctx context.Context, m *model.Entry) error
-	DeleteTree(ctx context.Context, ownerID, folderID, entryID int64, expectedRevision uint64) (int64, error)
+	DeleteTree(ctx context.Context, ownerID, folderID, entryID int64, expectedRevision uint64, relativePath string) (int64, error)
+}
+
+type EntryChangeDAO interface {
+	Find(ctx context.Context, filter *model.EntryChangeFilter, opts ...db.Option) ([]*model.EntryChange, error)
 }
 
 type FolderDAO interface {

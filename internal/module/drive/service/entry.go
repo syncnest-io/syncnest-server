@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"path"
 	"strings"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
@@ -96,7 +97,11 @@ func (s *Service) DeleteEntry(
 		return drive.ErrRevisionConflict
 	}
 
-	deleted, err := s.entries.DeleteTree(ctx, ownerID, folderID, entryID, expectedRevision)
+	relativePath, err := s.entryRelativePath(ctx, ownerID, folderID, entry)
+	if err != nil {
+		return err
+	}
+	deleted, err := s.entries.DeleteTree(ctx, ownerID, folderID, entryID, expectedRevision, relativePath)
 	if err != nil {
 		return fmt.Errorf("delete drive entry: %w", err)
 	}
@@ -104,4 +109,28 @@ func (s *Service) DeleteEntry(
 		return drive.ErrRevisionConflict
 	}
 	return nil
+}
+
+func (s *Service) entryRelativePath(ctx context.Context, ownerID, folderID int64, entry *model.Entry) (string, error) {
+	parts := []string{entry.Name}
+	parentID := entry.ParentID
+	seen := map[int64]struct{}{entry.ID: {}}
+	for parentID != 0 {
+		if _, exists := seen[parentID]; exists {
+			return "", fmt.Errorf("%w: directory cycle", drive.ErrInvalidFolder)
+		}
+		seen[parentID] = struct{}{}
+		parent, err := s.entries.FindOne(ctx, &model.EntryFilter{
+			ID: db.Eq(parentID), OwnerID: db.Eq(ownerID), FolderID: db.Eq(folderID),
+		})
+		if db.IsRecordNotFound(err) {
+			return "", drive.ErrDirectoryNotFound
+		}
+		if err != nil {
+			return "", fmt.Errorf("find entry parent: %w", err)
+		}
+		parts = append([]string{parent.Name}, parts...)
+		parentID = parent.ParentID
+	}
+	return path.Join(parts...), nil
 }

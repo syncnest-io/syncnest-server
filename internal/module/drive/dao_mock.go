@@ -319,18 +319,18 @@ func (mr *MockEntryDAOMockRecorder) DeleteOne(ctx, m interface{}) *gomock.Call {
 }
 
 // DeleteTree mocks base method.
-func (m *MockEntryDAO) DeleteTree(ctx context.Context, ownerID, folderID, entryID int64, expectedRevision uint64) (int64, error) {
+func (m *MockEntryDAO) DeleteTree(ctx context.Context, ownerID, folderID, entryID int64, expectedRevision uint64, relativePath string) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteTree", ctx, ownerID, folderID, entryID, expectedRevision)
+	ret := m.ctrl.Call(m, "DeleteTree", ctx, ownerID, folderID, entryID, expectedRevision, relativePath)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // DeleteTree indicates an expected call of DeleteTree.
-func (mr *MockEntryDAOMockRecorder) DeleteTree(ctx, ownerID, folderID, entryID, expectedRevision interface{}) *gomock.Call {
+func (mr *MockEntryDAOMockRecorder) DeleteTree(ctx, ownerID, folderID, entryID, expectedRevision, relativePath interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteTree", reflect.TypeOf((*MockEntryDAO)(nil).DeleteTree), ctx, ownerID, folderID, entryID, expectedRevision)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteTree", reflect.TypeOf((*MockEntryDAO)(nil).DeleteTree), ctx, ownerID, folderID, entryID, expectedRevision, relativePath)
 }
 
 // Find mocks base method.
@@ -415,6 +415,49 @@ func (m_2 *MockEntryDAO) UpdateOne(ctx context.Context, m *model.Entry, update m
 func (mr *MockEntryDAOMockRecorder) UpdateOne(ctx, m, update interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOne", reflect.TypeOf((*MockEntryDAO)(nil).UpdateOne), ctx, m, update)
+}
+
+// MockEntryChangeDAO is a mock of EntryChangeDAO interface.
+type MockEntryChangeDAO struct {
+	ctrl     *gomock.Controller
+	recorder *MockEntryChangeDAOMockRecorder
+}
+
+// MockEntryChangeDAOMockRecorder is the mock recorder for MockEntryChangeDAO.
+type MockEntryChangeDAOMockRecorder struct {
+	mock *MockEntryChangeDAO
+}
+
+// NewMockEntryChangeDAO creates a new mock instance.
+func NewMockEntryChangeDAO(ctrl *gomock.Controller) *MockEntryChangeDAO {
+	mock := &MockEntryChangeDAO{ctrl: ctrl}
+	mock.recorder = &MockEntryChangeDAOMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockEntryChangeDAO) EXPECT() *MockEntryChangeDAOMockRecorder {
+	return m.recorder
+}
+
+// Find mocks base method.
+func (m *MockEntryChangeDAO) Find(ctx context.Context, filter *model.EntryChangeFilter, opts ...db.Option) ([]*model.EntryChange, error) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{ctx, filter}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "Find", varargs...)
+	ret0, _ := ret[0].([]*model.EntryChange)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Find indicates an expected call of Find.
+func (mr *MockEntryChangeDAOMockRecorder) Find(ctx, filter interface{}, opts ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{ctx, filter}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Find", reflect.TypeOf((*MockEntryChangeDAO)(nil).Find), varargs...)
 }
 
 // MockFolderDAO is a mock of FolderDAO interface.

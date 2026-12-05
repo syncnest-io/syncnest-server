@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"errors"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -251,6 +252,48 @@ func (s *Service) ListDirectory(ctx context.Context, request *desktopv1.ListDire
 	response := &desktopv1.ListDirectoryResponse{Entries: make([]*desktopv1.DriveEntry, 0, len(entries))}
 	for _, entry := range entries {
 		response.Entries = append(response.Entries, entryToProto(entry))
+	}
+	return response, nil
+}
+
+func (s *Service) ListEntryChanges(ctx context.Context, request *desktopv1.ListEntryChangesRequest) (*desktopv1.ListEntryChangesResponse, error) {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	folderID, err := parseID(request.GetFolderId())
+	if err != nil || folderID == 0 || request.GetAfterSequence() > math.MaxInt64 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder ID or change cursor")
+	}
+
+	page, err := s.drive.ListEntryChanges(
+		ctx, currentUser.ID, folderID, request.GetAfterSequence(), request.GetPageSize(),
+	)
+	if errors.Is(err, drive.ErrFolderNotFound) {
+		return nil, connect.NewError(connect.CodeNotFound, "folder not found")
+	}
+	if errors.Is(err, drive.ErrInvalidFolder) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "entry change listing failed")
+	}
+
+	response := &desktopv1.ListEntryChangesResponse{
+		Changes:      make([]*desktopv1.EntryChange, 0, len(page.Changes)),
+		NextSequence: page.NextSequence,
+		HasMore:      page.HasMore,
+	}
+	for _, change := range page.Changes {
+		response.Changes = append(response.Changes, &desktopv1.EntryChange{
+			Sequence: uint64(change.ID), EntryId: strconv.FormatInt(change.EntryID, 10),
+			RelativePath: change.RelativePath, Kind: string(change.Kind),
+			EntryKind: string(change.EntryKind), Revision: change.Revision,
+			ChangedAt: timestamppb.New(change.ChangedAt),
+		})
 	}
 	return response, nil
 }

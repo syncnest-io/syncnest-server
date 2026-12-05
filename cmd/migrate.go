@@ -166,6 +166,7 @@ func migrationModels() []any {
 		&usermodel.Session{},
 		&drivemodel.Blob{},
 		&drivemodel.Entry{},
+		&drivemodel.EntryChange{},
 		&drivemodel.Folder{},
 		&drivemodel.UploadSession{},
 		&drivemodel.UploadPart{},

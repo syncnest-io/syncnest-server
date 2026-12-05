@@ -51,9 +51,27 @@ import {
 type AuthState = 'checking' | 'anonymous' | 'authenticated'
 type LoadState = 'idle' | 'loading' | 'loaded' | 'error'
 type UserSort = 'name' | 'folders'
+type UserStatusFilter = 'all' | 'enabled' | 'disabled'
 type UserFormMode = 'create' | 'edit'
 type WorkspaceView = 'overview' | 'directory' | 'transfers'
 type TransferStatusFilter = 'all' | 'active' | 'completed' | 'problem'
+type OverviewRefreshInterval = 1000 | 5000 | 15000 | 30000 | 60000
+
+const overviewRefreshStorageKey = 'syncnest_overview_refresh_interval'
+const overviewRefreshOptions: { value: OverviewRefreshInterval; label: string }[] = [
+  { value: 1000, label: '1 秒' },
+  { value: 5000, label: '5 秒' },
+  { value: 15000, label: '15 秒' },
+  { value: 30000, label: '30 秒' },
+  { value: 60000, label: '1 分钟' },
+]
+
+function storedOverviewRefreshInterval(): OverviewRefreshInterval {
+  const stored = Number(localStorage.getItem(overviewRefreshStorageKey))
+  return overviewRefreshOptions.some((option) => option.value === stored)
+    ? stored as OverviewRefreshInterval
+    : 5000
+}
 
 const authState = ref<AuthState>('checking')
 const activeView = ref<WorkspaceView>('overview')
@@ -66,6 +84,9 @@ const users = ref<UserSummary[]>([])
 const folders = ref<UserFolder[]>([])
 const transferActivities = ref<TransferActivity[]>([])
 const overview = ref<GetOverviewResponse | null>(null)
+const overviewRefreshing = ref(false)
+const overviewRefreshFailed = ref(false)
+const overviewRefreshInterval = ref<OverviewRefreshInterval>(storedOverviewRefreshInterval())
 const selectedUserId = ref('')
 const username = ref('')
 const password = ref('')
@@ -79,6 +100,7 @@ const searchQuery = ref('')
 const transferQuery = ref('')
 const transferStatus = ref<TransferStatusFilter>('all')
 const roleFilter = ref('all')
+const userStatusFilter = ref<UserStatusFilter>('all')
 const userSort = ref<UserSort>('name')
 const userFormMode = ref<UserFormMode>('create')
 const userDialogOpen = ref(false)
@@ -94,12 +116,15 @@ const userForm = reactive({
   password: '',
 })
 let folderRequest = 0
+let overviewRequest: Promise<void> | null = null
 
 const initials = computed(() => userInitials(user.value))
 const selectedSummary = computed(() => users.value.find((item) => item.user?.id === selectedUserId.value))
 const selectedUser = computed(() => selectedSummary.value?.user)
 const selectedInitials = computed(() => userInitials(selectedUser.value))
 const totalFolderCount = computed(() => users.value.reduce((total, item) => total + item.folderCount, 0n))
+const enabledUserCount = computed(() => users.value.filter((item) => userStatus(item.user) === 'enabled').length)
+const disabledUserCount = computed(() => users.value.filter((item) => userStatus(item.user) === 'disabled').length)
 const activeTransferCount = computed(() => transferActivities.value.filter((item) => isActiveTransfer(item.status)).length)
 const completedTransferCount = computed(() => transferActivities.value.filter((item) => item.status === 'completed').length)
 const problemTransferCount = computed(() => transferActivities.value.filter((item) => isProblemTransfer(item.status)).length)
@@ -117,6 +142,7 @@ const physicalStoragePercent = computed(() => {
   if (logical === 0n) return 0
   return Math.min(100, Math.round(Number(physical * 100n / logical)))
 })
+const overviewRefreshLabel = computed(() => overviewRefreshOptions.find((option) => option.value === overviewRefreshInterval.value)?.label ?? '5 秒')
 
 const filteredTransferActivities = computed(() => {
   const query = transferQuery.value.trim().toLocaleLowerCase()
@@ -138,10 +164,11 @@ const filteredUsers = computed(() => {
     const current = item.user
     if (!current) return false
     const matchesRole = roleFilter.value === 'all' || current.role === roleFilter.value
+    const matchesStatus = userStatusFilter.value === 'all' || userStatus(current) === userStatusFilter.value
     const matchesQuery = !query
       || current.displayName.toLocaleLowerCase().includes(query)
       || current.username.toLocaleLowerCase().includes(query)
-    return matchesRole && matchesQuery
+    return matchesRole && matchesStatus && matchesQuery
   })
   return result.sort((left, right) => {
     if (userSort.value === 'folders') {
@@ -155,12 +182,10 @@ const filteredUsers = computed(() => {
 })
 
 const filteredFolders = computed(() => {
-  const query = searchQuery.value.trim().toLocaleLowerCase()
-  if (!query) return folders.value
-  return folders.value.filter((item) => item.name.toLocaleLowerCase().includes(query))
+  return folders.value
 })
 
-watch(roleFilter, async () => {
+watch([roleFilter, userStatusFilter], async () => {
   if (directoryState.value !== 'loaded') return
   if (filteredUsers.value.some((item) => item.user?.id === selectedUserId.value)) return
   const nextUserId = filteredUsers.value[0]?.user?.id || ''
@@ -168,11 +193,23 @@ watch(roleFilter, async () => {
   await loadFolders(nextUserId)
 })
 
-watch(searchQuery, async (value) => {
-  if (directoryState.value !== 'loaded' || !value.trim() || filteredUsers.value.length === 0) return
+watch(searchQuery, async () => {
+  if (directoryState.value !== 'loaded') return
   if (filteredUsers.value.some((item) => item.user?.id === selectedUserId.value)) return
-  await selectUser(filteredUsers.value[0]?.user?.id || '')
+  const nextUserId = filteredUsers.value[0]?.user?.id || ''
+  selectedUserId.value = nextUserId
+  await loadFolders(nextUserId)
 })
+
+watch(overviewRefreshInterval, (interval) => {
+  localStorage.setItem(overviewRefreshStorageKey, String(interval))
+})
+
+watch([authState, activeView, overviewRefreshInterval], ([auth, view, interval], _, onCleanup) => {
+  if (auth !== 'authenticated' || view !== 'overview') return
+  const timer = window.setInterval(() => void loadOverview(true), interval)
+  onCleanup(() => window.clearInterval(timer))
+}, { immediate: true })
 
 onMounted(async () => {
   try {
@@ -228,19 +265,32 @@ async function selectView(view: WorkspaceView) {
   if (view === 'transfers' && transferState.value === 'idle') await loadTransferActivities()
 }
 
-async function loadOverview() {
-  overviewState.value = 'loading'
-  overviewError.value = ''
-  try {
-    overview.value = await overviewApi.get()
-    overviewState.value = 'loaded'
-  } catch (error) {
-    overview.value = null
-    overviewState.value = 'error'
-    overviewError.value = error instanceof ConnectError && error.code === Code.PermissionDenied
-      ? '当前账户没有查看系统概览的管理员权限'
-      : '系统概览加载失败，请稍后重试'
-  }
+async function loadOverview(background = false) {
+  if (overviewRequest) return overviewRequest
+  overviewRequest = (async () => {
+    const keepCurrentData = background && overview.value !== null
+    overviewRefreshing.value = keepCurrentData
+    if (!keepCurrentData) overviewState.value = 'loading'
+    overviewError.value = ''
+    try {
+      overview.value = await overviewApi.get()
+      overviewState.value = 'loaded'
+      overviewRefreshFailed.value = false
+    } catch (error) {
+      overviewRefreshFailed.value = keepCurrentData
+      if (!keepCurrentData) {
+        overview.value = null
+        overviewState.value = 'error'
+        overviewError.value = error instanceof ConnectError && error.code === Code.PermissionDenied
+          ? '当前账户没有查看系统概览的管理员权限'
+          : '系统概览加载失败，请稍后重试'
+      }
+    } finally {
+      overviewRefreshing.value = false
+      overviewRequest = null
+    }
+  })()
+  return overviewRequest
 }
 
 async function loadTransferActivities() {
@@ -542,7 +592,7 @@ function formatUptime(value?: Timestamp): string {
       <nav aria-label="主导航">
         <span class="nav-label">工作区</span>
         <a class="nav-item" :class="{ 'nav-item-active': activeView === 'overview' }" href="#overview" :aria-current="activeView === 'overview' ? 'page' : undefined" @click.prevent="selectView('overview')"><LayoutDashboard :size="18" />概览<span v-if="overviewIssueCount" class="nav-count nav-count-alert">{{ overviewIssueCount }}</span></a>
-        <a class="nav-item" :class="{ 'nav-item-active': activeView === 'directory' }" href="#directory" :aria-current="activeView === 'directory' ? 'page' : undefined" @click.prevent="selectView('directory')"><UsersRound :size="18" />用户与文件夹<span v-if="users.length" class="nav-count">{{ users.length }}</span></a>
+        <a class="nav-item" :class="{ 'nav-item-active': activeView === 'directory' }" href="#directory" :aria-current="activeView === 'directory' ? 'page' : undefined" @click.prevent="selectView('directory')"><UsersRound :size="18" />用户管理<span v-if="users.length" class="nav-count">{{ users.length }}</span></a>
         <a class="nav-item" :class="{ 'nav-item-active': activeView === 'transfers' }" href="#transfers" :aria-current="activeView === 'transfers' ? 'page' : undefined" @click.prevent="selectView('transfers')"><Activity :size="18" />传输活动<span v-if="activeTransferCount" class="nav-count">{{ activeTransferCount }}</span></a>
         <span class="nav-label nav-label-spaced">系统</span>
         <a class="nav-item" href="#" @click.prevent><Gauge :size="18" />服务状态</a>
@@ -556,13 +606,24 @@ function formatUptime(value?: Timestamp): string {
     </aside>
 
     <main v-if="activeView === 'overview'" id="overview" class="workspace overview-workspace">
-      <header class="topbar">
-        <div><span class="eyebrow">系统快照</span><h1>概览</h1><p>集中查看账户、内容存储和上传运行情况</p></div>
-        <div class="topbar-actions"><button class="secondary-button overview-refresh" type="button" :disabled="overviewState === 'loading'" @click="loadOverview"><LoaderCircle v-if="overviewState === 'loading'" class="spin" :size="16" /><RefreshCw v-else :size="16" />刷新数据</button></div>
+      <header class="topbar overview-topbar">
+        <div><span class="eyebrow">系统快照</span><h1>概览</h1><p>账户、内容存储与上传服务的实时运行状态</p></div>
+        <div class="auto-refresh-control">
+          <span class="auto-refresh-status" :class="{ 'auto-refresh-status-error': overviewRefreshFailed }">
+            <i></i>{{ overviewRefreshing ? '正在更新' : overviewRefreshFailed ? '自动更新失败' : '自动刷新已开启' }}
+          </span>
+          <label class="overview-refresh-select" title="设置自动刷新频率">
+            <RefreshCw :class="{ spin: overviewRefreshing }" :size="15" aria-hidden="true" />
+            <select v-model.number="overviewRefreshInterval" aria-label="自动刷新频率">
+              <option v-for="option in overviewRefreshOptions" :key="option.value" :value="option.value">每 {{ option.label }}</option>
+            </select>
+            <ChevronDown :size="14" aria-hidden="true" />
+          </label>
+        </div>
       </header>
 
       <section v-if="overviewState === 'loading'" class="directory-message" aria-live="polite"><LoaderCircle class="spin" :size="22" /><div><strong>正在加载系统概览</strong><span>正在聚合账户、存储和上传状态</span></div></section>
-      <section v-else-if="overviewState === 'error'" class="directory-message directory-message-error" role="alert"><AlertCircle :size="22" /><div><strong>{{ overviewError }}</strong><span>请检查服务状态或管理员权限</span></div><button class="secondary-button" type="button" @click="loadOverview"><RefreshCw :size="16" />重试</button></section>
+      <section v-else-if="overviewState === 'error'" class="directory-message directory-message-error" role="alert"><AlertCircle :size="22" /><div><strong>{{ overviewError }}</strong><span>请检查服务状态或管理员权限</span></div><button class="secondary-button" type="button" @click="loadOverview()"><RefreshCw :size="16" />重试</button></section>
 
       <template v-else-if="overview">
         <section class="overview-hero-metrics" aria-label="核心指标">
@@ -595,8 +656,8 @@ function formatUptime(value?: Timestamp): string {
             <header class="overview-panel-heading"><div><span class="panel-kicker">待处理</span><h2 id="attention-title">异常提醒</h2></div><AlertCircle :size="19" /></header>
             <div v-if="overviewIssueCount === 0" class="overview-empty-state"><CheckCircle2 :size="24" /><strong>运行正常</strong><span>当前没有失败 Blob 或上传异常</span></div>
             <div v-else class="attention-list">
-              <button v-if="overview.content?.failedBlobCount" type="button"><span class="attention-icon"><Database :size="16" /></span><span><strong>{{ formatCount(overview.content.failedBlobCount) }} 个 Blob 处理失败</strong><small>需要检查对象存储和校验日志</small></span><AlertCircle :size="16" /></button>
-              <button v-if="overview.content?.pendingBlobCount" type="button"><span class="attention-icon attention-icon-warn"><Clock3 :size="16" /></span><span><strong>{{ formatCount(overview.content.pendingBlobCount) }} 个 Blob 等待就绪</strong><small>持续积压时应检查上传完成流程</small></span><Clock3 :size="16" /></button>
+              <div v-if="overview.content?.failedBlobCount" class="attention-row"><span class="attention-icon"><Database :size="16" /></span><span><strong>{{ formatCount(overview.content.failedBlobCount) }} 个 Blob 处理失败</strong><small>需要检查对象存储和校验日志</small></span><AlertCircle :size="16" /></div>
+              <div v-if="overview.content?.pendingBlobCount" class="attention-row"><span class="attention-icon attention-icon-warn"><Clock3 :size="16" /></span><span><strong>{{ formatCount(overview.content.pendingBlobCount) }} 个 Blob 等待就绪</strong><small>持续积压时应检查上传完成流程</small></span><Clock3 :size="16" /></div>
               <button v-if="overview.uploads?.failed24hCount" type="button" @click="selectView('transfers')"><span class="attention-icon"><ArrowUpToLine :size="16" /></span><span><strong>{{ formatCount(overview.uploads.failed24hCount) }} 个上传在 24 小时内失败</strong><small>打开传输活动查看具体文件和用户</small></span><Activity :size="16" /></button>
               <button v-if="overview.uploads?.expired24hCount" type="button" @click="selectView('transfers')"><span class="attention-icon attention-icon-warn"><Clock3 :size="16" /></span><span><strong>{{ formatCount(overview.uploads.expired24hCount) }} 个上传已过期</strong><small>可能由客户端中断或网络问题导致</small></span><Activity :size="16" /></button>
             </div>
@@ -604,33 +665,34 @@ function formatUptime(value?: Timestamp): string {
 
           <section class="overview-panel system-panel" aria-labelledby="system-title">
             <header class="overview-panel-heading"><div><span class="panel-kicker">服务</span><h2 id="system-title">运行状态</h2></div><Server :size="19" /></header>
-            <div class="system-health"><span class="health-indicator"></span><div><strong>服务运行正常</strong><span>{{ overview.system?.serviceName || 'syncnest-admin' }}</span></div></div>
+            <div class="system-health"><span class="health-indicator"></span><div><strong>管理服务可用</strong><span>{{ overview.system?.serviceName || 'syncnest-admin' }}</span></div></div>
             <dl class="system-facts"><div><dt>版本</dt><dd>{{ overview.system?.version || 'development' }}</dd></div><div><dt>已运行</dt><dd>{{ formatUptime(overview.system?.startedAt) }}</dd></div><div><dt>启动时间</dt><dd>{{ formatDateTime(overview.system?.startedAt) }}</dd></div><div><dt>管理员</dt><dd><UserCheck :size="14" />{{ formatCount(overview.users?.adminCount) }}</dd></div></dl>
           </section>
         </div>
-        <p class="overview-generated">统计生成于 {{ formatDateTime(overview.generatedAt) }}</p>
+        <p class="overview-generated"><span :class="{ 'refresh-live': !overviewRefreshFailed }"></span>统计生成于 {{ formatDateTime(overview.generatedAt) }} · 每 {{ overviewRefreshLabel }}自动更新</p>
       </template>
     </main>
 
     <main v-else-if="activeView === 'directory'" id="directory" class="workspace">
       <header class="topbar">
-        <div><span class="eyebrow">管理</span><h1>用户与文件夹</h1><p>查看用户账户、已添加文件夹和内容使用情况</p></div>
+        <div><span class="eyebrow">账户与权限</span><h1>用户管理</h1><p>创建账户、修改用户资料和控制登录状态</p></div>
         <div class="topbar-actions">
-          <label class="global-search"><Search :size="17" /><input v-model="searchQuery" type="search" placeholder="搜索用户或文件夹" aria-label="搜索用户或文件夹" /></label>
+          <label class="global-search"><Search :size="17" /><input v-model="searchQuery" type="search" placeholder="搜索用户名或显示名称" aria-label="搜索用户" /></label>
           <label class="role-filter"><select v-model="roleFilter" aria-label="按角色筛选"><option value="all">全部角色</option><option value="admin">管理员</option><option value="user">普通用户</option></select><ChevronDown :size="15" aria-hidden="true" /></label>
+          <label class="role-filter"><select v-model="userStatusFilter" aria-label="按账户状态筛选"><option value="all">全部状态</option><option value="enabled">已启用</option><option value="disabled">已停用</option></select><ChevronDown :size="15" aria-hidden="true" /></label>
           <button class="topbar-primary" type="button" @click="openCreateUser"><Plus :size="17" />新建用户</button>
         </div>
       </header>
 
       <div v-if="directoryState === 'loaded'" class="overview-strip">
-        <div class="overview-copy"><span class="live-dot"></span><strong>已加载 {{ users.length }} 个账户</strong><span>共管理 {{ formatCount(totalFolderCount) }} 个文件夹</span></div>
-        <span>数据来自 Admin API</span>
+        <div class="overview-copy"><span class="live-dot"></span><strong>{{ users.length }} 个账户</strong><span>{{ enabledUserCount }} 个已启用</span><span>{{ disabledUserCount }} 个已停用</span></div>
+        <span>共管理 {{ formatCount(totalFolderCount) }} 个文件夹</span>
       </div>
 
-      <section v-if="directoryState === 'loading'" class="directory-message" aria-live="polite"><LoaderCircle class="spin" :size="22" /><div><strong>正在加载用户目录</strong><span>正在汇总账户和文件夹数据</span></div></section>
+      <section v-if="directoryState === 'loading'" class="directory-message" aria-live="polite"><LoaderCircle class="spin" :size="22" /><div><strong>正在加载用户列表</strong><span>正在汇总账户状态和内容使用情况</span></div></section>
       <section v-else-if="directoryState === 'error'" class="directory-message directory-message-error" role="alert"><AlertCircle :size="22" /><div><strong>{{ directoryError }}</strong><span>请检查服务状态或使用管理员账户登录</span></div><button class="secondary-button" type="button" @click="loadDirectory"><RefreshCw :size="16" />重试</button></section>
 
-      <section v-else class="master-detail" aria-label="用户与文件夹详情">
+      <section v-else class="master-detail" aria-label="用户管理详情">
         <aside class="user-panel">
           <header class="panel-heading">
             <div><h2>用户</h2><span>{{ users.length }} 个账户</span></div>
@@ -644,12 +706,12 @@ function formatUptime(value?: Timestamp): string {
             </button>
           </div>
           <div v-else class="panel-empty">没有匹配的用户</div>
-          <footer class="user-panel-footer"><span>显示 {{ filteredUsers.length }} / {{ users.length }}</span><span>{{ roleFilter === 'all' ? '全部角色' : roleLabel(roleFilter) }}</span></footer>
+          <footer class="user-panel-footer"><span>显示 {{ filteredUsers.length }} / {{ users.length }}</span><span>{{ userStatusFilter === 'all' ? '全部状态' : userStatusLabel(userStatusFilter) }}</span></footer>
         </aside>
 
         <div v-if="selectedSummary" class="detail-panel">
           <section class="profile-band" aria-labelledby="selected-user">
-            <div class="profile-identity"><span class="avatar avatar-large">{{ selectedInitials }}</span><div><div class="name-line"><h2 id="selected-user">{{ selectedUser?.displayName || selectedUser?.username }}</h2><span class="role-badge"><ShieldCheck :size="14" />{{ roleLabel(selectedUser?.role) }}</span></div><p>@{{ selectedUser?.username }} · ID {{ selectedUser?.id }}</p></div><button class="profile-edit-button" type="button" title="编辑用户" aria-label="编辑用户" @click="openEditUser"><Pencil :size="16" /></button></div>
+            <div class="profile-identity"><span class="avatar avatar-large">{{ selectedInitials }}</span><div><div class="name-line"><h2 id="selected-user">{{ selectedUser?.displayName || selectedUser?.username }}</h2><span class="role-badge"><ShieldCheck :size="14" />{{ roleLabel(selectedUser?.role) }}</span></div><p>@{{ selectedUser?.username }} · ID {{ selectedUser?.id }}</p></div><button class="profile-edit-button" type="button" title="编辑用户资料和账户状态" @click="openEditUser"><Pencil :size="16" />编辑用户</button></div>
             <dl class="profile-facts"><div><dt>账户状态</dt><dd :class="userStatus(selectedUser) === 'disabled' ? 'status-muted' : 'status-good'"><span></span>{{ userStatusLabel(userStatus(selectedUser)) }}</dd></div><div><dt>创建时间</dt><dd>{{ formatDate(selectedSummary.createdAt) }}</dd></div><div><dt>内容更新</dt><dd>{{ formatRelative(selectedSummary.lastContentUpdatedAt) }}</dd></div></dl>
           </section>
 
@@ -663,7 +725,7 @@ function formatUptime(value?: Timestamp): string {
             <header class="folder-heading"><div><h2 id="folder-title">已添加文件夹</h2><p>此用户在桌面客户端中添加的根目录</p></div><span class="folder-total">{{ filteredFolders.length }} 个目录</span></header>
             <div v-if="folderState === 'loading'" class="folder-message" aria-live="polite"><LoaderCircle class="spin" :size="20" />正在加载文件夹</div>
             <div v-else-if="folderState === 'error'" class="folder-message folder-message-error" role="alert"><AlertCircle :size="20" />文件夹加载失败<button type="button" @click="loadFolders(selectedUserId)">重试</button></div>
-            <div v-else-if="!filteredFolders.length" class="folder-message"><Folder :size="21" />{{ searchQuery ? '没有匹配的文件夹' : '该用户尚未添加文件夹' }}</div>
+            <div v-else-if="!filteredFolders.length" class="folder-message"><Folder :size="21" />该用户尚未添加文件夹</div>
             <div v-else class="folder-table" role="table" aria-label="已添加文件夹列表">
               <div class="folder-table-head" role="row"><span role="columnheader">文件夹</span><span role="columnheader">文件</span><span role="columnheader">大小</span><span role="columnheader">内容更新</span><span role="columnheader">修订</span><span role="columnheader">状态</span></div>
               <div v-for="item in filteredFolders" :key="item.id" class="folder-row" role="row">

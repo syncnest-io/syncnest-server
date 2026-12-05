@@ -68,7 +68,7 @@ func (s *Service) GetOverview(ctx context.Context, _ *webv1.GetOverviewRequest) 
 			ServiceName: "syncnest-admin",
 			Version:     s.profile.Version,
 			StartedAt:   timestamppb.New(s.profile.StartedAt),
-			Status:      "healthy",
+			Status:      "available",
 		},
 		GeneratedAt: timestamppb.New(now),
 	}, nil

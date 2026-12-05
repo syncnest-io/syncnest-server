@@ -42,4 +42,7 @@ require (
 	gopkg.in/yaml.v1 v1.0.0-20140924161607-9f9df34309c0 // indirect
 )
 
-tool github.com/silenceper/gowatch
+tool (
+	github.com/silenceper/gowatch
+	google.golang.org/protobuf/cmd/protoc-gen-go
+)

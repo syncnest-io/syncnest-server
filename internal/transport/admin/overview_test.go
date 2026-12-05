@@ -60,7 +60,7 @@ func TestGetOverviewReturnsSystemSummary(t *testing.T) {
 		response.GetUploads().GetAborted_24HCount() != 4 {
 		t.Fatalf("GetOverview() uploads = %#v", response.GetUploads())
 	}
-	if response.GetSystem().GetStatus() != "healthy" || response.GetGeneratedAt() == nil {
+	if response.GetSystem().GetStatus() != "available" || response.GetGeneratedAt() == nil {
 		t.Fatalf("GetOverview() system = %#v, generated_at = %#v", response.GetSystem(), response.GetGeneratedAt())
 	}
 }

@@ -3,6 +3,7 @@ package dao
 import (
 	"context"
 	"errors"
+	"time"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -26,6 +27,7 @@ func (d *EntryDao) DeleteTree(
 	ctx context.Context,
 	ownerID, folderID, entryID int64,
 	expectedRevision uint64,
+	relativePath string,
 ) (int64, error) {
 	var deleted int64
 	err := d.BaseDAO.Transaction(ctx, func(tx *gorm.DB) error {
@@ -38,6 +40,14 @@ func (d *EntryDao) DeleteTree(
 			return nil
 		}
 		if err != nil {
+			return err
+		}
+		change := model.EntryChange{
+			OwnerID: ownerID, FolderID: folderID, EntryID: root.ID,
+			RelativePath: relativePath, Kind: model.EntryChangeKindDeleted,
+			EntryKind: root.Kind, Revision: root.Revision, ChangedAt: time.Now().UTC(),
+		}
+		if err := tx.Create(&change).Error; err != nil {
 			return err
 		}
 
