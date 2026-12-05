@@ -27,6 +27,8 @@ const (
 const (
 	// AdminServiceGetSystemInfoProcedure is the procedure name of the AdminService's GetSystemInfo RPC.
 	AdminServiceGetSystemInfoProcedure = "/syncnest.web.v1.AdminService/GetSystemInfo"
+	// AdminServiceGetOverviewProcedure is the procedure name of the AdminService's GetOverview RPC.
+	AdminServiceGetOverviewProcedure = "/syncnest.web.v1.AdminService/GetOverview"
 	// AdminServiceLoginProcedure is the procedure name of the AdminService's Login RPC.
 	AdminServiceLoginProcedure = "/syncnest.web.v1.AdminService/Login"
 	// AdminServiceRefreshTokenProcedure is the procedure name of the AdminService's RefreshToken RPC.
@@ -43,6 +45,9 @@ const (
 	// AdminServiceListUserFoldersProcedure is the procedure name of the AdminService's ListUserFolders
 	// RPC.
 	AdminServiceListUserFoldersProcedure = "/syncnest.web.v1.AdminService/ListUserFolders"
+	// AdminServiceListTransferActivitiesProcedure is the procedure name of the AdminService's
+	// ListTransferActivities RPC.
+	AdminServiceListTransferActivitiesProcedure = "/syncnest.web.v1.AdminService/ListTransferActivities"
 	// AdminServiceLogoutProcedure is the procedure name of the AdminService's Logout RPC.
 	AdminServiceLogoutProcedure = "/syncnest.web.v1.AdminService/Logout"
 )
@@ -53,6 +58,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     File_web_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("GetSystemInfo"),
 			Procedure:  AdminServiceGetSystemInfoProcedure,
+		}
+	})
+	adminServiceGetOverviewSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_web_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("GetOverview"),
+			Procedure:  AdminServiceGetOverviewProcedure,
 		}
 	})
 	adminServiceLoginSpec = sync.OnceValue(func() connect.Spec {
@@ -104,6 +116,13 @@ var (
 			Procedure:  AdminServiceListUserFoldersProcedure,
 		}
 	})
+	adminServiceListTransferActivitiesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_web_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("ListTransferActivities"),
+			Procedure:  AdminServiceListTransferActivitiesProcedure,
+		}
+	})
 	adminServiceLogoutSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -116,6 +135,7 @@ var (
 // AdminServiceClient is a client for the syncnest.web.v1.AdminService service.
 type AdminServiceClient interface {
 	GetSystemInfo(context.Context, *GetSystemInfoRequest) (*GetSystemInfoResponse, error)
+	GetOverview(context.Context, *GetOverviewRequest) (*GetOverviewResponse, error)
 	Login(context.Context, *LoginRequest) (*LoginResponse, error)
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
 	GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error)
@@ -123,6 +143,7 @@ type AdminServiceClient interface {
 	CreateUser(context.Context, *CreateUserRequest) (*CreateUserResponse, error)
 	UpdateUser(context.Context, *UpdateUserRequest) (*UpdateUserResponse, error)
 	ListUserFolders(context.Context, *ListUserFoldersRequest) (*ListUserFoldersResponse, error)
+	ListTransferActivities(context.Context, *ListTransferActivitiesRequest) (*ListTransferActivitiesResponse, error)
 	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
 }
 
@@ -135,6 +156,7 @@ func NewAdminServiceClient(client *connect.Client) AdminServiceClient {
 // AdminServiceHandler is an implementation of the syncnest.web.v1.AdminService service.
 type AdminServiceHandler interface {
 	GetSystemInfo(context.Context, *GetSystemInfoRequest) (*GetSystemInfoResponse, error)
+	GetOverview(context.Context, *GetOverviewRequest) (*GetOverviewResponse, error)
 	Login(context.Context, *LoginRequest) (*LoginResponse, error)
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
 	GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error)
@@ -142,6 +164,7 @@ type AdminServiceHandler interface {
 	CreateUser(context.Context, *CreateUserRequest) (*CreateUserResponse, error)
 	UpdateUser(context.Context, *UpdateUserRequest) (*UpdateUserResponse, error)
 	ListUserFolders(context.Context, *ListUserFoldersRequest) (*ListUserFoldersResponse, error)
+	ListTransferActivities(context.Context, *ListTransferActivitiesRequest) (*ListTransferActivitiesResponse, error)
 	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
 }
 
@@ -151,6 +174,7 @@ func RegisterAdminServiceHandler(server *connect.Server, svc AdminServiceHandler
 	adapter := adminServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: adminServiceGetSystemInfoSpec(), Handler: adapter.getSystemInfo},
+		connect.Method{Spec: adminServiceGetOverviewSpec(), Handler: adapter.getOverview},
 		connect.Method{Spec: adminServiceLoginSpec(), Handler: adapter.login},
 		connect.Method{Spec: adminServiceRefreshTokenSpec(), Handler: adapter.refreshToken},
 		connect.Method{Spec: adminServiceGetCurrentUserSpec(), Handler: adapter.getCurrentUser},
@@ -158,6 +182,7 @@ func RegisterAdminServiceHandler(server *connect.Server, svc AdminServiceHandler
 		connect.Method{Spec: adminServiceCreateUserSpec(), Handler: adapter.createUser},
 		connect.Method{Spec: adminServiceUpdateUserSpec(), Handler: adapter.updateUser},
 		connect.Method{Spec: adminServiceListUserFoldersSpec(), Handler: adapter.listUserFolders},
+		connect.Method{Spec: adminServiceListTransferActivitiesSpec(), Handler: adapter.listTransferActivities},
 		connect.Method{Spec: adminServiceLogoutSpec(), Handler: adapter.logout},
 	)
 }
@@ -167,6 +192,10 @@ type UnimplementedAdminServiceHandler struct{}
 
 func (UnimplementedAdminServiceHandler) GetSystemInfo(context.Context, *GetSystemInfoRequest) (*GetSystemInfoResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.web.v1.AdminService.GetSystemInfo is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) GetOverview(context.Context, *GetOverviewRequest) (*GetOverviewResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.web.v1.AdminService.GetOverview is not implemented")
 }
 
 func (UnimplementedAdminServiceHandler) Login(context.Context, *LoginRequest) (*LoginResponse, error) {
@@ -197,6 +226,10 @@ func (UnimplementedAdminServiceHandler) ListUserFolders(context.Context, *ListUs
 	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.web.v1.AdminService.ListUserFolders is not implemented")
 }
 
+func (UnimplementedAdminServiceHandler) ListTransferActivities(context.Context, *ListTransferActivitiesRequest) (*ListTransferActivitiesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.web.v1.AdminService.ListTransferActivities is not implemented")
+}
+
 func (UnimplementedAdminServiceHandler) Logout(context.Context, *LogoutRequest) (*LogoutResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.web.v1.AdminService.Logout is not implemented")
 }
@@ -208,6 +241,14 @@ type adminServiceClient struct {
 func (c *adminServiceClient) GetSystemInfo(ctx context.Context, req *GetSystemInfoRequest) (*GetSystemInfoResponse, error) {
 	var res GetSystemInfoResponse
 	if err := c.client.CallUnary(ctx, adminServiceGetSystemInfoSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) GetOverview(ctx context.Context, req *GetOverviewRequest) (*GetOverviewResponse, error) {
+	var res GetOverviewResponse
+	if err := c.client.CallUnary(ctx, adminServiceGetOverviewSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -269,6 +310,14 @@ func (c *adminServiceClient) ListUserFolders(ctx context.Context, req *ListUserF
 	return &res, nil
 }
 
+func (c *adminServiceClient) ListTransferActivities(ctx context.Context, req *ListTransferActivitiesRequest) (*ListTransferActivitiesResponse, error) {
+	var res ListTransferActivitiesResponse
+	if err := c.client.CallUnary(ctx, adminServiceListTransferActivitiesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
 func (c *adminServiceClient) Logout(ctx context.Context, req *LogoutRequest) (*LogoutResponse, error) {
 	var res LogoutResponse
 	if err := c.client.CallUnary(ctx, adminServiceLogoutSpec(), req, &res); err != nil {
@@ -285,6 +334,18 @@ func (h adminServiceHandler) getSystemInfo(ctx context.Context, _ connect.Spec, 
 		return err
 	}
 	res, err := h.svc.GetSystemInfo(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) getOverview(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req GetOverviewRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetOverview(ctx, &req)
 	if err != nil {
 		return err
 	}
@@ -369,6 +430,18 @@ func (h adminServiceHandler) listUserFolders(ctx context.Context, _ connect.Spec
 		return err
 	}
 	res, err := h.svc.ListUserFolders(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) listTransferActivities(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req ListTransferActivitiesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListTransferActivities(ctx, &req)
 	if err != nil {
 		return err
 	}

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"testing"
 	"time"
 
@@ -12,6 +13,34 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
 )
+
+func TestGetSystemSummary(t *testing.T) {
+	controller := gomock.NewController(t)
+	summaries := drive.NewMockSummaryDAO(controller)
+	since := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+	want := model.SystemSummary{FolderCount: 4, FileCount: 12, LogicalStorageBytes: 4096}
+	summaries.EXPECT().GetSystemSummary(gomock.Any(), since).Return(want, nil)
+
+	got, err := (&Service{summaries: summaries}).GetSystemSummary(context.Background(), since)
+	if err != nil {
+		t.Fatalf("GetSystemSummary() error = %v", err)
+	}
+	if got != want {
+		t.Fatalf("GetSystemSummary() = %#v, want %#v", got, want)
+	}
+}
+
+func TestGetSystemSummaryWrapsDAOError(t *testing.T) {
+	controller := gomock.NewController(t)
+	summaries := drive.NewMockSummaryDAO(controller)
+	wantErr := errors.New("database unavailable")
+	summaries.EXPECT().GetSystemSummary(gomock.Any(), gomock.Any()).Return(model.SystemSummary{}, wantErr)
+
+	_, err := (&Service{summaries: summaries}).GetSystemSummary(context.Background(), time.Time{})
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("GetSystemSummary() error = %v, want wrapped %v", err, wantErr)
+	}
+}
 
 func TestGetOwnerSummaryCountsRootFoldersAndFiles(t *testing.T) {
 	controller := gomock.NewController(t)

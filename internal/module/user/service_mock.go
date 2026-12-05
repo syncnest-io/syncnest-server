@@ -35,6 +35,22 @@ func (m *MockService) EXPECT() *MockServiceMockRecorder {
 	return m.recorder
 }
 
+// ChangePassword mocks base method.
+func (m *MockService) ChangePassword(ctx context.Context, accessToken, currentPassword, newPassword string) (model.User, model.TokenPair, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ChangePassword", ctx, accessToken, currentPassword, newPassword)
+	ret0, _ := ret[0].(model.User)
+	ret1, _ := ret[1].(model.TokenPair)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// ChangePassword indicates an expected call of ChangePassword.
+func (mr *MockServiceMockRecorder) ChangePassword(ctx, accessToken, currentPassword, newPassword interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChangePassword", reflect.TypeOf((*MockService)(nil).ChangePassword), ctx, accessToken, currentPassword, newPassword)
+}
+
 // Create mocks base method.
 func (m *MockService) Create(ctx context.Context, params model.CreateUserParams) (model.User, error) {
 	m.ctrl.T.Helper()

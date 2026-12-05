@@ -11,6 +11,7 @@ func Init(i do.Injector) {
 	do.ProvideValue(i, newBlobDao(dbConn))
 	do.ProvideValue(i, newEntryDao(dbConn))
 	do.ProvideValue(i, newFolderDao(dbConn))
+	do.ProvideValue(i, newSummaryDao(dbConn))
 	do.ProvideValue(i, newUploadSessionDao(dbConn))
 	do.ProvideValue(i, newUploadPartDao(dbConn))
 }

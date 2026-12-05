@@ -70,6 +70,26 @@ func (s *AuthService) GetCurrentUser(ctx context.Context, _ *desktopv1.DesktopAu
 	return &desktopv1.DesktopAuthServiceGetCurrentUserResponse{User: desktopUserToProto(currentUser)}, nil
 }
 
+func (s *AuthService) ChangePassword(ctx context.Context, request *desktopv1.DesktopAuthServiceChangePasswordRequest) (*desktopv1.DesktopAuthServiceChangePasswordResponse, error) {
+	currentUser, tokens, err := s.users.ChangePassword(ctx, bearerToken(ctx), request.GetCurrentPassword(), request.GetNewPassword())
+	if errors.Is(err, user.ErrInvalidSession) || errors.Is(err, user.ErrInvalidCredentials) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "current password is incorrect or authentication expired")
+	}
+	if errors.Is(err, user.ErrInvalidUser) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "current and new passwords must be different and non-empty")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "password change failed")
+	}
+	return &desktopv1.DesktopAuthServiceChangePasswordResponse{
+		User:                  desktopUserToProto(currentUser),
+		AccessToken:           tokens.AccessToken,
+		RefreshToken:          tokens.RefreshToken,
+		AccessTokenExpiresAt:  timestamppb.New(tokens.AccessTokenExpiresAt),
+		RefreshTokenExpiresAt: timestamppb.New(tokens.RefreshTokenExpiresAt),
+	}, nil
+}
+
 func (s *AuthService) Logout(ctx context.Context, request *desktopv1.DesktopAuthServiceLogoutRequest) (*desktopv1.DesktopAuthServiceLogoutResponse, error) {
 	if request.GetRefreshToken() == "" {
 		return &desktopv1.DesktopAuthServiceLogoutResponse{}, nil

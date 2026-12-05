@@ -8,6 +8,7 @@ import (
 	context "context"
 	io "io"
 	reflect "reflect"
+	time "time"
 
 	gomock "github.com/golang/mock/gomock"
 	model "github.com/syncnest-io/syncnest-server/internal/module/drive/model"
@@ -205,6 +206,21 @@ func (mr *MockServiceMockRecorder) GetOwnerSummary(ctx, ownerID interface{}) *go
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOwnerSummary", reflect.TypeOf((*MockService)(nil).GetOwnerSummary), ctx, ownerID)
 }
 
+// GetSystemSummary mocks base method.
+func (m *MockService) GetSystemSummary(ctx context.Context, since time.Time) (model.SystemSummary, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetSystemSummary", ctx, since)
+	ret0, _ := ret[0].(model.SystemSummary)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetSystemSummary indicates an expected call of GetSystemSummary.
+func (mr *MockServiceMockRecorder) GetSystemSummary(ctx, since interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSystemSummary", reflect.TypeOf((*MockService)(nil).GetSystemSummary), ctx, since)
+}
+
 // ListDirectory mocks base method.
 func (m *MockService) ListDirectory(ctx context.Context, ownerID, folderID int64, relativePath string) ([]model.Entry, error) {
 	m.ctrl.T.Helper()
@@ -233,6 +249,21 @@ func (m *MockService) ListRootFolders(ctx context.Context, ownerID int64) ([]mod
 func (mr *MockServiceMockRecorder) ListRootFolders(ctx, ownerID interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRootFolders", reflect.TypeOf((*MockService)(nil).ListRootFolders), ctx, ownerID)
+}
+
+// ListUploadSessions mocks base method.
+func (m *MockService) ListUploadSessions(ctx context.Context, limit int) ([]model.UploadSession, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListUploadSessions", ctx, limit)
+	ret0, _ := ret[0].([]model.UploadSession)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListUploadSessions indicates an expected call of ListUploadSessions.
+func (mr *MockServiceMockRecorder) ListUploadSessions(ctx, limit interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListUploadSessions", reflect.TypeOf((*MockService)(nil).ListUploadSessions), ctx, limit)
 }
 
 // OpenDownload mocks base method.

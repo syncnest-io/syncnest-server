@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"time"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 )
@@ -40,6 +41,8 @@ type Service interface {
 	OpenDownload(ctx context.Context, ownerID, entryID int64, revision uint64) (model.Entry, ReadSeekCloser, error)
 	GetOwnerSummary(ctx context.Context, ownerID int64) (model.OwnerSummary, error)
 	ListRootFolders(ctx context.Context, ownerID int64) ([]model.FolderSummary, error)
+	ListUploadSessions(ctx context.Context, limit int) ([]model.UploadSession, error)
+	GetSystemSummary(ctx context.Context, since time.Time) (model.SystemSummary, error)
 	PrepareUpload(ctx context.Context, params model.PrepareUploadParams) (model.UploadSession, error)
 	UploadContent(ctx context.Context, ownerID, uploadID int64, content io.Reader) error
 	CompleteUpload(ctx context.Context, ownerID, uploadID int64) (model.Entry, error)

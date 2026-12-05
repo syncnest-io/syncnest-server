@@ -4,12 +4,16 @@ import type { Timestamp } from '@bufbuild/protobuf/wkt'
 import {
   Activity,
   AlertCircle,
+  ArrowUpToLine,
+  CheckCircle2,
   ChevronDown,
   Cloud,
+  Database,
   Eye,
   EyeOff,
   Folder,
   FolderSync,
+  File,
   Gauge,
   HardDrive,
   LayoutDashboard,
@@ -21,8 +25,11 @@ import {
   RefreshCw,
   Save,
   Search,
+  Server,
   Settings,
   ShieldCheck,
+  Clock3,
+  UserCheck,
   UsersRound,
   X,
 } from '@lucide/vue'
@@ -31,7 +38,11 @@ import {
   ConnectError,
   authApi,
   directoryApi,
+  overviewApi,
+  transferApi,
   userApi,
+  type TransferActivity,
+  type GetOverviewResponse,
   type User,
   type UserFolder,
   type UserSummary,
@@ -41,13 +52,20 @@ type AuthState = 'checking' | 'anonymous' | 'authenticated'
 type LoadState = 'idle' | 'loading' | 'loaded' | 'error'
 type UserSort = 'name' | 'folders'
 type UserFormMode = 'create' | 'edit'
+type WorkspaceView = 'overview' | 'directory' | 'transfers'
+type TransferStatusFilter = 'all' | 'active' | 'completed' | 'problem'
 
 const authState = ref<AuthState>('checking')
+const activeView = ref<WorkspaceView>('overview')
+const overviewState = ref<LoadState>('idle')
 const directoryState = ref<LoadState>('idle')
 const folderState = ref<LoadState>('idle')
+const transferState = ref<LoadState>('idle')
 const user = ref<User | null>(null)
 const users = ref<UserSummary[]>([])
 const folders = ref<UserFolder[]>([])
+const transferActivities = ref<TransferActivity[]>([])
+const overview = ref<GetOverviewResponse | null>(null)
 const selectedUserId = ref('')
 const username = ref('')
 const password = ref('')
@@ -55,7 +73,11 @@ const showPassword = ref(false)
 const submitting = ref(false)
 const errorMessage = ref('')
 const directoryError = ref('')
+const transferError = ref('')
+const overviewError = ref('')
 const searchQuery = ref('')
+const transferQuery = ref('')
+const transferStatus = ref<TransferStatusFilter>('all')
 const roleFilter = ref('all')
 const userSort = ref<UserSort>('name')
 const userFormMode = ref<UserFormMode>('create')
@@ -78,6 +100,37 @@ const selectedSummary = computed(() => users.value.find((item) => item.user?.id 
 const selectedUser = computed(() => selectedSummary.value?.user)
 const selectedInitials = computed(() => userInitials(selectedUser.value))
 const totalFolderCount = computed(() => users.value.reduce((total, item) => total + item.folderCount, 0n))
+const activeTransferCount = computed(() => transferActivities.value.filter((item) => isActiveTransfer(item.status)).length)
+const completedTransferCount = computed(() => transferActivities.value.filter((item) => item.status === 'completed').length)
+const problemTransferCount = computed(() => transferActivities.value.filter((item) => isProblemTransfer(item.status)).length)
+const overviewIssueCount = computed(() => {
+  const content = overview.value?.content
+  const uploads = overview.value?.uploads
+  return Number((content?.pendingBlobCount ?? 0n)
+    + (content?.failedBlobCount ?? 0n)
+    + (uploads?.failed24hCount ?? 0n)
+    + (uploads?.expired24hCount ?? 0n))
+})
+const physicalStoragePercent = computed(() => {
+  const logical = overview.value?.content?.logicalStorageBytes ?? 0n
+  const physical = overview.value?.content?.physicalStorageBytes ?? 0n
+  if (logical === 0n) return 0
+  return Math.min(100, Math.round(Number(physical * 100n / logical)))
+})
+
+const filteredTransferActivities = computed(() => {
+  const query = transferQuery.value.trim().toLocaleLowerCase()
+  return transferActivities.value.filter((item) => {
+    const matchesQuery = !query
+      || item.fileName.toLocaleLowerCase().includes(query)
+      || item.ownerUsername.toLocaleLowerCase().includes(query)
+      || item.ownerDisplayName.toLocaleLowerCase().includes(query)
+    if (!matchesQuery || transferStatus.value === 'all') return matchesQuery
+    if (transferStatus.value === 'active') return isActiveTransfer(item.status)
+    if (transferStatus.value === 'problem') return isProblemTransfer(item.status)
+    return item.status === 'completed'
+  })
+})
 
 const filteredUsers = computed(() => {
   const query = searchQuery.value.trim().toLocaleLowerCase()
@@ -125,7 +178,7 @@ onMounted(async () => {
   try {
     user.value = await authApi.currentUser()
     authState.value = 'authenticated'
-    await loadDirectory()
+    await loadOverview()
   } catch {
     authState.value = 'anonymous'
   }
@@ -139,7 +192,7 @@ async function login() {
     user.value = await authApi.login(username.value, password.value)
     password.value = ''
     authState.value = 'authenticated'
-    await loadDirectory()
+    await loadOverview()
   } catch (error) {
     errorMessage.value = error instanceof ConnectError && error.code === Code.Unauthenticated
       ? '用户名或密码错误'
@@ -156,10 +209,52 @@ async function logout() {
     user.value = null
     users.value = []
     folders.value = []
+    transferActivities.value = []
+    overview.value = null
+    overviewState.value = 'idle'
+    transferState.value = 'idle'
+    activeView.value = 'overview'
     selectedUserId.value = ''
     username.value = ''
     password.value = ''
     authState.value = 'anonymous'
+  }
+}
+
+async function selectView(view: WorkspaceView) {
+  activeView.value = view
+  if (view === 'overview' && overviewState.value === 'idle') await loadOverview()
+  if (view === 'directory' && directoryState.value === 'idle') await loadDirectory()
+  if (view === 'transfers' && transferState.value === 'idle') await loadTransferActivities()
+}
+
+async function loadOverview() {
+  overviewState.value = 'loading'
+  overviewError.value = ''
+  try {
+    overview.value = await overviewApi.get()
+    overviewState.value = 'loaded'
+  } catch (error) {
+    overview.value = null
+    overviewState.value = 'error'
+    overviewError.value = error instanceof ConnectError && error.code === Code.PermissionDenied
+      ? '当前账户没有查看系统概览的管理员权限'
+      : '系统概览加载失败，请稍后重试'
+  }
+}
+
+async function loadTransferActivities() {
+  transferState.value = 'loading'
+  transferError.value = ''
+  try {
+    transferActivities.value = await transferApi.listActivities()
+    transferState.value = 'loaded'
+  } catch (error) {
+    transferActivities.value = []
+    transferState.value = 'error'
+    transferError.value = error instanceof ConnectError && error.code === Code.PermissionDenied
+      ? '当前账户没有查看传输活动的管理员权限'
+      : '传输活动加载失败，请稍后重试'
   }
 }
 
@@ -221,8 +316,39 @@ function userStatus(current?: User | null): string {
   return current?.status || 'enabled'
 }
 
-function statusLabel(status?: string): string {
+function userStatusLabel(status?: string): string {
   return status === 'disabled' ? '已停用' : '已启用'
+}
+
+function isActiveTransfer(status: string): boolean {
+  return status === 'initiated' || status === 'uploading' || status === 'completing'
+}
+
+function isProblemTransfer(status: string): boolean {
+  return status === 'failed' || status === 'expired' || status === 'aborted'
+}
+
+function transferStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    initiated: '等待上传',
+    uploading: '上传中',
+    completing: '正在提交',
+    completed: '已完成',
+    aborted: '已取消',
+    expired: '已过期',
+    failed: '失败',
+  }
+  return labels[status] || status || '未知'
+}
+
+function transferProgress(item: TransferActivity): number {
+  if (item.status === 'completed') return 100
+  if (item.expectedBytes === 0n) return 0
+  return Math.min(100, Number(item.transferredBytes * 100n / item.expectedBytes))
+}
+
+function transferOwner(item: TransferActivity): string {
+  return item.ownerDisplayName || item.ownerUsername || `用户 ${item.ownerId}`
 }
 
 function openCreateUser() {
@@ -320,8 +446,8 @@ function formatBytes(value?: bigint): string {
   return `${amount.toFixed(digits)} ${units[unitIndex]}`
 }
 
-function formatCount(value?: bigint): string {
-  return new Intl.NumberFormat('zh-CN').format(value ?? 0n)
+function formatCount(value?: bigint | number): string {
+  return new Intl.NumberFormat('zh-CN').format(value ?? 0)
 }
 
 function timestampDate(value?: Timestamp): Date | null {
@@ -344,6 +470,29 @@ function formatRelative(value?: Timestamp): string {
   if (difference >= 0 && difference < 86_400_000) return `${Math.floor(difference / 3_600_000)} 小时前`
   if (difference >= 0 && difference < 604_800_000) return `${Math.floor(difference / 86_400_000)} 天前`
   return formatDate(value)
+}
+
+function formatDateTime(value?: Timestamp): string {
+  const date = timestampDate(value)
+  if (!date) return '—'
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+}
+
+function formatUptime(value?: Timestamp): string {
+  const startedAt = timestampDate(value)
+  if (!startedAt) return '暂无启动信息'
+  const totalMinutes = Math.max(0, Math.floor((Date.now() - startedAt.getTime()) / 60_000))
+  const days = Math.floor(totalMinutes / 1440)
+  const hours = Math.floor((totalMinutes % 1440) / 60)
+  const minutes = totalMinutes % 60
+  if (days > 0) return `${days} 天 ${hours} 小时`
+  if (hours > 0) return `${hours} 小时 ${minutes} 分钟`
+  return `${minutes} 分钟`
 }
 </script>
 
@@ -392,9 +541,9 @@ function formatRelative(value?: Timestamp): string {
       <div class="brand-lockup sidebar-brand"><div class="brand-mark"><Cloud :size="22" /></div><div><strong>SyncNest</strong><span>管理控制台</span></div></div>
       <nav aria-label="主导航">
         <span class="nav-label">工作区</span>
-        <a class="nav-item" href="#" @click.prevent><LayoutDashboard :size="18" />概览</a>
-        <a class="nav-item nav-item-active" href="#directory" aria-current="page"><UsersRound :size="18" />用户与文件夹<span v-if="users.length" class="nav-count">{{ users.length }}</span></a>
-        <a class="nav-item" href="#" @click.prevent><Activity :size="18" />传输活动</a>
+        <a class="nav-item" :class="{ 'nav-item-active': activeView === 'overview' }" href="#overview" :aria-current="activeView === 'overview' ? 'page' : undefined" @click.prevent="selectView('overview')"><LayoutDashboard :size="18" />概览<span v-if="overviewIssueCount" class="nav-count nav-count-alert">{{ overviewIssueCount }}</span></a>
+        <a class="nav-item" :class="{ 'nav-item-active': activeView === 'directory' }" href="#directory" :aria-current="activeView === 'directory' ? 'page' : undefined" @click.prevent="selectView('directory')"><UsersRound :size="18" />用户与文件夹<span v-if="users.length" class="nav-count">{{ users.length }}</span></a>
+        <a class="nav-item" :class="{ 'nav-item-active': activeView === 'transfers' }" href="#transfers" :aria-current="activeView === 'transfers' ? 'page' : undefined" @click.prevent="selectView('transfers')"><Activity :size="18" />传输活动<span v-if="activeTransferCount" class="nav-count">{{ activeTransferCount }}</span></a>
         <span class="nav-label nav-label-spaced">系统</span>
         <a class="nav-item" href="#" @click.prevent><Gauge :size="18" />服务状态</a>
         <a class="nav-item" href="#" @click.prevent><Settings :size="18" />设置</a>
@@ -406,7 +555,64 @@ function formatRelative(value?: Timestamp): string {
       </div>
     </aside>
 
-    <main id="directory" class="workspace">
+    <main v-if="activeView === 'overview'" id="overview" class="workspace overview-workspace">
+      <header class="topbar">
+        <div><span class="eyebrow">系统快照</span><h1>概览</h1><p>集中查看账户、内容存储和上传运行情况</p></div>
+        <div class="topbar-actions"><button class="secondary-button overview-refresh" type="button" :disabled="overviewState === 'loading'" @click="loadOverview"><LoaderCircle v-if="overviewState === 'loading'" class="spin" :size="16" /><RefreshCw v-else :size="16" />刷新数据</button></div>
+      </header>
+
+      <section v-if="overviewState === 'loading'" class="directory-message" aria-live="polite"><LoaderCircle class="spin" :size="22" /><div><strong>正在加载系统概览</strong><span>正在聚合账户、存储和上传状态</span></div></section>
+      <section v-else-if="overviewState === 'error'" class="directory-message directory-message-error" role="alert"><AlertCircle :size="22" /><div><strong>{{ overviewError }}</strong><span>请检查服务状态或管理员权限</span></div><button class="secondary-button" type="button" @click="loadOverview"><RefreshCw :size="16" />重试</button></section>
+
+      <template v-else-if="overview">
+        <section class="overview-hero-metrics" aria-label="核心指标">
+          <article><span class="metric-icon metric-icon-green"><UsersRound :size="19" /></span><div><small>用户总数</small><strong>{{ formatCount(overview.users?.totalCount) }}</strong><span>{{ formatCount(overview.users?.enabledCount) }} 个已启用</span></div></article>
+          <article><span class="metric-icon metric-icon-blue"><File :size="19" /></span><div><small>文件总数</small><strong>{{ formatCount(overview.content?.fileCount) }}</strong><span>{{ formatCount(overview.content?.folderCount) }} 个同步文件夹</span></div></article>
+          <article><span class="metric-icon metric-icon-amber"><HardDrive :size="19" /></span><div><small>逻辑存储</small><strong>{{ formatBytes(overview.content?.logicalStorageBytes) }}</strong><span>{{ formatCount(overview.content?.blobCount) }} 个就绪 Blob</span></div></article>
+          <article :class="{ 'overview-metric-warning': overviewIssueCount > 0 }"><span class="metric-icon" :class="overviewIssueCount > 0 ? 'metric-icon-red' : 'metric-icon-green'"><AlertCircle v-if="overviewIssueCount > 0" :size="19" /><CheckCircle2 v-else :size="19" /></span><div><small>需要关注</small><strong>{{ formatCount(overviewIssueCount) }}</strong><span>{{ overviewIssueCount ? '存在待检查项目' : '当前未发现异常' }}</span></div></article>
+        </section>
+
+        <div class="overview-grid">
+          <section class="overview-panel storage-panel" aria-labelledby="storage-overview-title">
+            <header class="overview-panel-heading"><div><span class="panel-kicker">存储</span><h2 id="storage-overview-title">空间与去重</h2></div><Database :size="19" /></header>
+            <div class="storage-comparison">
+              <div class="storage-value"><span>逻辑文件用量</span><strong>{{ formatBytes(overview.content?.logicalStorageBytes) }}</strong></div>
+              <div class="storage-value"><span>实际 Blob 占用</span><strong>{{ formatBytes(overview.content?.physicalStorageBytes) }}</strong></div>
+              <div class="storage-track" aria-hidden="true"><i :style="{ width: `${physicalStoragePercent}%` }"></i></div>
+              <p>实际占逻辑用量的 {{ physicalStoragePercent }}%，已通过内容复用节省 <strong>{{ formatBytes(overview.content?.deduplicatedBytes) }}</strong></p>
+            </div>
+            <dl class="storage-states"><div><dt>就绪 Blob</dt><dd>{{ formatCount(overview.content?.blobCount) }}</dd></div><div><dt>等待处理</dt><dd>{{ formatCount(overview.content?.pendingBlobCount) }}</dd></div><div><dt>删除中</dt><dd>{{ formatCount(overview.content?.deletingBlobCount) }}</dd></div></dl>
+          </section>
+
+          <section class="overview-panel upload-panel" aria-labelledby="upload-overview-title">
+            <header class="overview-panel-heading"><div><span class="panel-kicker">最近 24 小时</span><h2 id="upload-overview-title">上传运行情况</h2></div><Activity :size="19" /></header>
+            <div class="upload-primary"><span class="metric-icon metric-icon-blue"><Clock3 :size="18" /></span><div><strong>{{ formatCount(overview.uploads?.activeCount) }}</strong><span>当前进行中的上传</span></div></div>
+            <dl class="upload-outcomes"><div><dt><i class="outcome-dot outcome-good"></i>已完成</dt><dd>{{ formatCount(overview.uploads?.completed24hCount) }}</dd></div><div><dt><i class="outcome-dot outcome-bad"></i>失败</dt><dd>{{ formatCount(overview.uploads?.failed24hCount) }}</dd></div><div><dt><i class="outcome-dot outcome-muted"></i>已过期</dt><dd>{{ formatCount(overview.uploads?.expired24hCount) }}</dd></div><div><dt><i class="outcome-dot outcome-muted"></i>已取消</dt><dd>{{ formatCount(overview.uploads?.aborted24hCount) }}</dd></div></dl>
+            <button class="overview-link-button" type="button" @click="selectView('transfers')">查看传输活动<ArrowUpToLine :size="15" /></button>
+          </section>
+
+          <section class="overview-panel attention-panel" aria-labelledby="attention-title">
+            <header class="overview-panel-heading"><div><span class="panel-kicker">待处理</span><h2 id="attention-title">异常提醒</h2></div><AlertCircle :size="19" /></header>
+            <div v-if="overviewIssueCount === 0" class="overview-empty-state"><CheckCircle2 :size="24" /><strong>运行正常</strong><span>当前没有失败 Blob 或上传异常</span></div>
+            <div v-else class="attention-list">
+              <button v-if="overview.content?.failedBlobCount" type="button"><span class="attention-icon"><Database :size="16" /></span><span><strong>{{ formatCount(overview.content.failedBlobCount) }} 个 Blob 处理失败</strong><small>需要检查对象存储和校验日志</small></span><AlertCircle :size="16" /></button>
+              <button v-if="overview.content?.pendingBlobCount" type="button"><span class="attention-icon attention-icon-warn"><Clock3 :size="16" /></span><span><strong>{{ formatCount(overview.content.pendingBlobCount) }} 个 Blob 等待就绪</strong><small>持续积压时应检查上传完成流程</small></span><Clock3 :size="16" /></button>
+              <button v-if="overview.uploads?.failed24hCount" type="button" @click="selectView('transfers')"><span class="attention-icon"><ArrowUpToLine :size="16" /></span><span><strong>{{ formatCount(overview.uploads.failed24hCount) }} 个上传在 24 小时内失败</strong><small>打开传输活动查看具体文件和用户</small></span><Activity :size="16" /></button>
+              <button v-if="overview.uploads?.expired24hCount" type="button" @click="selectView('transfers')"><span class="attention-icon attention-icon-warn"><Clock3 :size="16" /></span><span><strong>{{ formatCount(overview.uploads.expired24hCount) }} 个上传已过期</strong><small>可能由客户端中断或网络问题导致</small></span><Activity :size="16" /></button>
+            </div>
+          </section>
+
+          <section class="overview-panel system-panel" aria-labelledby="system-title">
+            <header class="overview-panel-heading"><div><span class="panel-kicker">服务</span><h2 id="system-title">运行状态</h2></div><Server :size="19" /></header>
+            <div class="system-health"><span class="health-indicator"></span><div><strong>服务运行正常</strong><span>{{ overview.system?.serviceName || 'syncnest-admin' }}</span></div></div>
+            <dl class="system-facts"><div><dt>版本</dt><dd>{{ overview.system?.version || 'development' }}</dd></div><div><dt>已运行</dt><dd>{{ formatUptime(overview.system?.startedAt) }}</dd></div><div><dt>启动时间</dt><dd>{{ formatDateTime(overview.system?.startedAt) }}</dd></div><div><dt>管理员</dt><dd><UserCheck :size="14" />{{ formatCount(overview.users?.adminCount) }}</dd></div></dl>
+          </section>
+        </div>
+        <p class="overview-generated">统计生成于 {{ formatDateTime(overview.generatedAt) }}</p>
+      </template>
+    </main>
+
+    <main v-else-if="activeView === 'directory'" id="directory" class="workspace">
       <header class="topbar">
         <div><span class="eyebrow">管理</span><h1>用户与文件夹</h1><p>查看用户账户、已添加文件夹和内容使用情况</p></div>
         <div class="topbar-actions">
@@ -434,7 +640,7 @@ function formatRelative(value?: Timestamp): string {
             <button v-for="item in filteredUsers" :key="item.user?.id" class="user-row" :class="{ 'user-row-selected': item.user?.id === selectedUserId, 'user-row-disabled': userStatus(item.user) === 'disabled' }" type="button" @click="selectUser(item.user?.id || '')">
               <span class="avatar">{{ userInitials(item.user) }}</span>
               <span class="user-copy"><strong>{{ item.user?.displayName || item.user?.username }}</strong><small>@{{ item.user?.username }}</small></span>
-              <span class="user-meta"><span>{{ formatCount(item.folderCount) }} 个文件夹</span><small>{{ roleLabel(item.user?.role) }} · {{ statusLabel(userStatus(item.user)) }}</small></span>
+              <span class="user-meta"><span>{{ formatCount(item.folderCount) }} 个文件夹</span><small>{{ roleLabel(item.user?.role) }} · {{ userStatusLabel(userStatus(item.user)) }}</small></span>
             </button>
           </div>
           <div v-else class="panel-empty">没有匹配的用户</div>
@@ -444,7 +650,7 @@ function formatRelative(value?: Timestamp): string {
         <div v-if="selectedSummary" class="detail-panel">
           <section class="profile-band" aria-labelledby="selected-user">
             <div class="profile-identity"><span class="avatar avatar-large">{{ selectedInitials }}</span><div><div class="name-line"><h2 id="selected-user">{{ selectedUser?.displayName || selectedUser?.username }}</h2><span class="role-badge"><ShieldCheck :size="14" />{{ roleLabel(selectedUser?.role) }}</span></div><p>@{{ selectedUser?.username }} · ID {{ selectedUser?.id }}</p></div><button class="profile-edit-button" type="button" title="编辑用户" aria-label="编辑用户" @click="openEditUser"><Pencil :size="16" /></button></div>
-            <dl class="profile-facts"><div><dt>账户状态</dt><dd :class="userStatus(selectedUser) === 'disabled' ? 'status-muted' : 'status-good'"><span></span>{{ statusLabel(userStatus(selectedUser)) }}</dd></div><div><dt>创建时间</dt><dd>{{ formatDate(selectedSummary.createdAt) }}</dd></div><div><dt>内容更新</dt><dd>{{ formatRelative(selectedSummary.lastContentUpdatedAt) }}</dd></div></dl>
+            <dl class="profile-facts"><div><dt>账户状态</dt><dd :class="userStatus(selectedUser) === 'disabled' ? 'status-muted' : 'status-good'"><span></span>{{ userStatusLabel(userStatus(selectedUser)) }}</dd></div><div><dt>创建时间</dt><dd>{{ formatDate(selectedSummary.createdAt) }}</dd></div><div><dt>内容更新</dt><dd>{{ formatRelative(selectedSummary.lastContentUpdatedAt) }}</dd></div></dl>
           </section>
 
           <section class="metrics" aria-label="用户存储概况">
@@ -469,6 +675,47 @@ function formatRelative(value?: Timestamp): string {
         </div>
 
         <div v-else class="detail-empty"><UsersRound :size="26" /><strong>暂无用户</strong><span>创建用户后，其文件夹信息会显示在这里</span></div>
+      </section>
+    </main>
+
+    <main v-else id="transfers" class="workspace transfer-workspace">
+      <header class="topbar transfer-topbar">
+        <div><span class="eyebrow">运行记录</span><h1>传输活动</h1><p>查看桌面客户端最近的文件上传进度与结果</p></div>
+        <div class="topbar-actions">
+          <label class="global-search"><Search :size="17" /><input v-model="transferQuery" type="search" placeholder="搜索文件或用户" aria-label="搜索传输活动" /></label>
+          <label class="role-filter"><select v-model="transferStatus" aria-label="按传输状态筛选"><option value="all">全部状态</option><option value="active">进行中</option><option value="completed">已完成</option><option value="problem">异常</option></select><ChevronDown :size="15" aria-hidden="true" /></label>
+          <button class="secondary-button transfer-refresh" type="button" :disabled="transferState === 'loading'" @click="loadTransferActivities"><LoaderCircle v-if="transferState === 'loading'" class="spin" :size="16" /><RefreshCw v-else :size="16" />刷新</button>
+        </div>
+      </header>
+
+      <div class="overview-strip transfer-notice">
+        <div class="overview-copy"><span class="live-dot"></span><strong>上传活动</strong><span>显示最近 {{ transferActivities.length }} 条记录</span></div>
+        <span>下载审计尚未启用</span>
+      </div>
+
+      <section class="transfer-metrics" aria-label="传输活动概况">
+        <div><span class="metric-icon metric-icon-blue"><Activity :size="18" /></span><span><strong>{{ formatCount(transferActivities.length) }}</strong><small>最近记录</small></span></div>
+        <div><span class="metric-icon metric-icon-amber"><Clock3 :size="18" /></span><span><strong>{{ formatCount(activeTransferCount) }}</strong><small>进行中</small></span></div>
+        <div><span class="metric-icon metric-icon-green"><CheckCircle2 :size="18" /></span><span><strong>{{ formatCount(completedTransferCount) }}</strong><small>已完成</small></span></div>
+        <div><span class="metric-icon metric-icon-red"><AlertCircle :size="18" /></span><span><strong>{{ formatCount(problemTransferCount) }}</strong><small>异常或取消</small></span></div>
+      </section>
+
+      <section v-if="transferState === 'loading'" class="directory-message" aria-live="polite"><LoaderCircle class="spin" :size="22" /><div><strong>正在加载传输活动</strong><span>正在读取最近的上传会话</span></div></section>
+      <section v-else-if="transferState === 'error'" class="directory-message directory-message-error" role="alert"><AlertCircle :size="22" /><div><strong>{{ transferError }}</strong><span>请检查服务状态或管理员权限</span></div><button class="secondary-button" type="button" @click="loadTransferActivities"><RefreshCw :size="16" />重试</button></section>
+      <section v-else class="transfer-section" aria-labelledby="transfer-list-title">
+        <header class="transfer-section-heading"><div><h2 id="transfer-list-title">最近活动</h2><p>按创建时间从新到旧排列</p></div><span>{{ filteredTransferActivities.length }} 条</span></header>
+        <div v-if="!filteredTransferActivities.length" class="transfer-empty"><ArrowUpToLine :size="25" /><strong>{{ transferActivities.length ? '没有匹配的活动' : '暂无上传活动' }}</strong><span>{{ transferActivities.length ? '尝试调整搜索词或状态筛选' : '桌面客户端开始上传后，任务会显示在这里' }}</span></div>
+        <div v-else class="transfer-table" role="table" aria-label="传输活动列表">
+          <div class="transfer-table-head" role="row"><span role="columnheader">文件</span><span role="columnheader">用户</span><span role="columnheader">进度</span><span role="columnheader">大小</span><span role="columnheader">创建时间</span><span role="columnheader">状态</span></div>
+          <div v-for="item in filteredTransferActivities" :key="item.id" class="transfer-row" role="row">
+            <div class="transfer-file" role="cell"><span class="transfer-file-icon"><ArrowUpToLine :size="18" /></span><span><strong>{{ item.fileName || '未命名文件' }}</strong><small>上传 ID {{ item.id }} · 文件夹 {{ item.folderId }}</small></span></div>
+            <div class="transfer-owner" role="cell"><strong>{{ transferOwner(item) }}</strong><small>@{{ item.ownerUsername || item.ownerId }}</small></div>
+            <div class="transfer-progress" role="cell"><div><i :style="{ width: `${transferProgress(item)}%` }"></i></div><span>{{ transferProgress(item) }}%</span></div>
+            <span class="tabular transfer-size" role="cell">{{ formatBytes(item.transferredBytes) }} / {{ formatBytes(item.expectedBytes) }}</span>
+            <span class="transfer-time" role="cell" :title="formatDateTime(item.createdAt)">{{ formatRelative(item.createdAt) }}</span>
+            <span role="cell"><span class="transfer-status" :class="`transfer-status-${item.status}`"><i></i>{{ transferStatusLabel(item.status) }}</span></span>
+          </div>
+        </div>
       </section>
     </main>
 

@@ -3,10 +3,15 @@ package drive
 
 import (
 	"context"
+	"time"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
 )
+
+type SummaryDAO interface {
+	GetSystemSummary(ctx context.Context, since time.Time) (model.SystemSummary, error)
+}
 
 type BlobDAO interface {
 	Create(ctx context.Context, m *model.Blob, opts ...db.Option) error

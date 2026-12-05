@@ -1,6 +1,6 @@
 import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
-import { AdminService, type User, type UserFolder, type UserSummary } from './gen/web/v1/admin_pb'
+import { AdminService, type GetOverviewResponse, type TransferActivity, type User, type UserFolder, type UserSummary } from './gen/web/v1/admin_pb'
 
 const accessTokenKey = 'syncnest_access_token'
 const refreshTokenKey = 'syncnest_refresh_token'
@@ -108,6 +108,12 @@ export const directoryApi = {
   },
 }
 
+export const overviewApi = {
+  async get(): Promise<GetOverviewResponse> {
+    return authenticatedClient.getOverview({})
+  },
+}
+
 export const userApi = {
   async createUser(input: {
     username: string
@@ -131,5 +137,12 @@ export const userApi = {
   },
 }
 
+export const transferApi = {
+  async listActivities(limit = 200): Promise<TransferActivity[]> {
+    const response = await authenticatedClient.listTransferActivities({ limit })
+    return response.activities
+  },
+}
+
 export { Code, ConnectError }
-export type { User, UserFolder, UserSummary }
+export type { GetOverviewResponse, TransferActivity, User, UserFolder, UserSummary }

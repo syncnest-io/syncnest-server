@@ -7,11 +7,50 @@ package drive
 import (
 	context "context"
 	reflect "reflect"
+	time "time"
 
 	gomock "github.com/golang/mock/gomock"
 	model "github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	db "github.com/syncnest-io/syncnest-server/pkg/db"
 )
+
+// MockSummaryDAO is a mock of SummaryDAO interface.
+type MockSummaryDAO struct {
+	ctrl     *gomock.Controller
+	recorder *MockSummaryDAOMockRecorder
+}
+
+// MockSummaryDAOMockRecorder is the mock recorder for MockSummaryDAO.
+type MockSummaryDAOMockRecorder struct {
+	mock *MockSummaryDAO
+}
+
+// NewMockSummaryDAO creates a new mock instance.
+func NewMockSummaryDAO(ctrl *gomock.Controller) *MockSummaryDAO {
+	mock := &MockSummaryDAO{ctrl: ctrl}
+	mock.recorder = &MockSummaryDAOMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockSummaryDAO) EXPECT() *MockSummaryDAOMockRecorder {
+	return m.recorder
+}
+
+// GetSystemSummary mocks base method.
+func (m *MockSummaryDAO) GetSystemSummary(ctx context.Context, since time.Time) (model.SystemSummary, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetSystemSummary", ctx, since)
+	ret0, _ := ret[0].(model.SystemSummary)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetSystemSummary indicates an expected call of GetSystemSummary.
+func (mr *MockSummaryDAOMockRecorder) GetSystemSummary(ctx, since interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSystemSummary", reflect.TypeOf((*MockSummaryDAO)(nil).GetSystemSummary), ctx, since)
+}
 
 // MockBlobDAO is a mock of BlobDAO interface.
 type MockBlobDAO struct {

@@ -40,6 +40,7 @@ func TestDesktopAuthenticationRPCs(t *testing.T) {
 	users.EXPECT().Login(gomock.Any(), "desktop-user", "secret").Return(currentUser, loginTokens, nil)
 	users.EXPECT().Current(gomock.Any(), "access-token").Return(currentUser, nil)
 	users.EXPECT().Refresh(gomock.Any(), "refresh-token").Return(refreshedTokens, nil)
+	users.EXPECT().ChangePassword(gomock.Any(), "access-token", "secret", "new-secret").Return(currentUser, refreshedTokens, nil)
 	users.EXPECT().Logout(gomock.Any(), "next-refresh-token").Return(nil)
 
 	client := newDesktopAuthClient(&AuthService{users: users})
@@ -64,6 +65,16 @@ func TestDesktopAuthenticationRPCs(t *testing.T) {
 	}
 	if _, err := client.Logout(context.Background(), &desktopv1.DesktopAuthServiceLogoutRequest{RefreshToken: "next-refresh-token"}); err != nil {
 		t.Fatalf("Logout() error = %v", err)
+	}
+
+	changeContext, changeCall := connect.NewClientContext(context.Background())
+	changeCall.RequestHeader().Set("Authorization", "Bearer access-token")
+	changeResponse, err := client.ChangePassword(changeContext, &desktopv1.DesktopAuthServiceChangePasswordRequest{
+		CurrentPassword: "secret",
+		NewPassword:     "new-secret",
+	})
+	if err != nil || changeResponse.GetAccessToken() != "next-access-token" || changeResponse.GetRefreshToken() != "next-refresh-token" {
+		t.Fatalf("ChangePassword() = %#v, %v", changeResponse, err)
 	}
 }
 

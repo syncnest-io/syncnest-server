@@ -78,6 +78,38 @@ func (s *Service) ListRootFolders(ctx context.Context, ownerID int64) ([]model.F
 	return result, nil
 }
 
+func (s *Service) ListUploadSessions(ctx context.Context, limit int) ([]model.UploadSession, error) {
+	if limit <= 0 {
+		limit = 100
+	} else if limit > 200 {
+		limit = 200
+	}
+	stored, err := s.uploadSessions.Find(
+		ctx,
+		nil,
+		db.WithOrder("-created_at,-id", []string{"created_at", "id"}),
+		db.WithPaging(1, int64(limit)),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list upload sessions: %w", err)
+	}
+	sessions := make([]model.UploadSession, 0, len(stored))
+	for _, session := range stored {
+		if session != nil {
+			sessions = append(sessions, *session)
+		}
+	}
+	return sessions, nil
+}
+
+func (s *Service) GetSystemSummary(ctx context.Context, since time.Time) (model.SystemSummary, error) {
+	summary, err := s.summaries.GetSystemSummary(ctx, since)
+	if err != nil {
+		return model.SystemSummary{}, fmt.Errorf("get drive system summary: %w", err)
+	}
+	return summary, nil
+}
+
 func (s *Service) findOwnerFolders(ctx context.Context, ownerID int64) ([]*model.Folder, error) {
 	if ownerID <= 0 {
 		return nil, fmt.Errorf("%w: owner is required", drive.ErrInvalidFolder)

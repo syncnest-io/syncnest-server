@@ -113,6 +113,45 @@ func TestServiceRejectsInvalidPassword(t *testing.T) {
 	}
 }
 
+func TestServiceChangesPasswordAndReplacesSession(t *testing.T) {
+	service := newTestService(t)
+	_, tokens, err := service.Login(context.Background(), "admin", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	changed, replacement, err := service.ChangePassword(context.Background(), tokens.AccessToken, "secret", "new-secret")
+	if err != nil {
+		t.Fatalf("ChangePassword() error = %v", err)
+	}
+	if changed.SessionVersion != 2 || replacement.AccessToken == "" || replacement.RefreshToken == "" {
+		t.Fatalf("ChangePassword() = %#v, %#v", changed, replacement)
+	}
+	if _, err := service.Current(context.Background(), tokens.AccessToken); !errors.Is(err, user.ErrInvalidSession) {
+		t.Fatalf("Current(old token) error = %v, want ErrInvalidSession", err)
+	}
+	if _, err := service.Current(context.Background(), replacement.AccessToken); err != nil {
+		t.Fatalf("Current(replacement token) error = %v", err)
+	}
+	if _, _, err := service.Login(context.Background(), "admin", "secret"); !errors.Is(err, user.ErrInvalidCredentials) {
+		t.Fatalf("Login(old password) error = %v, want ErrInvalidCredentials", err)
+	}
+	if _, _, err := service.Login(context.Background(), "admin", "new-secret"); err != nil {
+		t.Fatalf("Login(new password) error = %v", err)
+	}
+}
+
+func TestServiceRejectsIncorrectCurrentPassword(t *testing.T) {
+	service := newTestService(t)
+	_, tokens, err := service.Login(context.Background(), "admin", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := service.ChangePassword(context.Background(), tokens.AccessToken, "wrong", "new-secret"); !errors.Is(err, user.ErrInvalidCredentials) {
+		t.Fatalf("ChangePassword() error = %v, want ErrInvalidCredentials", err)
+	}
+}
+
 func TestInitProvidesService(t *testing.T) {
 	injector := do.New()
 	do.ProvideValue(injector, config.Config{
@@ -162,6 +201,17 @@ func newTestService(t *testing.T) *Service {
 				return nil, gorm.ErrRecordNotFound
 			}
 			return stored, nil
+		},
+	).AnyTimes()
+	users.EXPECT().UpdateOne(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, _ *model.User, update map[string]any) error {
+			if passwordHash, ok := update["password_hash"].([]byte); ok {
+				stored.PasswordHash = passwordHash
+			}
+			if sessionVersion, ok := update["session_version"].(uint64); ok {
+				stored.SessionVersion = sessionVersion
+			}
+			return nil
 		},
 	).AnyTimes()
 

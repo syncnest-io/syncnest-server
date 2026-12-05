@@ -98,6 +98,59 @@ func (s *Service) Current(ctx context.Context, accessToken string) (model.User, 
 	return s.loadSessionUser(ctx, claims)
 }
 
+func (s *Service) ChangePassword(ctx context.Context, accessToken, currentPassword, newPassword string) (model.User, model.TokenPair, error) {
+	if err := ctx.Err(); err != nil {
+		return model.User{}, model.TokenPair{}, err
+	}
+	if currentPassword == "" || newPassword == "" || currentPassword == newPassword {
+		return model.User{}, model.TokenPair{}, user.ErrInvalidUser
+	}
+
+	claims, err := s.parseToken(accessToken, accessTokenType)
+	if err != nil {
+		return model.User{}, model.TokenPair{}, user.ErrInvalidSession
+	}
+	stored, err := s.loadSessionUser(ctx, claims)
+	if err != nil {
+		return model.User{}, model.TokenPair{}, err
+	}
+	if bcrypt.CompareHashAndPassword(stored.PasswordHash, []byte(currentPassword)) != nil {
+		return model.User{}, model.TokenPair{}, user.ErrInvalidCredentials
+	}
+
+	passwordHash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return model.User{}, model.TokenPair{}, fmt.Errorf("hash password: %w", err)
+	}
+	nextSessionVersion := effectiveSessionVersion(stored.SessionVersion) + 1
+	sessionID, err := newTokenID()
+	if err != nil {
+		return model.User{}, model.TokenPair{}, err
+	}
+	tokens, refreshTokenID, err := s.issueTokenPair(stored.Username, sessionID)
+	if err != nil {
+		return model.User{}, model.TokenPair{}, err
+	}
+	nextSession := model.SessionCache{
+		Username:       stored.Username,
+		RefreshTokenID: refreshTokenID,
+		SessionVersion: nextSessionVersion,
+	}
+	if err := s.sessions.Create(ctx, sessionID, nextSession, refreshTokenTTL); err != nil {
+		return model.User{}, model.TokenPair{}, fmt.Errorf("store replacement session: %w", err)
+	}
+	if err := s.users.UpdateOne(ctx, &stored, map[string]any{
+		"password_hash":   passwordHash,
+		"session_version": nextSessionVersion,
+	}); err != nil {
+		_ = s.sessions.Delete(ctx, sessionID)
+		return model.User{}, model.TokenPair{}, fmt.Errorf("change password: %w", err)
+	}
+	stored.PasswordHash = passwordHash
+	stored.SessionVersion = nextSessionVersion
+	return stored, tokens, nil
+}
+
 func (s *Service) loadSessionUser(ctx context.Context, claims *tokenClaims) (model.User, error) {
 	state, err := s.loadSession(ctx, claims)
 	if err != nil {
