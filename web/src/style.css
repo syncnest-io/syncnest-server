@@ -24,7 +24,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
   letter-spacing: 0;
 }
@@ -783,6 +784,38 @@ a:focus-visible {
   padding-top: 19px;
 }
 
+.topbar-primary,
+.dialog-primary,
+.dialog-cancel {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.topbar-primary,
+.dialog-primary {
+  color: #ffffff;
+  border: 1px solid #176848;
+  background: #1e7d59;
+}
+
+.topbar-primary:hover,
+.dialog-primary:hover:not(:disabled) {
+  background: #176848;
+}
+
+.dialog-primary:disabled {
+  cursor: wait;
+  opacity: 0.68;
+}
+
 .global-search {
   width: 282px;
   height: 40px;
@@ -1031,6 +1064,15 @@ a:focus-visible {
   box-shadow: inset 3px 0 #1e7d59;
 }
 
+.user-row-disabled .avatar {
+  color: #68726e;
+  background: #e1e5e3;
+}
+
+.user-row-disabled .user-copy strong {
+  color: #67716d;
+}
+
 .user-copy {
   min-width: 0;
   flex: 1;
@@ -1121,6 +1163,31 @@ a:focus-visible {
   gap: 15px;
 }
 
+.profile-identity > div {
+  min-width: 0;
+}
+
+.profile-edit-button {
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: #53605a;
+  border: 1px solid #d2d8d5;
+  border-radius: 6px;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.profile-edit-button:hover {
+  color: #176848;
+  border-color: #a9cdbd;
+  background: #f2f8f5;
+}
+
 .avatar-large {
   width: 58px;
   height: 58px;
@@ -1200,6 +1267,21 @@ a:focus-visible {
   flex: 0 0 auto;
   border-radius: 50%;
   background: #2e9a6f;
+}
+
+.status-muted {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #7c554f !important;
+}
+
+.status-muted span {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #b26559;
 }
 
 .metrics {
@@ -1444,6 +1526,233 @@ a:focus-visible {
   font-size: 11px;
 }
 
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  background: rgba(18, 31, 26, 0.54);
+}
+
+.user-dialog {
+  width: min(100%, 520px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  border: 1px solid #cfd6d2;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgba(15, 31, 24, 0.24);
+}
+
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 26px 20px;
+  border-bottom: 1px solid #e1e5e3;
+}
+
+.dialog-header .eyebrow {
+  margin-bottom: 6px;
+}
+
+.dialog-header h2 {
+  margin: 0;
+  color: #1c2722;
+  font-size: 21px;
+}
+
+.dialog-header p {
+  margin: 7px 0 0;
+  color: #737d78;
+  font-size: 12px;
+}
+
+.user-form {
+  padding: 22px 26px 24px;
+}
+
+.dialog-fields .field-group {
+  margin-bottom: 17px;
+}
+
+.dialog-fields .field-group label span {
+  margin-left: 7px;
+  color: #8b9490;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.dialog-fields .input-wrap {
+  height: 44px;
+}
+
+.dialog-fields .input-wrap:has(input:disabled) {
+  color: #9aa39f;
+  background: #f2f4f3;
+}
+
+.dialog-fields input:disabled {
+  color: #69736f;
+  cursor: not-allowed;
+}
+
+.form-fieldset {
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+
+.form-fieldset legend {
+  margin-bottom: 8px;
+  color: #303a36;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.segmented-control {
+  height: 42px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #ccd3d0;
+  border-radius: 6px;
+  background: #f2f4f3;
+}
+
+.segmented-control button {
+  color: #68726e;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.segmented-control button.active {
+  color: #1c5f47;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(26, 46, 37, 0.12);
+}
+
+.segmented-control.control-disabled,
+.segmented-control button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.status-control {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px 12px;
+  border: 1px solid #d8ddda;
+  border-radius: 6px;
+  background: #fafbfa;
+}
+
+.status-control strong,
+.status-control div > span {
+  display: block;
+}
+
+.status-control strong {
+  color: #303a36;
+  font-size: 13px;
+}
+
+.status-control div > span {
+  margin-top: 4px;
+  color: #7c8681;
+  font-size: 10px;
+}
+
+.switch {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  flex: 0 0 auto;
+}
+
+.switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.switch > span {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: #aab2ae;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.switch > span::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(21, 38, 30, 0.24);
+  content: "";
+  transition: transform 0.15s ease;
+}
+
+.switch input:checked + span {
+  background: #1e7d59;
+}
+
+.switch input:checked + span::after {
+  transform: translateX(18px);
+}
+
+.switch input:focus-visible + span {
+  outline: 3px solid rgba(30, 125, 89, 0.2);
+  outline-offset: 2px;
+}
+
+.switch input:disabled + span {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.dialog-error {
+  margin: 18px 0 0;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #e3e7e5;
+}
+
+.dialog-cancel {
+  color: #46524c;
+  border: 1px solid #cbd2cf;
+  background: #ffffff;
+}
+
+.dialog-cancel:hover {
+  background: #f5f7f6;
+}
+
 @media (max-width: 1220px) {
   .workspace {
     padding-right: 28px;
@@ -1655,6 +1964,10 @@ a:focus-visible {
     width: 100%;
   }
 
+  .topbar-primary {
+    width: 100%;
+  }
+
   .role-filter select {
     width: 100%;
   }
@@ -1674,5 +1987,25 @@ a:focus-visible {
   .name-line {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .dialog-backdrop {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .user-dialog {
+    width: 100%;
+    max-height: 94vh;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 8px 8px 0 0;
+  }
+
+  .dialog-header,
+  .user-form {
+    padding-right: 19px;
+    padding-left: 19px;
   }
 }

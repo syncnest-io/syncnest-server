@@ -79,7 +79,7 @@ func TestSessionCacheDaoUsesHashedKeyAndStableEncoding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("cache Get() error = %v", err)
 	}
-	if got, want := string(value), `{"username":"admin","refresh_token_id":"refresh-1"}`; got != want {
+	if got, want := string(value), `{"username":"admin","refresh_token_id":"refresh-1","session_version":0}`; got != want {
 		t.Fatalf("cached value = %s, want %s", got, want)
 	}
 }

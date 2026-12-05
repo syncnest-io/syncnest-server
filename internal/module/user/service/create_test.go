@@ -7,6 +7,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	"github.com/syncnest-io/syncnest-server/internal/module/user/model"
@@ -14,9 +15,11 @@ import (
 
 func TestServiceCreatesNormalizedUser(t *testing.T) {
 	users := user.NewMockUserDAO(gomock.NewController(t))
+	users.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
 	users.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, created *model.User, _ ...any) error {
-			if created.Username != "admin" || created.DisplayName != "Administrator" || created.Role != model.RoleAdmin {
+			if created.Username != "admin" || created.DisplayName != "Administrator" || created.Role != model.RoleAdmin ||
+				created.Status != model.StatusEnabled || created.SessionVersion != 1 {
 				t.Fatalf("created user = %#v", created)
 			}
 			if err := bcrypt.CompareHashAndPassword(created.PasswordHash, []byte("secret")); err != nil {

@@ -4,9 +4,14 @@ import "github.com/syncnest-io/syncnest-server/pkg/db"
 
 type Role string
 
+type Status string
+
 const (
 	RoleAdmin Role = "admin"
 	RoleUser  Role = "user"
+
+	StatusEnabled  Status = "enabled"
+	StatusDisabled Status = "disabled"
 )
 
 type User struct {
@@ -15,6 +20,9 @@ type User struct {
 	PasswordHash []byte `gorm:"type:varbinary(60);not null" json:"-"`
 	DisplayName  string `gorm:"type:varchar(255);not null;default:''" json:"display_name"`
 	Role         Role   `gorm:"type:varchar(32);not null;default:'user';index:idx_user_users_role" json:"role"`
+	Status       Status `gorm:"type:varchar(32);not null;default:'enabled';index:idx_user_users_status" json:"status"`
+	// SessionVersion invalidates cached sessions after security-sensitive changes.
+	SessionVersion uint64 `gorm:"type:bigint unsigned;not null;default:1" json:"-"`
 }
 
 func (User) TableName() string {
@@ -25,6 +33,7 @@ type UserFilter struct {
 	ID       db.F[int64]
 	Username db.F[string]
 	Role     db.F[Role]
+	Status   db.F[Status]
 }
 
 type CreateUserParams struct {
@@ -32,4 +41,12 @@ type CreateUserParams struct {
 	Password    string
 	DisplayName string
 	Role        Role
+}
+
+type UpdateUserParams struct {
+	ID          int64
+	Password    string
+	DisplayName string
+	Role        Role
+	Status      Status
 }

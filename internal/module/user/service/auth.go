@@ -23,6 +23,9 @@ func (s *Service) Login(ctx context.Context, username, password string) (model.U
 		}
 		return model.User{}, model.TokenPair{}, err
 	}
+	if effectiveStatus(stored.Status) != model.StatusEnabled {
+		return model.User{}, model.TokenPair{}, user.ErrInvalidCredentials
+	}
 	if bcrypt.CompareHashAndPassword(stored.PasswordHash, []byte(password)) != nil {
 		return model.User{}, model.TokenPair{}, user.ErrInvalidCredentials
 	}
@@ -35,7 +38,11 @@ func (s *Service) Login(ctx context.Context, username, password string) (model.U
 	if err != nil {
 		return model.User{}, model.TokenPair{}, err
 	}
-	state := model.SessionCache{Username: stored.Username, RefreshTokenID: refreshTokenID}
+	state := model.SessionCache{
+		Username:       stored.Username,
+		RefreshTokenID: refreshTokenID,
+		SessionVersion: effectiveSessionVersion(stored.SessionVersion),
+	}
 	if err := s.sessions.Create(ctx, sessionID, state, refreshTokenTTL); err != nil {
 		return model.User{}, model.TokenPair{}, fmt.Errorf("store session: %w", err)
 	}
@@ -57,11 +64,19 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (model.Token
 	if state.RefreshTokenID != claims.ID {
 		return model.TokenPair{}, user.ErrInvalidSession
 	}
+	if _, err := s.validateSessionUser(ctx, state); err != nil {
+		_ = s.sessions.Delete(ctx, claims.SessionID)
+		return model.TokenPair{}, user.ErrInvalidSession
+	}
 	tokens, refreshTokenID, err := s.issueTokenPair(claims.Subject, claims.SessionID)
 	if err != nil {
 		return model.TokenPair{}, err
 	}
-	nextState := model.SessionCache{Username: state.Username, RefreshTokenID: refreshTokenID}
+	nextState := model.SessionCache{
+		Username:       state.Username,
+		RefreshTokenID: refreshTokenID,
+		SessionVersion: state.SessionVersion,
+	}
 	rotated, err := s.sessions.Rotate(ctx, claims.SessionID, state, nextState, refreshTokenTTL)
 	if err != nil {
 		return model.TokenPair{}, fmt.Errorf("rotate session: %w", err)
@@ -88,7 +103,7 @@ func (s *Service) loadSessionUser(ctx context.Context, claims *tokenClaims) (mod
 	if err != nil {
 		return model.User{}, err
 	}
-	stored, err := s.findUser(ctx, state.Username)
+	stored, err := s.validateSessionUser(ctx, state)
 	if errors.Is(err, user.ErrInvalidCredentials) {
 		_ = s.sessions.Delete(ctx, claims.SessionID)
 		return model.User{}, user.ErrInvalidSession
@@ -97,6 +112,18 @@ func (s *Service) loadSessionUser(ctx context.Context, claims *tokenClaims) (mod
 		return model.User{}, err
 	}
 	return *stored, nil
+}
+
+func (s *Service) validateSessionUser(ctx context.Context, state model.SessionCache) (*model.User, error) {
+	stored, err := s.findUser(ctx, state.Username)
+	if err != nil {
+		return nil, err
+	}
+	if effectiveStatus(stored.Status) != model.StatusEnabled ||
+		state.SessionVersion != effectiveSessionVersion(stored.SessionVersion) {
+		return nil, user.ErrInvalidCredentials
+	}
+	return stored, nil
 }
 
 func (s *Service) loadSession(ctx context.Context, claims *tokenClaims) (model.SessionCache, error) {

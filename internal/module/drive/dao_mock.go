@@ -279,6 +279,21 @@ func (mr *MockEntryDAOMockRecorder) DeleteOne(ctx, m interface{}) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOne", reflect.TypeOf((*MockEntryDAO)(nil).DeleteOne), ctx, m)
 }
 
+// DeleteTree mocks base method.
+func (m *MockEntryDAO) DeleteTree(ctx context.Context, ownerID, folderID, entryID int64, expectedRevision uint64) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteTree", ctx, ownerID, folderID, entryID, expectedRevision)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteTree indicates an expected call of DeleteTree.
+func (mr *MockEntryDAOMockRecorder) DeleteTree(ctx, ownerID, folderID, entryID, expectedRevision interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteTree", reflect.TypeOf((*MockEntryDAO)(nil).DeleteTree), ctx, ownerID, folderID, entryID, expectedRevision)
+}
+
 // Find mocks base method.
 func (m *MockEntryDAO) Find(ctx context.Context, filter *model.EntryFilter, opts ...db.Option) ([]*model.Entry, error) {
 	m.ctrl.T.Helper()

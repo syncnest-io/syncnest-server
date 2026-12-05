@@ -55,17 +55,22 @@ func (s *Service) ListUserFolders(ctx context.Context, request *webv1.ListUserFo
 }
 
 func (s *Service) requireAdmin(ctx context.Context) error {
+	_, err := s.currentAdmin(ctx)
+	return err
+}
+
+func (s *Service) currentAdmin(ctx context.Context) (usermodel.User, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
-		return connect.NewError(connect.CodeUnauthenticated, "authentication required")
+		return usermodel.User{}, connect.NewError(connect.CodeUnauthenticated, "authentication required")
 	}
 	if err != nil {
-		return connect.NewError(connect.CodeInternal, "user lookup failed")
+		return usermodel.User{}, connect.NewError(connect.CodeInternal, "user lookup failed")
 	}
 	if currentUser.Role != usermodel.RoleAdmin {
-		return connect.NewError(connect.CodePermissionDenied, "administrator access required")
+		return usermodel.User{}, connect.NewError(connect.CodePermissionDenied, "administrator access required")
 	}
-	return nil
+	return currentUser, nil
 }
 
 func userSummaryToProto(stored usermodel.User, summary model.OwnerSummary) *webv1.UserSummary {

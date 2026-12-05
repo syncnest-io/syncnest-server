@@ -108,5 +108,28 @@ export const directoryApi = {
   },
 }
 
+export const userApi = {
+  async createUser(input: {
+    username: string
+    password: string
+    displayName: string
+    role: string
+  }): Promise<User> {
+    const response = await authenticatedClient.createUser(input)
+    return requireUser(response.user)
+  },
+
+  async updateUser(input: {
+    userId: string
+    displayName: string
+    role: string
+    status: string
+    password: string
+  }): Promise<User> {
+    const response = await authenticatedClient.updateUser(input)
+    return requireUser(response.user)
+  },
+}
+
 export { Code, ConnectError }
 export type { User, UserFolder, UserSummary }

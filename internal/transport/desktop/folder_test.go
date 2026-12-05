@@ -173,6 +173,24 @@ func TestListDirectoryReturnsRemoteEntries(t *testing.T) {
 	}
 }
 
+func TestDeleteEntryDeletesCurrentUsersRemoteEntry(t *testing.T) {
+	controller := gomock.NewController(t)
+	drives := drive.NewMockService(controller)
+	users := user.NewMockService(controller)
+	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
+	drives.EXPECT().DeleteEntry(gomock.Any(), int64(7), int64(30), int64(40), uint64(3)).Return(nil)
+
+	client := newDesktopClient(t, &Service{drive: drives, users: users})
+	ctx, call := connect.NewClientContext(context.Background())
+	call.RequestHeader().Set("Authorization", "Bearer access-token")
+	_, err := client.DeleteEntry(ctx, &desktopv1.DeleteEntryRequest{
+		FolderId: "30", EntryId: "40", ExpectedRevision: 3,
+	})
+	if err != nil {
+		t.Fatalf("DeleteEntry() error = %v", err)
+	}
+}
+
 func TestDeleteFolderDeletesCurrentUsersFolder(t *testing.T) {
 	controller := gomock.NewController(t)
 	drives := drive.NewMockService(controller)

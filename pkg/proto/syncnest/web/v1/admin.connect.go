@@ -36,6 +36,10 @@ const (
 	AdminServiceGetCurrentUserProcedure = "/syncnest.web.v1.AdminService/GetCurrentUser"
 	// AdminServiceListUsersProcedure is the procedure name of the AdminService's ListUsers RPC.
 	AdminServiceListUsersProcedure = "/syncnest.web.v1.AdminService/ListUsers"
+	// AdminServiceCreateUserProcedure is the procedure name of the AdminService's CreateUser RPC.
+	AdminServiceCreateUserProcedure = "/syncnest.web.v1.AdminService/CreateUser"
+	// AdminServiceUpdateUserProcedure is the procedure name of the AdminService's UpdateUser RPC.
+	AdminServiceUpdateUserProcedure = "/syncnest.web.v1.AdminService/UpdateUser"
 	// AdminServiceListUserFoldersProcedure is the procedure name of the AdminService's ListUserFolders
 	// RPC.
 	AdminServiceListUserFoldersProcedure = "/syncnest.web.v1.AdminService/ListUserFolders"
@@ -79,6 +83,20 @@ var (
 			Procedure:  AdminServiceListUsersProcedure,
 		}
 	})
+	adminServiceCreateUserSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_web_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("CreateUser"),
+			Procedure:  AdminServiceCreateUserProcedure,
+		}
+	})
+	adminServiceUpdateUserSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_web_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("UpdateUser"),
+			Procedure:  AdminServiceUpdateUserProcedure,
+		}
+	})
 	adminServiceListUserFoldersSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -102,6 +120,8 @@ type AdminServiceClient interface {
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
 	GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error)
 	ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error)
+	CreateUser(context.Context, *CreateUserRequest) (*CreateUserResponse, error)
+	UpdateUser(context.Context, *UpdateUserRequest) (*UpdateUserResponse, error)
 	ListUserFolders(context.Context, *ListUserFoldersRequest) (*ListUserFoldersResponse, error)
 	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
 }
@@ -119,6 +139,8 @@ type AdminServiceHandler interface {
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
 	GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error)
 	ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error)
+	CreateUser(context.Context, *CreateUserRequest) (*CreateUserResponse, error)
+	UpdateUser(context.Context, *UpdateUserRequest) (*UpdateUserResponse, error)
 	ListUserFolders(context.Context, *ListUserFoldersRequest) (*ListUserFoldersResponse, error)
 	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
 }
@@ -133,6 +155,8 @@ func RegisterAdminServiceHandler(server *connect.Server, svc AdminServiceHandler
 		connect.Method{Spec: adminServiceRefreshTokenSpec(), Handler: adapter.refreshToken},
 		connect.Method{Spec: adminServiceGetCurrentUserSpec(), Handler: adapter.getCurrentUser},
 		connect.Method{Spec: adminServiceListUsersSpec(), Handler: adapter.listUsers},
+		connect.Method{Spec: adminServiceCreateUserSpec(), Handler: adapter.createUser},
+		connect.Method{Spec: adminServiceUpdateUserSpec(), Handler: adapter.updateUser},
 		connect.Method{Spec: adminServiceListUserFoldersSpec(), Handler: adapter.listUserFolders},
 		connect.Method{Spec: adminServiceLogoutSpec(), Handler: adapter.logout},
 	)
@@ -159,6 +183,14 @@ func (UnimplementedAdminServiceHandler) GetCurrentUser(context.Context, *GetCurr
 
 func (UnimplementedAdminServiceHandler) ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.web.v1.AdminService.ListUsers is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) CreateUser(context.Context, *CreateUserRequest) (*CreateUserResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.web.v1.AdminService.CreateUser is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) UpdateUser(context.Context, *UpdateUserRequest) (*UpdateUserResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.web.v1.AdminService.UpdateUser is not implemented")
 }
 
 func (UnimplementedAdminServiceHandler) ListUserFolders(context.Context, *ListUserFoldersRequest) (*ListUserFoldersResponse, error) {
@@ -208,6 +240,22 @@ func (c *adminServiceClient) GetCurrentUser(ctx context.Context, req *GetCurrent
 func (c *adminServiceClient) ListUsers(ctx context.Context, req *ListUsersRequest) (*ListUsersResponse, error) {
 	var res ListUsersResponse
 	if err := c.client.CallUnary(ctx, adminServiceListUsersSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) CreateUser(ctx context.Context, req *CreateUserRequest) (*CreateUserResponse, error) {
+	var res CreateUserResponse
+	if err := c.client.CallUnary(ctx, adminServiceCreateUserSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) UpdateUser(ctx context.Context, req *UpdateUserRequest) (*UpdateUserResponse, error) {
+	var res UpdateUserResponse
+	if err := c.client.CallUnary(ctx, adminServiceUpdateUserSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -285,6 +333,30 @@ func (h adminServiceHandler) listUsers(ctx context.Context, _ connect.Spec, stre
 		return err
 	}
 	res, err := h.svc.ListUsers(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) createUser(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req CreateUserRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.CreateUser(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) updateUser(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req UpdateUserRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateUser(ctx, &req)
 	if err != nil {
 		return err
 	}

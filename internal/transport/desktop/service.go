@@ -255,6 +255,34 @@ func (s *Service) ListDirectory(ctx context.Context, request *desktopv1.ListDire
 	return response, nil
 }
 
+func (s *Service) DeleteEntry(ctx context.Context, request *desktopv1.DeleteEntryRequest) (*desktopv1.DeleteEntryResponse, error) {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	folderID, folderErr := parseID(request.GetFolderId())
+	entryID, entryErr := parseID(request.GetEntryId())
+	if folderErr != nil || entryErr != nil || folderID == 0 || entryID == 0 || request.GetExpectedRevision() == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder, entry, or revision")
+	}
+	if err := s.drive.DeleteEntry(ctx, currentUser.ID, folderID, entryID, request.GetExpectedRevision()); err != nil {
+		switch {
+		case errors.Is(err, drive.ErrEntryNotFound), errors.Is(err, drive.ErrFolderNotFound):
+			return nil, connect.NewError(connect.CodeNotFound, "entry not found")
+		case errors.Is(err, drive.ErrInvalidFolder):
+			return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
+		case errors.Is(err, drive.ErrRevisionConflict):
+			return nil, connect.NewError(connect.CodeAborted, "entry revision conflict")
+		default:
+			return nil, connect.NewError(connect.CodeInternal, "entry deletion failed")
+		}
+	}
+	return &desktopv1.DeleteEntryResponse{}, nil
+}
+
 func (s *Service) DeleteFolder(ctx context.Context, request *desktopv1.DeleteFolderRequest) (*desktopv1.DeleteFolderResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {

@@ -162,6 +162,20 @@ func (mr *MockServiceMockRecorder) CompleteUpload(ctx, ownerID, uploadID interfa
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CompleteUpload", reflect.TypeOf((*MockService)(nil).CompleteUpload), ctx, ownerID, uploadID)
 }
 
+// DeleteEntry mocks base method.
+func (m *MockService) DeleteEntry(ctx context.Context, ownerID, folderID, entryID int64, expectedRevision uint64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteEntry", ctx, ownerID, folderID, entryID, expectedRevision)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteEntry indicates an expected call of DeleteEntry.
+func (mr *MockServiceMockRecorder) DeleteEntry(ctx, ownerID, folderID, entryID, expectedRevision interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteEntry", reflect.TypeOf((*MockService)(nil).DeleteEntry), ctx, ownerID, folderID, entryID, expectedRevision)
+}
+
 // DeleteFolder mocks base method.
 func (m *MockService) DeleteFolder(ctx context.Context, ownerID, folderID int64, expectedRevision uint64) error {
 	m.ctrl.T.Helper()

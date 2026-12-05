@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import type { Timestamp } from '@bufbuild/protobuf/wkt'
 import {
   Activity,
@@ -16,17 +16,22 @@ import {
   LoaderCircle,
   LogIn,
   LogOut,
+  Pencil,
+  Plus,
   RefreshCw,
+  Save,
   Search,
   Settings,
   ShieldCheck,
   UsersRound,
+  X,
 } from '@lucide/vue'
 import {
   Code,
   ConnectError,
   authApi,
   directoryApi,
+  userApi,
   type User,
   type UserFolder,
   type UserSummary,
@@ -35,6 +40,7 @@ import {
 type AuthState = 'checking' | 'anonymous' | 'authenticated'
 type LoadState = 'idle' | 'loading' | 'loaded' | 'error'
 type UserSort = 'name' | 'folders'
+type UserFormMode = 'create' | 'edit'
 
 const authState = ref<AuthState>('checking')
 const directoryState = ref<LoadState>('idle')
@@ -52,6 +58,19 @@ const directoryError = ref('')
 const searchQuery = ref('')
 const roleFilter = ref('all')
 const userSort = ref<UserSort>('name')
+const userFormMode = ref<UserFormMode>('create')
+const userDialogOpen = ref(false)
+const userFormSubmitting = ref(false)
+const userFormError = ref('')
+const showUserPassword = ref(false)
+const userForm = reactive({
+  id: '',
+  username: '',
+  displayName: '',
+  role: 'user',
+  status: 'enabled',
+  password: '',
+})
 let folderRequest = 0
 
 const initials = computed(() => userInitials(user.value))
@@ -198,6 +217,96 @@ function roleLabel(role?: string): string {
   return role === 'admin' ? '管理员' : '普通用户'
 }
 
+function userStatus(current?: User | null): string {
+  return current?.status || 'enabled'
+}
+
+function statusLabel(status?: string): string {
+  return status === 'disabled' ? '已停用' : '已启用'
+}
+
+function openCreateUser() {
+  userFormMode.value = 'create'
+  Object.assign(userForm, {
+    id: '',
+    username: '',
+    displayName: '',
+    role: 'user',
+    status: 'enabled',
+    password: '',
+  })
+  showUserPassword.value = false
+  userFormError.value = ''
+  userDialogOpen.value = true
+}
+
+function openEditUser() {
+  if (!selectedUser.value) return
+  userFormMode.value = 'edit'
+  Object.assign(userForm, {
+    id: selectedUser.value.id,
+    username: selectedUser.value.username,
+    displayName: selectedUser.value.displayName,
+    role: selectedUser.value.role,
+    status: userStatus(selectedUser.value),
+    password: '',
+  })
+  showUserPassword.value = false
+  userFormError.value = ''
+  userDialogOpen.value = true
+}
+
+function closeUserDialog() {
+  if (userFormSubmitting.value) return
+  userDialogOpen.value = false
+}
+
+async function submitUserForm() {
+  if (userFormSubmitting.value) return
+  userFormSubmitting.value = true
+  userFormError.value = ''
+  try {
+    let saved: User
+    if (userFormMode.value === 'create') {
+      saved = await userApi.createUser({
+        username: userForm.username,
+        password: userForm.password,
+        displayName: userForm.displayName,
+        role: userForm.role,
+      })
+    } else {
+      saved = await userApi.updateUser({
+        userId: userForm.id,
+        password: userForm.password,
+        displayName: userForm.displayName,
+        role: userForm.role,
+        status: userForm.status,
+      })
+    }
+    if (saved.id === user.value?.id && userForm.password) {
+      userDialogOpen.value = false
+      await logout()
+      return
+    }
+    if (saved.id === user.value?.id) user.value = saved
+    selectedUserId.value = saved.id
+    userDialogOpen.value = false
+    await loadDirectory()
+  } catch (error) {
+    if (error instanceof ConnectError) {
+      if (error.code === Code.AlreadyExists) userFormError.value = '该用户名已存在，请更换后重试'
+      else if (error.code === Code.FailedPrecondition) userFormError.value = '不能停用当前账户或取消其管理员角色'
+      else if (error.code === Code.InvalidArgument) userFormError.value = '请检查账户信息后重试'
+      else if (error.code === Code.NotFound) userFormError.value = '该用户已不存在，请刷新列表'
+      else userFormError.value = '保存失败，请稍后重试'
+    } else {
+      userFormError.value = '保存失败，请稍后重试'
+    }
+  } finally {
+    userFormSubmitting.value = false
+  }
+}
+
 function formatBytes(value?: bigint): string {
   if (value === undefined || value === 0n) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
@@ -303,6 +412,7 @@ function formatRelative(value?: Timestamp): string {
         <div class="topbar-actions">
           <label class="global-search"><Search :size="17" /><input v-model="searchQuery" type="search" placeholder="搜索用户或文件夹" aria-label="搜索用户或文件夹" /></label>
           <label class="role-filter"><select v-model="roleFilter" aria-label="按角色筛选"><option value="all">全部角色</option><option value="admin">管理员</option><option value="user">普通用户</option></select><ChevronDown :size="15" aria-hidden="true" /></label>
+          <button class="topbar-primary" type="button" @click="openCreateUser"><Plus :size="17" />新建用户</button>
         </div>
       </header>
 
@@ -321,10 +431,10 @@ function formatRelative(value?: Timestamp): string {
             <label class="compact-select"><select v-model="userSort" aria-label="用户排序"><option value="name">按名称</option><option value="folders">按文件夹数</option></select><ChevronDown :size="14" aria-hidden="true" /></label>
           </header>
           <div v-if="filteredUsers.length" class="user-list">
-            <button v-for="item in filteredUsers" :key="item.user?.id" class="user-row" :class="{ 'user-row-selected': item.user?.id === selectedUserId }" type="button" @click="selectUser(item.user?.id || '')">
+            <button v-for="item in filteredUsers" :key="item.user?.id" class="user-row" :class="{ 'user-row-selected': item.user?.id === selectedUserId, 'user-row-disabled': userStatus(item.user) === 'disabled' }" type="button" @click="selectUser(item.user?.id || '')">
               <span class="avatar">{{ userInitials(item.user) }}</span>
               <span class="user-copy"><strong>{{ item.user?.displayName || item.user?.username }}</strong><small>@{{ item.user?.username }}</small></span>
-              <span class="user-meta"><span>{{ formatCount(item.folderCount) }} 个文件夹</span><small>{{ roleLabel(item.user?.role) }}</small></span>
+              <span class="user-meta"><span>{{ formatCount(item.folderCount) }} 个文件夹</span><small>{{ roleLabel(item.user?.role) }} · {{ statusLabel(userStatus(item.user)) }}</small></span>
             </button>
           </div>
           <div v-else class="panel-empty">没有匹配的用户</div>
@@ -333,8 +443,8 @@ function formatRelative(value?: Timestamp): string {
 
         <div v-if="selectedSummary" class="detail-panel">
           <section class="profile-band" aria-labelledby="selected-user">
-            <div class="profile-identity"><span class="avatar avatar-large">{{ selectedInitials }}</span><div><div class="name-line"><h2 id="selected-user">{{ selectedUser?.displayName || selectedUser?.username }}</h2><span class="role-badge"><ShieldCheck :size="14" />{{ roleLabel(selectedUser?.role) }}</span></div><p>@{{ selectedUser?.username }} · ID {{ selectedUser?.id }}</p></div></div>
-            <dl class="profile-facts"><div><dt>账户状态</dt><dd class="status-good"><span></span>已启用</dd></div><div><dt>创建时间</dt><dd>{{ formatDate(selectedSummary.createdAt) }}</dd></div><div><dt>内容更新</dt><dd>{{ formatRelative(selectedSummary.lastContentUpdatedAt) }}</dd></div></dl>
+            <div class="profile-identity"><span class="avatar avatar-large">{{ selectedInitials }}</span><div><div class="name-line"><h2 id="selected-user">{{ selectedUser?.displayName || selectedUser?.username }}</h2><span class="role-badge"><ShieldCheck :size="14" />{{ roleLabel(selectedUser?.role) }}</span></div><p>@{{ selectedUser?.username }} · ID {{ selectedUser?.id }}</p></div><button class="profile-edit-button" type="button" title="编辑用户" aria-label="编辑用户" @click="openEditUser"><Pencil :size="16" /></button></div>
+            <dl class="profile-facts"><div><dt>账户状态</dt><dd :class="userStatus(selectedUser) === 'disabled' ? 'status-muted' : 'status-good'"><span></span>{{ statusLabel(userStatus(selectedUser)) }}</dd></div><div><dt>创建时间</dt><dd>{{ formatDate(selectedSummary.createdAt) }}</dd></div><div><dt>内容更新</dt><dd>{{ formatRelative(selectedSummary.lastContentUpdatedAt) }}</dd></div></dl>
           </section>
 
           <section class="metrics" aria-label="用户存储概况">
@@ -361,5 +471,49 @@ function formatRelative(value?: Timestamp): string {
         <div v-else class="detail-empty"><UsersRound :size="26" /><strong>暂无用户</strong><span>创建用户后，其文件夹信息会显示在这里</span></div>
       </section>
     </main>
+
+    <Teleport to="body">
+      <div v-if="userDialogOpen" class="dialog-backdrop" @click.self="closeUserDialog" @keydown.esc="closeUserDialog">
+        <section class="user-dialog" role="dialog" aria-modal="true" :aria-labelledby="userFormMode === 'create' ? 'create-user-title' : 'edit-user-title'">
+          <header class="dialog-header">
+            <div><span class="eyebrow">账户管理</span><h2 :id="userFormMode === 'create' ? 'create-user-title' : 'edit-user-title'">{{ userFormMode === 'create' ? '新建用户' : '编辑用户' }}</h2><p>{{ userFormMode === 'create' ? '创建可登录桌面客户端的账户' : `更新 @${userForm.username} 的账户设置` }}</p></div>
+            <button class="icon-button" type="button" title="关闭" aria-label="关闭" @click="closeUserDialog"><X :size="19" /></button>
+          </header>
+
+          <form class="user-form" @submit.prevent="submitUserForm">
+            <div class="dialog-fields">
+              <div class="field-group">
+                <label for="managed-username">用户名</label>
+                <div class="input-wrap"><UsersRound :size="18" aria-hidden="true" /><input id="managed-username" v-model.trim="userForm.username" name="managed-username" autocomplete="off" placeholder="例如 linyu" :disabled="userFormMode === 'edit'" required autofocus /></div>
+              </div>
+              <div class="field-group">
+                <label for="managed-display-name">显示名称</label>
+                <div class="input-wrap"><Pencil :size="17" aria-hidden="true" /><input id="managed-display-name" v-model.trim="userForm.displayName" name="managed-display-name" autocomplete="off" placeholder="用户显示名称" required /></div>
+              </div>
+              <div class="field-group">
+                <label for="managed-password">{{ userFormMode === 'create' ? '初始密码' : '重置密码' }}<span v-if="userFormMode === 'edit'">留空则不修改</span></label>
+                <div class="input-wrap"><ShieldCheck :size="18" aria-hidden="true" /><input id="managed-password" v-model="userForm.password" name="managed-password" :type="showUserPassword ? 'text' : 'password'" autocomplete="new-password" :placeholder="userFormMode === 'create' ? '设置初始密码' : '输入新密码'" :required="userFormMode === 'create'" /><button class="icon-button" type="button" :title="showUserPassword ? '隐藏密码' : '显示密码'" :aria-label="showUserPassword ? '隐藏密码' : '显示密码'" @click="showUserPassword = !showUserPassword"><EyeOff v-if="showUserPassword" :size="18" /><Eye v-else :size="18" /></button></div>
+              </div>
+
+              <fieldset class="form-fieldset">
+                <legend>角色</legend>
+                <div class="segmented-control" :class="{ 'control-disabled': userForm.id === user?.id }">
+                  <button type="button" :class="{ active: userForm.role === 'user' }" :disabled="userForm.id === user?.id" @click="userForm.role = 'user'">普通用户</button>
+                  <button type="button" :class="{ active: userForm.role === 'admin' }" :disabled="userForm.id === user?.id" @click="userForm.role = 'admin'">管理员</button>
+                </div>
+              </fieldset>
+
+              <div v-if="userFormMode === 'edit'" class="status-control">
+                <div><strong>允许登录</strong><span>{{ userForm.id === user?.id ? '当前账户必须保持启用' : '停用后，该用户的现有会话会失效' }}</span></div>
+                <label class="switch"><input v-model="userForm.status" type="checkbox" true-value="enabled" false-value="disabled" :disabled="userForm.id === user?.id" /><span aria-hidden="true"></span></label>
+              </div>
+            </div>
+
+            <p v-if="userFormError" class="error-message dialog-error" role="alert">{{ userFormError }}</p>
+            <footer class="dialog-footer"><button class="dialog-cancel" type="button" @click="closeUserDialog">取消</button><button class="dialog-primary" type="submit" :disabled="userFormSubmitting"><LoaderCircle v-if="userFormSubmitting" class="spin" :size="17" /><Save v-else :size="17" />{{ userFormSubmitting ? '正在保存' : '保存用户' }}</button></footer>
+          </form>
+        </section>
+      </div>
+    </Teleport>
   </div>
 </template>

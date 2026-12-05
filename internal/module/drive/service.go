@@ -12,6 +12,7 @@ import (
 var (
 	ErrChecksumMismatch  = errors.New("file checksum does not match")
 	ErrEntryExists       = errors.New("drive entry already exists")
+	ErrEntryNotFound     = errors.New("drive entry not found")
 	ErrDirectoryNotFound = errors.New("drive directory not found")
 	ErrFolderNotFound    = errors.New("folder not found")
 	ErrInvalidFolder     = errors.New("invalid folder")
@@ -32,6 +33,7 @@ type Service interface {
 	AddFolder(ctx context.Context, params model.AddFolderParams) (model.Folder, error)
 	RenameFolder(ctx context.Context, ownerID, folderID int64, name string, expectedRevision uint64) (model.Folder, error)
 	AddDirectory(ctx context.Context, params model.AddDirectoryParams) (model.Entry, error)
+	DeleteEntry(ctx context.Context, ownerID, folderID, entryID int64, expectedRevision uint64) error
 	DeleteFolder(ctx context.Context, ownerID, folderID int64, expectedRevision uint64) error
 	ListDirectory(ctx context.Context, ownerID, folderID int64, relativePath string) ([]model.Entry, error)
 	ResolveDownload(ctx context.Context, ownerID, folderID int64, relativePath string) (model.Entry, error)

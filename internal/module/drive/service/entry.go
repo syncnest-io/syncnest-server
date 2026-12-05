@@ -69,3 +69,39 @@ func (s *Service) ensureEntryAvailable(ctx context.Context, folderID, parentID i
 	}
 	return fmt.Errorf("check drive entry: %w", err)
 }
+
+func (s *Service) DeleteEntry(
+	ctx context.Context,
+	ownerID, folderID, entryID int64,
+	expectedRevision uint64,
+) error {
+	if ownerID <= 0 || folderID <= 0 || entryID <= 0 || expectedRevision == 0 {
+		return fmt.Errorf("%w: owner, folder, entry, and revision are required", drive.ErrInvalidFolder)
+	}
+	if _, err := s.validateFolder(ctx, ownerID, folderID, drive.ErrFolderNotFound); err != nil {
+		return err
+	}
+	entry, err := s.entries.FindOne(ctx, &model.EntryFilter{
+		ID:       db.Eq(entryID),
+		OwnerID:  db.Eq(ownerID),
+		FolderID: db.Eq(folderID),
+	})
+	if db.IsRecordNotFound(err) {
+		return drive.ErrEntryNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("find drive entry: %w", err)
+	}
+	if entry.Revision != expectedRevision {
+		return drive.ErrRevisionConflict
+	}
+
+	deleted, err := s.entries.DeleteTree(ctx, ownerID, folderID, entryID, expectedRevision)
+	if err != nil {
+		return fmt.Errorf("delete drive entry: %w", err)
+	}
+	if deleted == 0 {
+		return drive.ErrRevisionConflict
+	}
+	return nil
+}

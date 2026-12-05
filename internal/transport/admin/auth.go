@@ -69,11 +69,16 @@ func (s *Service) Logout(ctx context.Context, request *webv1.LogoutRequest) (*we
 }
 
 func userToProto(currentUser usermodel.User) *webv1.User {
+	status := currentUser.Status
+	if status == "" {
+		status = usermodel.StatusEnabled
+	}
 	return &webv1.User{
 		Id:          strconv.FormatInt(currentUser.ID, 10),
 		Username:    currentUser.Username,
 		DisplayName: currentUser.DisplayName,
 		Role:        string(currentUser.Role),
+		Status:      string(status),
 	}
 }
 

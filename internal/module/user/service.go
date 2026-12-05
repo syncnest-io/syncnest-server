@@ -12,10 +12,13 @@ var (
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	ErrInvalidSession     = errors.New("invalid session")
 	ErrInvalidUser        = errors.New("invalid user")
+	ErrUserExists         = errors.New("user already exists")
+	ErrUserNotFound       = errors.New("user not found")
 )
 
 type Service interface {
 	Create(ctx context.Context, params model.CreateUserParams) (model.User, error)
+	Update(ctx context.Context, params model.UpdateUserParams) (model.User, error)
 	List(ctx context.Context) ([]model.User, error)
 	Login(ctx context.Context, username, password string) (model.User, model.TokenPair, error)
 	Refresh(ctx context.Context, refreshToken string) (model.TokenPair, error)
