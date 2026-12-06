@@ -2065,16 +2065,17 @@ a:focus-visible {
 
 .profile-band {
   min-height: 130px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
-  gap: 30px;
+  gap: 18px 24px;
   padding: 24px 27px;
   border-bottom: 1px solid #e4e7e5;
 }
 
 .profile-identity {
-  min-width: 250px;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 15px;
@@ -2087,7 +2088,7 @@ a:focus-visible {
 .profile-edit-button {
   width: auto;
   height: 36px;
-  margin-left: auto;
+  margin-left: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2147,16 +2148,23 @@ a:focus-visible {
 }
 
 .profile-facts {
-  min-width: 420px;
+  width: 100%;
+  min-width: 0;
   margin: 0;
+  padding-top: 18px;
   display: grid;
+  grid-column: 1 / -1;
   grid-template-columns: repeat(3, minmax(100px, 1fr));
-  border-left: 1px solid #e4e7e5;
+  border-top: 1px solid #e4e7e5;
 }
 
 .profile-facts div {
   min-width: 0;
   padding-left: 22px;
+}
+
+.profile-facts div:first-child {
+  padding-left: 0;
 }
 
 .profile-facts dt {
@@ -2944,7 +2952,7 @@ a:focus-visible {
   }
 
   .sidebar nav .nav-label,
-  .sidebar nav .nav-item:not([href="#overview"]):not([href="#directory"]):not([href="#transfers"]) {
+  .sidebar nav .nav-item:not([href="#/overview"]):not([href="#/directory"]):not([href="#/transfers"]) {
     display: none;
   }
 

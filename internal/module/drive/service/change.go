@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"math"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
@@ -22,6 +23,9 @@ func (s *Service) ListEntryChanges(
 ) (model.EntryChangesPage, error) {
 	if ownerID <= 0 || folderID <= 0 {
 		return model.EntryChangesPage{}, fmt.Errorf("%w: owner and folder are required", drive.ErrInvalidFolder)
+	}
+	if afterSequence > math.MaxInt64 {
+		return model.EntryChangesPage{}, fmt.Errorf("%w: change cursor is out of range", drive.ErrInvalidFolder)
 	}
 	if _, err := s.validateFolder(ctx, ownerID, folderID, drive.ErrFolderNotFound); err != nil {
 		return model.EntryChangesPage{}, err

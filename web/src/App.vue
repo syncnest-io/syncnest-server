@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import type { Timestamp } from '@bufbuild/protobuf/wkt'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   Activity,
   AlertCircle,
@@ -47,13 +48,13 @@ import {
   type UserFolder,
   type UserSummary,
 } from './api'
+import { isWorkspaceView, type WorkspaceView } from './router'
 
 type AuthState = 'checking' | 'anonymous' | 'authenticated'
 type LoadState = 'idle' | 'loading' | 'loaded' | 'error'
 type UserSort = 'name' | 'folders'
 type UserStatusFilter = 'all' | 'enabled' | 'disabled'
 type UserFormMode = 'create' | 'edit'
-type WorkspaceView = 'overview' | 'directory' | 'transfers'
 type TransferStatusFilter = 'all' | 'active' | 'completed' | 'problem'
 type OverviewRefreshInterval = 1000 | 5000 | 15000 | 30000 | 60000
 
@@ -74,7 +75,9 @@ function storedOverviewRefreshInterval(): OverviewRefreshInterval {
 }
 
 const authState = ref<AuthState>('checking')
-const activeView = ref<WorkspaceView>('overview')
+const route = useRoute()
+const router = useRouter()
+const activeView = computed<WorkspaceView>(() => isWorkspaceView(route.name) ? route.name : 'overview')
 const overviewState = ref<LoadState>('idle')
 const directoryState = ref<LoadState>('idle')
 const folderState = ref<LoadState>('idle')
@@ -211,11 +214,14 @@ watch([authState, activeView, overviewRefreshInterval], ([auth, view, interval],
   onCleanup(() => window.clearInterval(timer))
 }, { immediate: true })
 
+watch([authState, activeView], ([auth, view]) => {
+  if (auth === 'authenticated') void loadView(view)
+}, { immediate: true })
+
 onMounted(async () => {
   try {
     user.value = await authApi.currentUser()
     authState.value = 'authenticated'
-    await loadOverview()
   } catch {
     authState.value = 'anonymous'
   }
@@ -229,7 +235,6 @@ async function login() {
     user.value = await authApi.login(username.value, password.value)
     password.value = ''
     authState.value = 'authenticated'
-    await loadOverview()
   } catch (error) {
     errorMessage.value = error instanceof ConnectError && error.code === Code.Unauthenticated
       ? '用户名或密码错误'
@@ -250,16 +255,19 @@ async function logout() {
     overview.value = null
     overviewState.value = 'idle'
     transferState.value = 'idle'
-    activeView.value = 'overview'
     selectedUserId.value = ''
     username.value = ''
     password.value = ''
     authState.value = 'anonymous'
+    void router.replace({ name: 'overview' })
   }
 }
 
 async function selectView(view: WorkspaceView) {
-  activeView.value = view
+  await router.push({ name: view })
+}
+
+async function loadView(view: WorkspaceView) {
   if (view === 'overview' && overviewState.value === 'idle') await loadOverview()
   if (view === 'directory' && directoryState.value === 'idle') await loadDirectory()
   if (view === 'transfers' && transferState.value === 'idle') await loadTransferActivities()
@@ -591,9 +599,9 @@ function formatUptime(value?: Timestamp): string {
       <div class="brand-lockup sidebar-brand"><div class="brand-mark"><Cloud :size="22" /></div><div><strong>SyncNest</strong><span>管理控制台</span></div></div>
       <nav aria-label="主导航">
         <span class="nav-label">工作区</span>
-        <a class="nav-item" :class="{ 'nav-item-active': activeView === 'overview' }" href="#overview" :aria-current="activeView === 'overview' ? 'page' : undefined" @click.prevent="selectView('overview')"><LayoutDashboard :size="18" />概览<span v-if="overviewIssueCount" class="nav-count nav-count-alert">{{ overviewIssueCount }}</span></a>
-        <a class="nav-item" :class="{ 'nav-item-active': activeView === 'directory' }" href="#directory" :aria-current="activeView === 'directory' ? 'page' : undefined" @click.prevent="selectView('directory')"><UsersRound :size="18" />用户管理<span v-if="users.length" class="nav-count">{{ users.length }}</span></a>
-        <a class="nav-item" :class="{ 'nav-item-active': activeView === 'transfers' }" href="#transfers" :aria-current="activeView === 'transfers' ? 'page' : undefined" @click.prevent="selectView('transfers')"><Activity :size="18" />传输活动<span v-if="activeTransferCount" class="nav-count">{{ activeTransferCount }}</span></a>
+        <RouterLink class="nav-item" :class="{ 'nav-item-active': activeView === 'overview' }" :to="{ name: 'overview' }" :aria-current="activeView === 'overview' ? 'page' : undefined"><LayoutDashboard :size="18" />概览<span v-if="overviewIssueCount" class="nav-count nav-count-alert">{{ overviewIssueCount }}</span></RouterLink>
+        <RouterLink class="nav-item" :class="{ 'nav-item-active': activeView === 'directory' }" :to="{ name: 'directory' }" :aria-current="activeView === 'directory' ? 'page' : undefined"><UsersRound :size="18" />用户管理<span v-if="users.length" class="nav-count">{{ users.length }}</span></RouterLink>
+        <RouterLink class="nav-item" :class="{ 'nav-item-active': activeView === 'transfers' }" :to="{ name: 'transfers' }" :aria-current="activeView === 'transfers' ? 'page' : undefined"><Activity :size="18" />传输活动<span v-if="activeTransferCount" class="nav-count">{{ activeTransferCount }}</span></RouterLink>
         <span class="nav-label nav-label-spaced">系统</span>
         <a class="nav-item" href="#" @click.prevent><Gauge :size="18" />服务状态</a>
         <a class="nav-item" href="#" @click.prevent><Settings :size="18" />设置</a>
@@ -711,7 +719,8 @@ function formatUptime(value?: Timestamp): string {
 
         <div v-if="selectedSummary" class="detail-panel">
           <section class="profile-band" aria-labelledby="selected-user">
-            <div class="profile-identity"><span class="avatar avatar-large">{{ selectedInitials }}</span><div><div class="name-line"><h2 id="selected-user">{{ selectedUser?.displayName || selectedUser?.username }}</h2><span class="role-badge"><ShieldCheck :size="14" />{{ roleLabel(selectedUser?.role) }}</span></div><p>@{{ selectedUser?.username }} · ID {{ selectedUser?.id }}</p></div><button class="profile-edit-button" type="button" title="编辑用户资料和账户状态" @click="openEditUser"><Pencil :size="16" />编辑用户</button></div>
+            <div class="profile-identity"><span class="avatar avatar-large">{{ selectedInitials }}</span><div><div class="name-line"><h2 id="selected-user">{{ selectedUser?.displayName || selectedUser?.username }}</h2><span class="role-badge"><ShieldCheck :size="14" />{{ roleLabel(selectedUser?.role) }}</span></div><p>@{{ selectedUser?.username }} · ID {{ selectedUser?.id }}</p></div></div>
+            <button class="profile-edit-button" type="button" title="编辑用户资料和账户状态" @click="openEditUser"><Pencil :size="16" />编辑用户</button>
             <dl class="profile-facts"><div><dt>账户状态</dt><dd :class="userStatus(selectedUser) === 'disabled' ? 'status-muted' : 'status-good'"><span></span>{{ userStatusLabel(userStatus(selectedUser)) }}</dd></div><div><dt>创建时间</dt><dd>{{ formatDate(selectedSummary.createdAt) }}</dd></div><div><dt>内容更新</dt><dd>{{ formatRelative(selectedSummary.lastContentUpdatedAt) }}</dd></div></dl>
           </section>
 
