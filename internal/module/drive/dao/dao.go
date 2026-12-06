@@ -9,6 +9,7 @@ import (
 func Init(i do.Injector) {
 	dbConn := do.MustInvoke[*gorm.DB](i)
 	do.ProvideValue(i, newBlobDao(dbConn))
+	do.ProvideValue(i, newBlobVariantDao(dbConn))
 	do.ProvideValue(i, newEntryDao(dbConn))
 	do.ProvideValue(i, newEntryChangeDao(dbConn))
 	do.ProvideValue(i, newFolderDao(dbConn))

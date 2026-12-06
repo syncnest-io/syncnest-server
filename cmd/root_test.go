@@ -74,13 +74,20 @@ func TestMigrateTableCommand(t *testing.T) {
 	}
 }
 
-func TestMigrationModelsIncludeDriveFolders(t *testing.T) {
+func TestMigrationModelsIncludeDriveFoldersAndBlobVariants(t *testing.T) {
+	foundFolder := false
+	foundBlobVariant := false
 	for _, migrationModel := range migrationModels() {
-		if _, ok := migrationModel.(*drivemodel.Folder); ok {
-			return
+		switch migrationModel.(type) {
+		case *drivemodel.Folder:
+			foundFolder = true
+		case *drivemodel.BlobVariant:
+			foundBlobVariant = true
 		}
 	}
-	t.Fatal("drive folder model is missing from database migrations")
+	if !foundFolder || !foundBlobVariant {
+		t.Fatalf("migration models = folder %v, blob variant %v", foundFolder, foundBlobVariant)
+	}
 }
 
 func TestServeCommandRejectsPositionalArguments(t *testing.T) {

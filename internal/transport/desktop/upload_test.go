@@ -79,6 +79,67 @@ func TestCompleteUploadReturnsEntry(t *testing.T) {
 	}
 }
 
+func TestPutBlobVariantMapsAuthenticatedRequest(t *testing.T) {
+	controller := gomock.NewController(t)
+	drives := drive.NewMockService(controller)
+	users := user.NewMockService(controller)
+	content := []byte("thumbnail")
+	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
+	drives.EXPECT().PutBlobVariant(gomock.Any(), int64(7), gomock.Any()).DoAndReturn(
+		func(_ context.Context, _ int64, params model.PutBlobVariantParams) (model.BlobVariant, error) {
+			if params.EntryID != 22 || params.EntryRevision != 3 || params.Variant != "grid-v1" ||
+				!bytes.Equal(params.Content, content) || params.ContentHash != "checksum" ||
+				params.MediaType != "image/png" || params.Width != 176 || params.Height != 128 {
+				t.Fatalf("params = %#v", params)
+			}
+			return model.BlobVariant{
+				Variant: params.Variant, MediaType: params.MediaType, Width: params.Width, Height: params.Height,
+			}, nil
+		},
+	)
+
+	client := newDesktopClient(t, &Service{drive: drives, users: users})
+	ctx, call := connect.NewClientContext(context.Background())
+	call.RequestHeader().Set("Authorization", "Bearer access-token")
+	response, err := client.PutBlobVariant(ctx, &desktopv1.PutBlobVariantRequest{
+		EntryId: "22", EntryRevision: 3, Variant: "grid-v1", Content: content,
+		ContentHash: "checksum", MediaType: "image/png", Width: 176, Height: 128,
+	})
+	if err != nil {
+		t.Fatalf("PutBlobVariant() error = %v", err)
+	}
+	if response.GetVariant() != "grid-v1" || response.GetMediaType() != "image/png" || response.GetWidth() != 176 || response.GetHeight() != 128 {
+		t.Fatalf("response = %#v", response)
+	}
+}
+
+func TestGetBlobVariantMapsAuthenticatedRequest(t *testing.T) {
+	controller := gomock.NewController(t)
+	drives := drive.NewMockService(controller)
+	users := user.NewMockService(controller)
+	content := []byte("thumbnail")
+	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
+	drives.EXPECT().GetBlobVariant(gomock.Any(), int64(7), int64(30), "media/clip.mp4", "grid-v1").Return(
+		model.BlobVariantContent{
+			Variant: "grid-v1", Content: content, MediaType: "image/jpeg", Width: 176, Height: 99,
+		}, nil,
+	)
+
+	client := newDesktopClient(t, &Service{drive: drives, users: users})
+	ctx, call := connect.NewClientContext(context.Background())
+	call.RequestHeader().Set("Authorization", "Bearer access-token")
+	response, err := client.GetBlobVariant(ctx, &desktopv1.GetBlobVariantRequest{
+		FolderId: "30", RelativePath: "media/clip.mp4", Variant: "grid-v1",
+	})
+	if err != nil {
+		t.Fatalf("GetBlobVariant() error = %v", err)
+	}
+	if !bytes.Equal(response.GetContent(), content) || response.GetVariant() != "grid-v1" ||
+		response.GetMediaType() != "image/jpeg" || response.GetWidth() != 176 || response.GetHeight() != 99 {
+		t.Fatalf("response = %#v", response)
+	}
+}
+
 func TestHTTPUploadStreamsRawRequestBody(t *testing.T) {
 	controller := gomock.NewController(t)
 	drives := drive.NewMockService(controller)

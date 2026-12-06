@@ -191,6 +191,21 @@ func (mr *MockServiceMockRecorder) DeleteFolder(ctx, ownerID, folderID, expected
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteFolder", reflect.TypeOf((*MockService)(nil).DeleteFolder), ctx, ownerID, folderID, expectedRevision)
 }
 
+// GetBlobVariant mocks base method.
+func (m *MockService) GetBlobVariant(ctx context.Context, ownerID, folderID int64, relativePath, variant string) (model.BlobVariantContent, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetBlobVariant", ctx, ownerID, folderID, relativePath, variant)
+	ret0, _ := ret[0].(model.BlobVariantContent)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetBlobVariant indicates an expected call of GetBlobVariant.
+func (mr *MockServiceMockRecorder) GetBlobVariant(ctx, ownerID, folderID, relativePath, variant interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetBlobVariant", reflect.TypeOf((*MockService)(nil).GetBlobVariant), ctx, ownerID, folderID, relativePath, variant)
+}
+
 // GetOwnerSummary mocks base method.
 func (m *MockService) GetOwnerSummary(ctx context.Context, ownerID int64) (model.OwnerSummary, error) {
 	m.ctrl.T.Helper()
@@ -310,6 +325,21 @@ func (m *MockService) PrepareUpload(ctx context.Context, params model.PrepareUpl
 func (mr *MockServiceMockRecorder) PrepareUpload(ctx, params interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrepareUpload", reflect.TypeOf((*MockService)(nil).PrepareUpload), ctx, params)
+}
+
+// PutBlobVariant mocks base method.
+func (m *MockService) PutBlobVariant(ctx context.Context, ownerID int64, params model.PutBlobVariantParams) (model.BlobVariant, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PutBlobVariant", ctx, ownerID, params)
+	ret0, _ := ret[0].(model.BlobVariant)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PutBlobVariant indicates an expected call of PutBlobVariant.
+func (mr *MockServiceMockRecorder) PutBlobVariant(ctx, ownerID, params interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PutBlobVariant", reflect.TypeOf((*MockService)(nil).PutBlobVariant), ctx, ownerID, params)
 }
 
 // RenameFolder mocks base method.

@@ -227,6 +227,97 @@ func (mr *MockBlobDAOMockRecorder) UpdateOne(ctx, m, update interface{}) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOne", reflect.TypeOf((*MockBlobDAO)(nil).UpdateOne), ctx, m, update)
 }
 
+// MockBlobVariantDAO is a mock of BlobVariantDAO interface.
+type MockBlobVariantDAO struct {
+	ctrl     *gomock.Controller
+	recorder *MockBlobVariantDAOMockRecorder
+}
+
+// MockBlobVariantDAOMockRecorder is the mock recorder for MockBlobVariantDAO.
+type MockBlobVariantDAOMockRecorder struct {
+	mock *MockBlobVariantDAO
+}
+
+// NewMockBlobVariantDAO creates a new mock instance.
+func NewMockBlobVariantDAO(ctrl *gomock.Controller) *MockBlobVariantDAO {
+	mock := &MockBlobVariantDAO{ctrl: ctrl}
+	mock.recorder = &MockBlobVariantDAOMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockBlobVariantDAO) EXPECT() *MockBlobVariantDAOMockRecorder {
+	return m.recorder
+}
+
+// Create mocks base method.
+func (m_2 *MockBlobVariantDAO) Create(ctx context.Context, m *model.BlobVariant, opts ...db.Option) error {
+	m_2.ctrl.T.Helper()
+	varargs := []interface{}{ctx, m}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m_2.ctrl.Call(m_2, "Create", varargs...)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Create indicates an expected call of Create.
+func (mr *MockBlobVariantDAOMockRecorder) Create(ctx, m interface{}, opts ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{ctx, m}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockBlobVariantDAO)(nil).Create), varargs...)
+}
+
+// FindOne mocks base method.
+func (m *MockBlobVariantDAO) FindOne(ctx context.Context, filter *model.BlobVariantFilter, opts ...db.Option) (*model.BlobVariant, error) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{ctx, filter}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "FindOne", varargs...)
+	ret0, _ := ret[0].(*model.BlobVariant)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindOne indicates an expected call of FindOne.
+func (mr *MockBlobVariantDAOMockRecorder) FindOne(ctx, filter interface{}, opts ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{ctx, filter}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindOne", reflect.TypeOf((*MockBlobVariantDAO)(nil).FindOne), varargs...)
+}
+
+// Update mocks base method.
+func (m *MockBlobVariantDAO) Update(ctx context.Context, filter *model.BlobVariantFilter, update map[string]any) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Update", ctx, filter, update)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Update indicates an expected call of Update.
+func (mr *MockBlobVariantDAOMockRecorder) Update(ctx, filter, update interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockBlobVariantDAO)(nil).Update), ctx, filter, update)
+}
+
+// UpdateOne mocks base method.
+func (m_2 *MockBlobVariantDAO) UpdateOne(ctx context.Context, m *model.BlobVariant, update map[string]any) error {
+	m_2.ctrl.T.Helper()
+	ret := m_2.ctrl.Call(m_2, "UpdateOne", ctx, m, update)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpdateOne indicates an expected call of UpdateOne.
+func (mr *MockBlobVariantDAOMockRecorder) UpdateOne(ctx, m, update interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOne", reflect.TypeOf((*MockBlobVariantDAO)(nil).UpdateOne), ctx, m, update)
+}
+
 // MockEntryDAO is a mock of EntryDAO interface.
 type MockEntryDAO struct {
 	ctrl     *gomock.Controller

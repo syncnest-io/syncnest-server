@@ -496,6 +496,65 @@ func (s *Service) PrepareDownload(ctx context.Context, request *desktopv1.Prepar
 	}, nil
 }
 
+func (s *Service) PutBlobVariant(ctx context.Context, request *desktopv1.PutBlobVariantRequest) (*desktopv1.PutBlobVariantResponse, error) {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	entryID, err := parseID(request.GetEntryId())
+	if err != nil || entryID == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid entry ID")
+	}
+	variant, err := s.drive.PutBlobVariant(ctx, currentUser.ID, drivemodel.PutBlobVariantParams{
+		EntryID: entryID, EntryRevision: request.GetEntryRevision(), Variant: request.GetVariant(),
+		Content: request.GetContent(), ContentHash: request.GetContentHash(), MediaType: request.GetMediaType(),
+		Width: request.GetWidth(), Height: request.GetHeight(),
+	})
+	switch {
+	case errors.Is(err, drive.ErrEntryNotFound):
+		return nil, connect.NewError(connect.CodeNotFound, "entry not found")
+	case errors.Is(err, drive.ErrInvalidBlobVariant), errors.Is(err, drive.ErrChecksumMismatch):
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid blob variant")
+	case err != nil:
+		return nil, connect.NewError(connect.CodeInternal, "blob variant upload failed")
+	}
+	return &desktopv1.PutBlobVariantResponse{
+		Variant: variant.Variant, MediaType: variant.MediaType,
+		Width: variant.Width, Height: variant.Height,
+	}, nil
+}
+
+func (s *Service) GetBlobVariant(ctx context.Context, request *desktopv1.GetBlobVariantRequest) (*desktopv1.GetBlobVariantResponse, error) {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	folderID, err := parseID(request.GetFolderId())
+	if err != nil || folderID == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder ID")
+	}
+	variant, err := s.drive.GetBlobVariant(ctx, currentUser.ID, folderID, request.GetRelativePath(), request.GetVariant())
+	switch {
+	case errors.Is(err, drive.ErrBlobVariantNotFound), errors.Is(err, drive.ErrEntryNotFound),
+		errors.Is(err, drive.ErrFolderNotFound), errors.Is(err, drive.ErrDirectoryNotFound):
+		return nil, connect.NewError(connect.CodeNotFound, "blob variant not found")
+	case errors.Is(err, drive.ErrInvalidBlobVariant), errors.Is(err, drive.ErrInvalidFolder):
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid blob variant request")
+	case err != nil:
+		return nil, connect.NewError(connect.CodeInternal, "blob variant read failed")
+	}
+	return &desktopv1.GetBlobVariantResponse{
+		Content: variant.Content, Variant: variant.Variant, MediaType: variant.MediaType,
+		Width: variant.Width, Height: variant.Height,
+	}, nil
+}
+
 func parseID(value string) (int64, error) {
 	if strings.TrimSpace(value) == "" {
 		return 0, nil

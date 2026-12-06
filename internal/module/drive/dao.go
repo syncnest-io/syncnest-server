@@ -25,6 +25,13 @@ type BlobDAO interface {
 	DeleteOne(ctx context.Context, m *model.Blob) error
 }
 
+type BlobVariantDAO interface {
+	Create(ctx context.Context, m *model.BlobVariant, opts ...db.Option) error
+	Update(ctx context.Context, filter *model.BlobVariantFilter, update map[string]any) (int64, error)
+	UpdateOne(ctx context.Context, m *model.BlobVariant, update map[string]any) error
+	FindOne(ctx context.Context, filter *model.BlobVariantFilter, opts ...db.Option) (*model.BlobVariant, error)
+}
+
 type EntryDAO interface {
 	Create(ctx context.Context, m *model.Entry, opts ...db.Option) error
 	Update(ctx context.Context, filter *model.EntryFilter, update map[string]any) (int64, error)

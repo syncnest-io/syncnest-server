@@ -10,6 +10,7 @@ import (
 
 type Service struct {
 	blobs          drive.BlobDAO
+	blobVariants   drive.BlobVariantDAO
 	entries        drive.EntryDAO
 	entryChanges   drive.EntryChangeDAO
 	folders        drive.FolderDAO
@@ -28,6 +29,10 @@ func Init(i do.Injector) {
 
 func New(i do.Injector) (drive.Service, error) {
 	blobs, err := do.Invoke[drive.BlobDAO](i)
+	if err != nil {
+		return nil, err
+	}
+	blobVariants, err := do.Invoke[drive.BlobVariantDAO](i)
 	if err != nil {
 		return nil, err
 	}
@@ -61,6 +66,7 @@ func New(i do.Injector) (drive.Service, error) {
 	}
 	return &Service{
 		blobs:          blobs,
+		blobVariants:   blobVariants,
 		entries:        entries,
 		entryChanges:   entryChanges,
 		folders:        folders,
