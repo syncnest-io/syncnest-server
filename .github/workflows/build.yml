@@ -11,71 +11,26 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: syncnest-io/syncnest
+  IMAGE_NAMESPACE: syncnest-io
 
 concurrency:
   group: build-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  backend:
-    name: Backend
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
-
-      - name: Download dependencies
-        run: go mod download
-
-      - name: Build server
-        run: |
-          mkdir -p build
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o build/syncnest ./cmd
-
-      - name: Upload server artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: syncnest-server-linux-amd64
-          path: build/syncnest
-          if-no-files-found: error
-
-  frontend:
-    name: Frontend
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci --prefix web
-
-      - name: Build web app
-        run: make web-build
-
-      - name: Upload web artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: syncnest-web
-          path: web/dist
-          if-no-files-found: error
-
   container:
-    name: Container
+    name: ${{ matrix.name }} image
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Server
+            image: syncnest
+            dockerfile: deployments/Dockerfile
+          - name: Web
+            image: syncnest-web
+            dockerfile: deployments/Dockerfile.web
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -91,10 +46,13 @@ jobs:
         id: metadata
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAMESPACE }}/${{ matrix.image }}
           tags: |
             type=raw,value=${{ github.event.release.tag_name }}
             type=raw,value=latest,enable=${{ github.event.release.prerelease == false }}
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -103,9 +61,10 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: deployments/Dockerfile
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}

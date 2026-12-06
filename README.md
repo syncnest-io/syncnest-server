@@ -115,7 +115,8 @@ go run ./cmd serve --config configs/config.toml
 `.env`，其中的变量同样使用 `SYNCNEST_` 前缀。
 
 Web 管理端允许的来源由 `admin.allowed_origins` 配置，也可以用逗号分隔的
-`SYNCNEST_ADMIN_ALLOWED_ORIGINS` 覆盖。生产环境应配置为管理前端的准确来源。
+`SYNCNEST_ADMIN_ALLOWED_ORIGINS` 覆盖。仅当前端直接跨域访问管理服务时，生产环境
+才需要配置管理前端的准确来源；Docker Web 镜像通过同源反向代理访问服务端。
 
 Web 认证使用 `syncnest.web.v1.AdminService` 的 ConnectRPC 方法：
 
@@ -125,13 +126,22 @@ Web 认证使用 `syncnest.web.v1.AdminService` 的 ConnectRPC 方法：
 
 ## Docker Compose
 
-`deployments/docker-compose.yml` 包含 SyncNest Server、MySQL 和 Redis：
+`deployments/docker-compose.yml` 包含 SyncNest Web、Server、MySQL 和 Redis：
 
 ```bash
 docker compose -f deployments/docker-compose.yml up --build -d
 ```
 
-管理服务和 Desktop 服务分别监听 `8080`、`8081`。本地密钥与数据库凭据可通过
+Web 管理后台默认访问 `http://localhost:3000`，管理服务和 Desktop 服务分别监听
+`8080`、`8081`。Web 容器将 AdminService ConnectRPC 请求同源代理到 Server，
+可通过 `SYNCNEST_API_UPSTREAM` 修改上游地址，通过 `SYNCNEST_WEB_PORT` 修改宿主机端口。
+
+发布 GitHub Release 时，Actions 会为 `linux/amd64` 和 `linux/arm64` 构建并推送：
+
+- `ghcr.io/syncnest-io/syncnest`
+- `ghcr.io/syncnest-io/syncnest-web`
+
+本地密钥与数据库凭据可通过
 `SYNCNEST_AUTH_JWT_SECRET`、`SYNCNEST_MYSQL_PASSWORD` 和
 `SYNCNEST_MYSQL_ROOT_PASSWORD` 覆盖。
 MySQL 和 Redis 仅绑定宿主机 `127.0.0.1`，默认端口分别为 `3306`、`6379`，

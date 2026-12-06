@@ -1,6 +1,20 @@
 name: syncnest
 
 services:
+  syncnest-web:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile.web
+    image: syncnest-web:local
+    restart: unless-stopped
+    depends_on:
+      syncnest-server:
+        condition: service_healthy
+    environment:
+      SYNCNEST_API_UPSTREAM: ${SYNCNEST_API_UPSTREAM:-http://syncnest-server:8080}
+    ports:
+      - "${SYNCNEST_WEB_PORT:-3000}:80"
+
   syncnest-server:
     build:
       context: ..
