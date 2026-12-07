@@ -11,8 +11,11 @@ import (
 )
 
 const overviewRecentWindow = 24 * time.Hour
+const overviewQueryTimeout = 10 * time.Second
 
 func (s *Service) GetOverview(ctx context.Context, _ *webv1.GetOverviewRequest) (*webv1.GetOverviewResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, overviewQueryTimeout)
+	defer cancel()
 	if err := s.requireAdmin(ctx); err != nil {
 		return nil, err
 	}

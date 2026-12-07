@@ -31,13 +31,29 @@ func (s *Service) ListDirectory(ctx context.Context, ownerID, folderID int64, re
 	if err != nil {
 		return nil, fmt.Errorf("list directory entries: %w", err)
 	}
+	blobIDs := make([]int64, 0, len(entries))
+	for _, entry := range entries {
+		if entry.Kind == model.EntryKindFile {
+			blobIDs = append(blobIDs, entry.BlobID)
+		}
+	}
+	blobsByID := make(map[int64]*model.Blob, len(blobIDs))
+	if len(blobIDs) > 0 {
+		blobs, err := s.blobs.Find(ctx, nil, db.WithWhere("id IN ?", blobIDs))
+		if err != nil {
+			return nil, fmt.Errorf("find directory content: %w", err)
+		}
+		for _, blob := range blobs {
+			blobsByID[blob.ID] = blob
+		}
+	}
 
 	result := make([]model.Entry, 0, len(entries))
 	for _, entry := range entries {
 		if entry.Kind == model.EntryKindFile {
-			blob, err := s.blobs.FindOneByID(ctx, entry.BlobID)
-			if err != nil {
-				return nil, fmt.Errorf("find entry content: %w", err)
+			blob, ok := blobsByID[entry.BlobID]
+			if !ok {
+				return nil, fmt.Errorf("find entry content: blob %d not found", entry.BlobID)
 			}
 			entry.ContentHash = blob.Checksum
 		}

@@ -28,7 +28,11 @@ func TestGetOverviewReturnsSystemSummary(t *testing.T) {
 		{Model: db.Model{ID: 3}, Role: usermodel.RoleUser},
 	}, nil)
 	drives.EXPECT().GetSystemSummary(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, since time.Time) (drivemodel.SystemSummary, error) {
+		func(ctx context.Context, since time.Time) (drivemodel.SystemSummary, error) {
+			deadline, ok := ctx.Deadline()
+			if !ok || time.Until(deadline) <= 0 || time.Until(deadline) > 11*time.Second {
+				t.Fatalf("overview context deadline = %v, %v", deadline, ok)
+			}
 			if age := time.Since(since); age < 23*time.Hour || age > 25*time.Hour {
 				t.Fatalf("summary window age = %v, want about 24h", age)
 			}

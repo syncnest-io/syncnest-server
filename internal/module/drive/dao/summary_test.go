@@ -27,18 +27,10 @@ func TestSummaryDaoGetSystemSummary(t *testing.T) {
 	}
 	since := time.Date(2026, 12, 4, 8, 0, 0, 0, time.UTC)
 
-	mock.ExpectQuery("SELECT count\\(\\*\\) FROM .*drive_folders.*").
-		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(4))
-	mock.ExpectQuery("(?s)SELECT COUNT\\(\\*\\).*logical_storage_bytes.*drive_entries.*kind = \\?").
-		WithArgs(model.EntryKindFile).
-		WillReturnRows(sqlmock.NewRows([]string{"file_count", "logical_storage_bytes"}).AddRow(12, 8192))
-	mock.ExpectQuery("(?s)SELECT.*blob_count.*physical_storage_bytes.*drive_blobs.*").
-		WithArgs(model.BlobStateReady, model.BlobStateReady, model.BlobStatePending, model.BlobStateFailed, model.BlobStateDeleting).
-		WillReturnRows(sqlmock.NewRows([]string{
-			"blob_count", "physical_storage_bytes", "pending_blob_count", "failed_blob_count", "deleting_blob_count",
-		}).AddRow(8, 6144, 1, 2, 3))
-	mock.ExpectQuery("(?s)SELECT.*active_upload_count.*completed_upload_count.*drive_upload_sessions.*").
+	mock.ExpectQuery("(?s)SELECT.*folder_count.*CROSS JOIN.*drive_entries.*CROSS JOIN.*drive_blobs.*CROSS JOIN.*drive_upload_sessions.*").
 		WithArgs(
+			model.EntryKindFile,
+			model.BlobStateReady, model.BlobStateReady, model.BlobStatePending, model.BlobStateFailed, model.BlobStateDeleting,
 			model.UploadStatusInitiated, model.UploadStatusUploading, model.UploadStatusCompleting,
 			model.UploadStatusCompleted, since,
 			model.UploadStatusFailed, since,
@@ -46,8 +38,10 @@ func TestSummaryDaoGetSystemSummary(t *testing.T) {
 			model.UploadStatusAborted, since,
 		).
 		WillReturnRows(sqlmock.NewRows([]string{
+			"folder_count", "file_count", "logical_storage_bytes",
+			"blob_count", "physical_storage_bytes", "pending_blob_count", "failed_blob_count", "deleting_blob_count",
 			"active_upload_count", "completed_upload_count", "failed_upload_count", "expired_upload_count", "aborted_upload_count",
-		}).AddRow(3, 9, 2, 1, 4))
+		}).AddRow(4, 12, 8192, 8, 6144, 1, 2, 3, 3, 9, 2, 1, 4))
 
 	got, err := newSummaryDao(dbConn).GetSystemSummary(context.Background(), since)
 	if err != nil {
