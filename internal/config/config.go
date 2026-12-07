@@ -23,12 +23,17 @@ const envPrefix = "SYNCNEST_"
 type Config struct {
 	Admin    Endpoint `toml:"admin" envPrefix:"ADMIN_"`
 	Desktop  Endpoint `toml:"desktop" envPrefix:"DESKTOP_"`
+	Web      Web      `toml:"web" envPrefix:"WEB_"`
 	Auth     Auth     `toml:"auth" envPrefix:"AUTH_"`
 	Database Database `toml:"database" envPrefix:"DATABASE_"`
 	Storage  Storage  `toml:"storage" envPrefix:"STORAGE_"`
 	Redis    Redis    `toml:"redis" envPrefix:"REDIS_"`
 	Server   Server   `toml:"server" envPrefix:"SERVER_"`
 	Log      Log      `toml:"log" envPrefix:"LOG_"`
+}
+
+type Web struct {
+	StaticDir string `toml:"static_dir" env:"STATIC_DIR"`
 }
 
 type Endpoint struct {

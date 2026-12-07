@@ -2,9 +2,14 @@ package server
 
 import (
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"os"
+	"path"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -18,11 +23,11 @@ type DesktopFileRoutes struct {
 	Handler http.Handler
 }
 
-func NewAdminHandler(i do.Injector, allowedOrigins []string, logger *slog.Logger) http.Handler {
+func NewAdminHandler(i do.Injector, allowedOrigins []string, webRoutes http.Handler, logger *slog.Logger) http.Handler {
 	service := do.MustInvoke[webv1.AdminServiceHandler](i)
 	connectServer := connect.NewServer()
 	webv1.RegisterAdminServiceHandler(connectServer, service)
-	return corsMiddleware(allowedOrigins, newHandler(connectServer, nil, logger))
+	return corsMiddleware(allowedOrigins, newHandler(connectServer, nil, webRoutes, logger))
 }
 
 func NewDesktopHandler(i do.Injector, logger *slog.Logger) http.Handler {
@@ -34,10 +39,58 @@ func NewDesktopHandler(i do.Injector, logger *slog.Logger) http.Handler {
 	desktopv1.RegisterDirectoryServiceHandler(connectServer, directoryService)
 	desktopv1.RegisterDesktopAuthServiceHandler(connectServer, authService)
 	fileRoutes := do.MustInvoke[DesktopFileRoutes](i)
-	return newHandler(connectServer, fileRoutes.Handler, logger)
+	return newHandler(connectServer, fileRoutes.Handler, nil, logger)
 }
 
-func newHandler(connectServer *connect.Server, fileRoutes http.Handler, logger *slog.Logger) http.Handler {
+func NewWebHandler(directory string) (http.Handler, error) {
+	directory = strings.TrimSpace(directory)
+	if directory == "" {
+		return nil, nil
+	}
+
+	root := os.DirFS(directory)
+	info, err := fs.Stat(root, "index.html")
+	if err != nil {
+		return nil, fmt.Errorf("open web index in %s: %w", directory, err)
+	}
+	if info.IsDir() {
+		return nil, fmt.Errorf("web index in %s is a directory", directory)
+	}
+	return &webHandler{root: root}, nil
+}
+
+type webHandler struct {
+	root fs.FS
+}
+
+func (h *webHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		http.NotFound(w, r)
+		return
+	}
+
+	name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+	if name == "." {
+		name = "index.html"
+	}
+	info, err := fs.Stat(h.root, name)
+	if err != nil || info.IsDir() {
+		if strings.HasPrefix(name, "assets/") {
+			http.NotFound(w, r)
+			return
+		}
+		name = "index.html"
+	}
+
+	if strings.HasPrefix(name, "assets/") {
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		w.Header().Set("Cache-Control", "no-cache")
+	}
+	http.ServeFileFS(w, r, h.root, name)
+}
+
+func newHandler(connectServer *connect.Server, fileRoutes, fallbackRoutes http.Handler, logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -48,6 +101,9 @@ func newHandler(connectServer *connect.Server, fileRoutes http.Handler, logger *
 		mux.Handle("/files/", fileRoutes)
 	}
 	connecthttp.Mount(mux, connectServer)
+	if fallbackRoutes != nil {
+		mux.Handle("/", fallbackRoutes)
+	}
 	return recoverMiddleware(logger, requestLoggerMiddleware(logger, mux))
 }
 
@@ -90,7 +146,7 @@ func corsMiddleware(allowedOrigins []string, next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		if _, ok := allowed[origin]; !ok {
+		if _, ok := allowed[origin]; !ok && !sameOrigin(r, origin) {
 			http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
 			return
 		}
@@ -111,4 +167,20 @@ func corsMiddleware(allowedOrigins []string, next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func sameOrigin(r *http.Request, origin string) bool {
+	parsed, err := url.Parse(origin)
+	if err != nil || parsed.Host == "" {
+		return false
+	}
+
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	if forwarded := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0]); forwarded != "" {
+		scheme = forwarded
+	}
+	return parsed.Scheme == scheme && parsed.Host == r.Host
 }

@@ -1,7 +1,10 @@
 [admin]
 host = "0.0.0.0"
 port = 8080
-allowed_origins = ["http://localhost:3000", "http://localhost:5173"]
+allowed_origins = ["http://localhost:5173"]
+
+[web]
+static_dir = ""
 
 [desktop]
 host = "0.0.0.0"

@@ -1,8 +1,8 @@
 # SyncNest Server
 
-SyncNest 云盘后端服务。单一 Go 进程同时启动两个相互隔离的 ConnectRPC 入口：
+SyncNest 云盘服务。单一 Go 进程提供 Web 管理后台，并同时启动两个相互隔离的 ConnectRPC 入口：
 
-- 管理后台服务：默认监听 `0.0.0.0:8080`
+- Web 管理后台和管理服务：默认监听 `0.0.0.0:8080`
 - Desktop 客户端服务：默认监听 `0.0.0.0:8081`
 
 ## 目录
@@ -114,9 +114,12 @@ go run ./cmd serve --config configs/config.toml
 启动时也会读取当前工作目录下可选的 `.env` 文件。系统环境变量的优先级高于
 `.env`，其中的变量同样使用 `SYNCNEST_` 前缀。
 
+Web 静态文件目录由 `web.static_dir` 配置，也可以通过 `SYNCNEST_WEB_STATIC_DIR`
+覆盖。目录为空时仅启动 API；目录非空时必须包含 `index.html`，否则服务启动失败。
+
 Web 管理端允许的来源由 `admin.allowed_origins` 配置，也可以用逗号分隔的
 `SYNCNEST_ADMIN_ALLOWED_ORIGINS` 覆盖。仅当前端直接跨域访问管理服务时，生产环境
-才需要配置管理前端的准确来源；Docker Web 镜像通过同源反向代理访问服务端。
+才需要配置管理前端的准确来源；生产镜像由 Server 直接提供 Web 静态文件和同源 API。
 
 Web 认证使用 `syncnest.web.v1.AdminService` 的 ConnectRPC 方法：
 
@@ -126,20 +129,19 @@ Web 认证使用 `syncnest.web.v1.AdminService` 的 ConnectRPC 方法：
 
 ## Docker Compose
 
-`deployments/docker-compose.yml` 包含 SyncNest Web、Server、MySQL 和 Redis：
+`deployments/docker-compose.yml` 包含 SyncNest Server、MySQL 和 Redis：
 
 ```bash
 docker compose -f deployments/docker-compose.yml up --build -d
 ```
 
-Web 管理后台默认访问 `http://localhost:3000`，管理服务和 Desktop 服务分别监听
-`8080`、`8081`。Web 容器将 AdminService ConnectRPC 请求同源代理到 Server，
-可通过 `SYNCNEST_API_UPSTREAM` 修改上游地址，通过 `SYNCNEST_WEB_PORT` 修改宿主机端口。
+Web 管理后台默认访问 `http://localhost:8080`。生产镜像构建时编译 `web/`，将产物
+复制到镜像内的 `/usr/share/syncnest/web`，Server 在管理服务的 `8080` 端口直接
+提供静态文件和 AdminService ConnectRPC；Desktop 服务继续监听 `8081`。
 
 发布 GitHub Release 时，Actions 会为 `linux/amd64` 和 `linux/arm64` 构建并推送：
 
 - `ghcr.io/syncnest-io/syncnest`
-- `ghcr.io/syncnest-io/syncnest-web`
 
 本地密钥与数据库凭据可通过
 `SYNCNEST_AUTH_JWT_SECRET`、`SYNCNEST_MYSQL_PASSWORD` 和

@@ -1,20 +1,6 @@
 name: syncnest
 
 services:
-  syncnest-web:
-    build:
-      context: ..
-      dockerfile: deployments/Dockerfile.web
-    image: syncnest-web:local
-    restart: unless-stopped
-    depends_on:
-      syncnest-server:
-        condition: service_healthy
-    environment:
-      SYNCNEST_API_UPSTREAM: ${SYNCNEST_API_UPSTREAM:-http://syncnest-server:8080}
-    ports:
-      - "${SYNCNEST_WEB_PORT:-3000}:80"
-
   syncnest-server:
     build:
       context: ..
@@ -30,9 +16,10 @@ services:
     command: [ "serve", "--config", "/etc/syncnest/config.toml" ]
     environment:
       SYNCNEST_AUTH_JWT_SECRET: ${SYNCNEST_AUTH_JWT_SECRET:-local-development-jwt-secret-change-me}
-      SYNCNEST_DATABASE_DSN: syncnest:${SYNCNEST_MYSQL_PASSWORD:-syncnest}@tcp(127.0.0.1:3306)/syncnest?charset=utf8mb4&parseTime=True&loc=Local
-      SYNCNEST_REDIS_ADDR: 127.0.0.1:6379
+      SYNCNEST_DATABASE_DSN: syncnest:${SYNCNEST_MYSQL_PASSWORD:-syncnest}@tcp(mysql:3306)/syncnest?charset=utf8mb4&parseTime=True&loc=Local
+      SYNCNEST_REDIS_ADDR: redis:6379
       SYNCNEST_STORAGE_PATH: /var/lib/syncnest/storage
+      SYNCNEST_WEB_STATIC_DIR: /usr/share/syncnest/web 
     ports:
       - "${SYNCNEST_ADMIN_PORT:-8080}:8080"
       - "${SYNCNEST_DESKTOP_PORT:-8081}:8081"

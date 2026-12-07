@@ -52,6 +52,10 @@ func New(cfg config.Config, build BuildInfo, logger *slog.Logger) (app *App, err
 	// api service
 	admin.Init(injector, profile)
 	desktop.Init(injector, profile)
+	webHandler, err := server.NewWebHandler(cfg.Web.StaticDir)
+	if err != nil {
+		return nil, err
+	}
 
 	return &App{
 		injector: injector,
@@ -59,7 +63,7 @@ func New(cfg config.Config, build BuildInfo, logger *slog.Logger) (app *App, err
 			{
 				Name:    "admin",
 				Addr:    cfg.Admin.Addr(),
-				Handler: server.NewAdminHandler(injector, cfg.Admin.AllowedOrigins, logger.With("server", "admin")),
+				Handler: server.NewAdminHandler(injector, cfg.Admin.AllowedOrigins, webHandler, logger.With("server", "admin")),
 			},
 			{
 				Name:    "desktop",

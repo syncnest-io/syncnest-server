@@ -1,8 +1,0 @@
-**
-!web/
-!web/**
-!deployments/
-!deployments/nginx/
-!deployments/nginx/**
-web/node_modules
-web/dist

@@ -12,6 +12,7 @@ func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
 	path := writeTestConfig(t)
 	t.Setenv("SYNCNEST_ADMIN_PORT", "9080")
 	t.Setenv("SYNCNEST_ADMIN_ALLOWED_ORIGINS", "https://admin.example.com,https://ops.example.com")
+	t.Setenv("SYNCNEST_WEB_STATIC_DIR", "/usr/share/syncnest/web")
 	t.Setenv("SYNCNEST_SERVER_SHUTDOWN_TIMEOUT", "3s")
 	t.Setenv("SYNCNEST_LOG_LEVEL", "debug")
 	t.Setenv("SYNCNEST_AUTH_JWT_SECRET", "environment-jwt-secret-at-least-32-bytes")
@@ -32,6 +33,9 @@ func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
 	}
 	if len(cfg.Admin.AllowedOrigins) != 2 || cfg.Admin.AllowedOrigins[1] != "https://ops.example.com" {
 		t.Fatalf("Admin.AllowedOrigins = %#v", cfg.Admin.AllowedOrigins)
+	}
+	if cfg.Web.StaticDir != "/usr/share/syncnest/web" {
+		t.Fatalf("Web.StaticDir = %q", cfg.Web.StaticDir)
 	}
 	if cfg.Server.ShutdownTimeout != 3*time.Second {
 		t.Fatalf("ShutdownTimeout = %s, want 3s", cfg.Server.ShutdownTimeout)
@@ -135,6 +139,9 @@ func writeTestConfig(t *testing.T) string {
 host = "127.0.0.1"
 port = 8080
 allowed_origins = ["http://localhost:3000"]
+
+[web]
+static_dir = ""
 
 [desktop]
 host = "127.0.0.1"
