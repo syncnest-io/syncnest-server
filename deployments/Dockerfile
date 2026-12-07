@@ -17,7 +17,9 @@ FROM alpine:3.22
 
 RUN apk add --no-cache ca-certificates tzdata \
     && addgroup -S syncnest \
-    && adduser -S -G syncnest syncnest
+    && adduser -S -G syncnest syncnest \
+    && mkdir -p /var/lib/syncnest/storage \
+    && chown -R syncnest:syncnest /var/lib/syncnest
 
 COPY --from=builder /out/syncnest /usr/local/bin/syncnest
 
