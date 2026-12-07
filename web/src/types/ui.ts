@@ -1,0 +1,6 @@
+export type AuthState = 'checking' | 'anonymous' | 'authenticated'
+export type LoadState = 'idle' | 'loading' | 'loaded' | 'error'
+export type UserSort = 'name' | 'folders'
+export type UserStatusFilter = 'all' | 'enabled' | 'disabled'
+export type UserFormMode = 'create' | 'edit'
+export type TransferStatusFilter = 'all' | 'active' | 'completed' | 'problem'
