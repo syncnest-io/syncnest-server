@@ -27,11 +27,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: ["serve", "--config", "/etc/syncnest/config.toml"]
+    command: [ "serve", "--config", "/etc/syncnest/config.toml" ]
     environment:
       SYNCNEST_AUTH_JWT_SECRET: ${SYNCNEST_AUTH_JWT_SECRET:-local-development-jwt-secret-change-me}
-      SYNCNEST_DATABASE_DSN: syncnest:${SYNCNEST_MYSQL_PASSWORD:-syncnest}@tcp(mysql:3306)/syncnest?charset=utf8mb4&parseTime=True&loc=Local
-      SYNCNEST_REDIS_ADDR: redis:6379
+      SYNCNEST_DATABASE_DSN: syncnest:${SYNCNEST_MYSQL_PASSWORD:-syncnest}@tcp(127.0.0.1:3306)/syncnest?charset=utf8mb4&parseTime=True&loc=Local
+      SYNCNEST_REDIS_ADDR: 127.0.0.1:6379
       SYNCNEST_STORAGE_PATH: /var/lib/syncnest/storage
     ports:
       - "${SYNCNEST_ADMIN_PORT:-8080}:8080"
@@ -43,7 +43,7 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8080/healthz"]
+      test: [ "CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8080/healthz" ]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -65,7 +65,7 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=$$MYSQL_ROOT_PASSWORD --silent"]
+      test: [ "CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=$$MYSQL_ROOT_PASSWORD --silent" ]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -74,13 +74,13 @@ services:
   redis:
     image: redis:7.4-alpine
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
+    command: [ "redis-server", "--appendonly", "yes" ]
     ports:
       - "127.0.0.1:${SYNCNEST_REDIS_PORT:-6379}:6379"
     volumes:
       - redis-data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [ "CMD", "redis-cli", "ping" ]
       interval: 5s
       timeout: 3s
       retries: 10
