@@ -4,7 +4,7 @@
 # --------------------------------------------------
 # Go dependencies
 # --------------------------------------------------
-FROM --platform=$BUILDPLATFORM golang:1.27.3-alpine3.22 AS go-deps
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine3.24 AS go-deps
 
 WORKDIR /src
 
@@ -25,7 +25,7 @@ CMD ["go", "tool", "gowatch"]
 # --------------------------------------------------
 # Web build
 # --------------------------------------------------
-FROM --platform=$BUILDPLATFORM node:22-alpine3.22 AS web-builder
+FROM --platform=$BUILDPLATFORM node:22-alpine3.24 AS web-builder
 
 WORKDIR /src/web
 
@@ -62,7 +62,7 @@ RUN --mount=type=cache,id=gomod,target=/go/pkg/mod \
 # --------------------------------------------------
 # Runtime
 # --------------------------------------------------
-FROM alpine:3.22 AS runtime
+FROM alpine:3.24 AS runtime
 
 RUN apk add --no-cache ca-certificates tzdata \
     && addgroup -S syncnest \
