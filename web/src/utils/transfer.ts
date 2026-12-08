@@ -1,4 +1,4 @@
-import type { TransferActivity } from '../gen/web/v1/admin_pb'
+import type { TransferActivity } from '../gen/admin/v1/admin_pb'
 
 export function isActiveTransfer(status: string): boolean {
   return status === 'initiated' || status === 'uploading' || status === 'completing'

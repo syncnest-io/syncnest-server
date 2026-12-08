@@ -14,7 +14,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
-	webv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/admin/v1"
 )
 
 func TestListTransferActivitiesReturnsRecentUploads(t *testing.T) {
@@ -43,7 +43,7 @@ func TestListTransferActivitiesReturnsRecentUploads(t *testing.T) {
 	client := newDirectoryTestClient(t, users, drives)
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer test-token")
-	response, err := client.ListTransferActivities(ctx, &webv1.ListTransferActivitiesRequest{Limit: 500})
+	response, err := client.ListTransferActivities(ctx, &adminv1.ListTransferActivitiesRequest{Limit: 500})
 	if err != nil {
 		t.Fatalf("ListTransferActivities() error = %v", err)
 	}

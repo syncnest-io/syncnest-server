@@ -1,6 +1,6 @@
 import { ref, shallowReadonly } from 'vue'
 import { authApi } from '../api/auth'
-import type { User } from '../gen/web/v1/admin_pb'
+import type { User } from '../gen/admin/v1/admin_pb'
 import type { AuthState } from '../types/ui'
 
 const state = ref<AuthState>('checking')

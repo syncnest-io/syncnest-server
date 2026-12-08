@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { AlertCircle, Folder, FolderSync, HardDrive, LoaderCircle, Pencil, ShieldCheck, UsersRound } from '@lucide/vue'
-import type { UserFolder, UserSummary } from '../../gen/web/v1/admin_pb'
+import type { UserFolder, UserSummary } from '../../gen/admin/v1/admin_pb'
 import type { LoadState } from '../../types/ui'
 import { formatBytes, formatCount, formatDate, formatRelative } from '../../utils/format'
 import { roleLabel, userInitials, userStatus, userStatusLabel } from '../../utils/user'

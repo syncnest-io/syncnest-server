@@ -2,7 +2,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { Code, ConnectError } from '../api/connect'
 import { overviewApi } from '../api/overview'
 import { OVERVIEW_REFRESH_STORAGE_KEY, overviewRefreshOptions, type OverviewRefreshInterval } from '../constants/overview'
-import type { GetOverviewResponse } from '../gen/web/v1/admin_pb'
+import type { GetOverviewResponse } from '../gen/admin/v1/admin_pb'
 import { useNavigationStore } from '../stores/navigation'
 import type { LoadState } from '../types/ui'
 

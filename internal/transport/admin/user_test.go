@@ -11,7 +11,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
-	webv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/admin/v1"
 )
 
 func TestUserManagementRPCs(t *testing.T) {
@@ -38,13 +38,13 @@ func TestUserManagementRPCs(t *testing.T) {
 	client := newDirectoryTestClient(t, users, drives)
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer test-token")
-	created, err := client.CreateUser(ctx, &webv1.CreateUserRequest{
+	created, err := client.CreateUser(ctx, &adminv1.CreateUserRequest{
 		Username: "linyu", Password: "secret", DisplayName: "Lin Yu", Role: "user",
 	})
 	if err != nil || created.GetUser().GetStatus() != "enabled" {
 		t.Fatalf("CreateUser() = %#v, %v", created, err)
 	}
-	updated, err := client.UpdateUser(ctx, &webv1.UpdateUserRequest{
+	updated, err := client.UpdateUser(ctx, &adminv1.UpdateUserRequest{
 		UserId: "7", DisplayName: "Lin", Role: "admin", Status: "disabled",
 	})
 	if err != nil || updated.GetUser().GetRole() != "admin" || updated.GetUser().GetStatus() != "disabled" {
@@ -63,7 +63,7 @@ func TestAdministratorCannotDisableSelf(t *testing.T) {
 	client := newDirectoryTestClient(t, users, drives)
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer test-token")
-	_, err := client.UpdateUser(ctx, &webv1.UpdateUserRequest{
+	_, err := client.UpdateUser(ctx, &adminv1.UpdateUserRequest{
 		UserId: "1", DisplayName: "Admin", Role: "admin", Status: "disabled",
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {

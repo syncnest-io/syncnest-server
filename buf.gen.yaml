@@ -17,7 +17,12 @@ managed:
       path: desktop/v1
       value: github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1;desktopv1
     - file_option: go_package
-      path: web/v1
-      value: github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1;webv1
+      path: admin/v1
+      value: github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/admin/v1;adminv1
 inputs:
   - directory: proto/syncnest
+    paths:
+      - proto/syncnest/desktop/v1
+  - directory: proto/server
+    paths:
+      - proto/server/admin/v1

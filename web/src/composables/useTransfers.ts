@@ -1,7 +1,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { Code, ConnectError } from '../api/connect'
 import { transfersApi } from '../api/transfers'
-import type { TransferActivity } from '../gen/web/v1/admin_pb'
+import type { TransferActivity } from '../gen/admin/v1/admin_pb'
 import { useNavigationStore } from '../stores/navigation'
 import type { LoadState, TransferStatusFilter } from '../types/ui'
 import { isActiveTransfer, isProblemTransfer } from '../utils/transfer'

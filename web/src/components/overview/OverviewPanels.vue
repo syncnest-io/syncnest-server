@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { Activity, AlertCircle, ArrowUpToLine, CheckCircle2, Clock3, Database, Server, UserCheck } from '@lucide/vue'
-import type { GetOverviewResponse } from '../../gen/web/v1/admin_pb'
+import type { GetOverviewResponse } from '../../gen/admin/v1/admin_pb'
 import { formatBytes, formatCount, formatDateTime, formatUptime } from '../../utils/format'
 
 defineProps<{ overview: GetOverviewResponse; issueCount: number; physicalStoragePercent: number }>()

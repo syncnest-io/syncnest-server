@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowUpToLine } from '@lucide/vue'
-import type { TransferActivity } from '../../gen/web/v1/admin_pb'
+import type { TransferActivity } from '../../gen/admin/v1/admin_pb'
 import { formatBytes, formatDateTime, formatRelative } from '../../utils/format'
 import { transferOwner, transferProgress, transferStatusLabel } from '../../utils/transfer'
 

@@ -1,7 +1,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { Code, ConnectError } from '../api/connect'
 import { usersApi } from '../api/users'
-import type { UserFolder, UserSummary } from '../gen/web/v1/admin_pb'
+import type { UserFolder, UserSummary } from '../gen/admin/v1/admin_pb'
 import { useNavigationStore } from '../stores/navigation'
 import type { LoadState, UserSort, UserStatusFilter } from '../types/ui'
 import { userStatus } from '../utils/user'

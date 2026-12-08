@@ -8,10 +8,10 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
-	webv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/admin/v1"
 )
 
-func (s *Service) CreateUser(ctx context.Context, request *webv1.CreateUserRequest) (*webv1.CreateUserResponse, error) {
+func (s *Service) CreateUser(ctx context.Context, request *adminv1.CreateUserRequest) (*adminv1.CreateUserResponse, error) {
 	if err := s.requireAdmin(ctx); err != nil {
 		return nil, err
 	}
@@ -30,10 +30,10 @@ func (s *Service) CreateUser(ctx context.Context, request *webv1.CreateUserReque
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "user creation failed")
 	}
-	return &webv1.CreateUserResponse{User: userToProto(created)}, nil
+	return &adminv1.CreateUserResponse{User: userToProto(created)}, nil
 }
 
-func (s *Service) UpdateUser(ctx context.Context, request *webv1.UpdateUserRequest) (*webv1.UpdateUserResponse, error) {
+func (s *Service) UpdateUser(ctx context.Context, request *adminv1.UpdateUserRequest) (*adminv1.UpdateUserResponse, error) {
 	administrator, err := s.currentAdmin(ctx)
 	if err != nil {
 		return nil, err
@@ -64,5 +64,5 @@ func (s *Service) UpdateUser(ctx context.Context, request *webv1.UpdateUserReque
 	if updateErr != nil {
 		return nil, connect.NewError(connect.CodeInternal, "user update failed")
 	}
-	return &webv1.UpdateUserResponse{User: userToProto(updated)}, nil
+	return &adminv1.UpdateUserResponse{User: userToProto(updated)}, nil
 }

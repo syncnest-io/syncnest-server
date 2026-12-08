@@ -7,7 +7,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
-	webv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/admin/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -16,7 +16,7 @@ const (
 	maxTransferActivityLimit     = 200
 )
 
-func (s *Service) ListTransferActivities(ctx context.Context, request *webv1.ListTransferActivitiesRequest) (*webv1.ListTransferActivitiesResponse, error) {
+func (s *Service) ListTransferActivities(ctx context.Context, request *adminv1.ListTransferActivitiesRequest) (*adminv1.ListTransferActivitiesResponse, error) {
 	if err := s.requireAdmin(ctx); err != nil {
 		return nil, err
 	}
@@ -40,8 +40,8 @@ func (s *Service) ListTransferActivities(ctx context.Context, request *webv1.Lis
 		usersByID[stored.ID] = stored
 	}
 
-	response := &webv1.ListTransferActivitiesResponse{
-		Activities: make([]*webv1.TransferActivity, 0, len(sessions)),
+	response := &adminv1.ListTransferActivitiesResponse{
+		Activities: make([]*adminv1.TransferActivity, 0, len(sessions)),
 	}
 	for _, session := range sessions {
 		response.Activities = append(response.Activities, transferActivityToProto(session, usersByID[session.OwnerID]))
@@ -49,8 +49,8 @@ func (s *Service) ListTransferActivities(ctx context.Context, request *webv1.Lis
 	return response, nil
 }
 
-func transferActivityToProto(session model.UploadSession, owner usermodel.User) *webv1.TransferActivity {
-	activity := &webv1.TransferActivity{
+func transferActivityToProto(session model.UploadSession, owner usermodel.User) *adminv1.TransferActivity {
+	activity := &adminv1.TransferActivity{
 		Id:               strconv.FormatInt(session.ID, 10),
 		Direction:        "upload",
 		OwnerId:          strconv.FormatInt(session.OwnerID, 10),

@@ -1,4 +1,4 @@
-import type { User } from '../gen/web/v1/admin_pb'
+import type { User } from '../gen/admin/v1/admin_pb'
 
 export function userInitials(current?: User | null): string {
   const source = current?.displayName || current?.username || ''

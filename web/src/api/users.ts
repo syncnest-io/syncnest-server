@@ -1,5 +1,5 @@
 import { Code, ConnectError } from '@connectrpc/connect'
-import type { User, UserFolder, UserSummary } from '../gen/web/v1/admin_pb'
+import type { User, UserFolder, UserSummary } from '../gen/admin/v1/admin_pb'
 import { adminClient } from './connect'
 
 function requireUser(currentUser: User | undefined): User {

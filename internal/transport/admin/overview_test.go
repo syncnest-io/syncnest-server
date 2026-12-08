@@ -13,7 +13,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	"github.com/syncnest-io/syncnest-server/pkg/db"
-	webv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/admin/v1"
 )
 
 func TestGetOverviewReturnsSystemSummary(t *testing.T) {
@@ -48,7 +48,7 @@ func TestGetOverviewReturnsSystemSummary(t *testing.T) {
 	client := newDirectoryTestClient(t, users, drives)
 	ctx, call := connect.NewClientContext(context.Background())
 	call.RequestHeader().Set("Authorization", "Bearer test-token")
-	response, err := client.GetOverview(ctx, &webv1.GetOverviewRequest{})
+	response, err := client.GetOverview(ctx, &adminv1.GetOverviewRequest{})
 	if err != nil {
 		t.Fatalf("GetOverview() error = %v", err)
 	}

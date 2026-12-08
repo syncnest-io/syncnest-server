@@ -16,7 +16,7 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/samber/do/v2"
 	desktopv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1"
-	webv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/admin/v1"
 )
 
 type DesktopFileRoutes struct {
@@ -24,9 +24,9 @@ type DesktopFileRoutes struct {
 }
 
 func NewAdminHandler(i do.Injector, allowedOrigins []string, webRoutes http.Handler, logger *slog.Logger) http.Handler {
-	service := do.MustInvoke[webv1.AdminServiceHandler](i)
+	service := do.MustInvoke[adminv1.AdminServiceHandler](i)
 	connectServer := connect.NewServer()
-	webv1.RegisterAdminServiceHandler(connectServer, service)
+	adminv1.RegisterAdminServiceHandler(connectServer, service)
 	return corsMiddleware(allowedOrigins, newHandler(connectServer, nil, webRoutes, logger))
 }
 

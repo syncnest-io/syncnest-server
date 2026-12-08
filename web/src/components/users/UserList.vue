@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue'
-import type { UserSummary } from '../../gen/web/v1/admin_pb'
+import type { UserSummary } from '../../gen/admin/v1/admin_pb'
 import type { UserSort, UserStatusFilter } from '../../types/ui'
 import { formatCount } from '../../utils/format'
 import { roleLabel, userInitials, userStatus, userStatusLabel } from '../../utils/user'

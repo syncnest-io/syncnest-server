@@ -1,7 +1,7 @@
 import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
 import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from '../constants/auth'
-import { AdminService } from '../gen/web/v1/admin_pb'
+import { AdminService } from '../gen/admin/v1/admin_pb'
 
 const publicTransport = createConnectTransport({ baseUrl: window.location.origin })
 export const publicAdminClient = createClient(AdminService, publicTransport)

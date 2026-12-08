@@ -8,7 +8,7 @@ import (
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	"github.com/syncnest-io/syncnest-server/internal/server"
-	webv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1"
+	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/admin/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -19,12 +19,12 @@ type Service struct {
 }
 
 func Init(i do.Injector, profile server.Profile) {
-	do.Provide(i, func(i do.Injector) (webv1.AdminServiceHandler, error) {
+	do.Provide(i, func(i do.Injector) (adminv1.AdminServiceHandler, error) {
 		return New(i, profile)
 	})
 }
 
-func New(i do.Injector, profile server.Profile) (webv1.AdminServiceHandler, error) {
+func New(i do.Injector, profile server.Profile) (adminv1.AdminServiceHandler, error) {
 	drives, err := do.Invoke[drive.Service](i)
 	if err != nil {
 		return nil, err
@@ -36,8 +36,8 @@ func New(i do.Injector, profile server.Profile) (webv1.AdminServiceHandler, erro
 	return &Service{profile: profile, drives: drives, users: users}, nil
 }
 
-func (s *Service) GetSystemInfo(context.Context, *webv1.GetSystemInfoRequest) (*webv1.GetSystemInfoResponse, error) {
-	return &webv1.GetSystemInfoResponse{
+func (s *Service) GetSystemInfo(context.Context, *adminv1.GetSystemInfoRequest) (*adminv1.GetSystemInfoResponse, error) {
+	return &adminv1.GetSystemInfoResponse{
 		ServiceName: "syncnest-admin",
 		Version:     s.profile.Version,
 		StartedAt:   timestamppb.New(s.profile.StartedAt),

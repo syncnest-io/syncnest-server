@@ -1,6 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from '../constants/auth'
-import type { User } from '../gen/web/v1/admin_pb'
+import type { User } from '../gen/admin/v1/admin_pb'
 import { adminClient, clearTokens, publicAdminClient } from './connect'
 
 function requireUser(currentUser: User | undefined): User {

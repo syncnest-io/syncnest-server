@@ -2,11 +2,11 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        (unknown)
-// source: web/v1/admin.proto
+// source: admin/v1/admin.proto
 
 // SyncNest web administration API version 1.
 
-package webv1
+package adminv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -32,7 +32,7 @@ type GetSystemInfoRequest struct {
 
 func (x *GetSystemInfoRequest) Reset() {
 	*x = GetSystemInfoRequest{}
-	mi := &file_web_v1_admin_proto_msgTypes[0]
+	mi := &file_admin_v1_admin_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -44,7 +44,7 @@ func (x *GetSystemInfoRequest) String() string {
 func (*GetSystemInfoRequest) ProtoMessage() {}
 
 func (x *GetSystemInfoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[0]
+	mi := &file_admin_v1_admin_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -57,7 +57,7 @@ func (x *GetSystemInfoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSystemInfoRequest.ProtoReflect.Descriptor instead.
 func (*GetSystemInfoRequest) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{0}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{0}
 }
 
 type GetSystemInfoResponse struct {
@@ -71,7 +71,7 @@ type GetSystemInfoResponse struct {
 
 func (x *GetSystemInfoResponse) Reset() {
 	*x = GetSystemInfoResponse{}
-	mi := &file_web_v1_admin_proto_msgTypes[1]
+	mi := &file_admin_v1_admin_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -83,7 +83,7 @@ func (x *GetSystemInfoResponse) String() string {
 func (*GetSystemInfoResponse) ProtoMessage() {}
 
 func (x *GetSystemInfoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[1]
+	mi := &file_admin_v1_admin_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -96,7 +96,7 @@ func (x *GetSystemInfoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSystemInfoResponse.ProtoReflect.Descriptor instead.
 func (*GetSystemInfoResponse) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{1}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *GetSystemInfoResponse) GetServiceName() string {
@@ -128,7 +128,7 @@ type GetOverviewRequest struct {
 
 func (x *GetOverviewRequest) Reset() {
 	*x = GetOverviewRequest{}
-	mi := &file_web_v1_admin_proto_msgTypes[2]
+	mi := &file_admin_v1_admin_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -140,7 +140,7 @@ func (x *GetOverviewRequest) String() string {
 func (*GetOverviewRequest) ProtoMessage() {}
 
 func (x *GetOverviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[2]
+	mi := &file_admin_v1_admin_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -153,7 +153,7 @@ func (x *GetOverviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOverviewRequest.ProtoReflect.Descriptor instead.
 func (*GetOverviewRequest) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{2}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{2}
 }
 
 type OverviewUserStats struct {
@@ -168,7 +168,7 @@ type OverviewUserStats struct {
 
 func (x *OverviewUserStats) Reset() {
 	*x = OverviewUserStats{}
-	mi := &file_web_v1_admin_proto_msgTypes[3]
+	mi := &file_admin_v1_admin_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -180,7 +180,7 @@ func (x *OverviewUserStats) String() string {
 func (*OverviewUserStats) ProtoMessage() {}
 
 func (x *OverviewUserStats) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[3]
+	mi := &file_admin_v1_admin_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -193,7 +193,7 @@ func (x *OverviewUserStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewUserStats.ProtoReflect.Descriptor instead.
 func (*OverviewUserStats) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{3}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *OverviewUserStats) GetTotalCount() uint64 {
@@ -243,7 +243,7 @@ type OverviewContentStats struct {
 
 func (x *OverviewContentStats) Reset() {
 	*x = OverviewContentStats{}
-	mi := &file_web_v1_admin_proto_msgTypes[4]
+	mi := &file_admin_v1_admin_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -255,7 +255,7 @@ func (x *OverviewContentStats) String() string {
 func (*OverviewContentStats) ProtoMessage() {}
 
 func (x *OverviewContentStats) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[4]
+	mi := &file_admin_v1_admin_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -268,7 +268,7 @@ func (x *OverviewContentStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewContentStats.ProtoReflect.Descriptor instead.
 func (*OverviewContentStats) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{4}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *OverviewContentStats) GetFolderCount() uint64 {
@@ -347,7 +347,7 @@ type OverviewUploadStats struct {
 
 func (x *OverviewUploadStats) Reset() {
 	*x = OverviewUploadStats{}
-	mi := &file_web_v1_admin_proto_msgTypes[5]
+	mi := &file_admin_v1_admin_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -359,7 +359,7 @@ func (x *OverviewUploadStats) String() string {
 func (*OverviewUploadStats) ProtoMessage() {}
 
 func (x *OverviewUploadStats) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[5]
+	mi := &file_admin_v1_admin_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -372,7 +372,7 @@ func (x *OverviewUploadStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewUploadStats.ProtoReflect.Descriptor instead.
 func (*OverviewUploadStats) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{5}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *OverviewUploadStats) GetActiveCount() uint64 {
@@ -422,7 +422,7 @@ type OverviewSystemStatus struct {
 
 func (x *OverviewSystemStatus) Reset() {
 	*x = OverviewSystemStatus{}
-	mi := &file_web_v1_admin_proto_msgTypes[6]
+	mi := &file_admin_v1_admin_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -434,7 +434,7 @@ func (x *OverviewSystemStatus) String() string {
 func (*OverviewSystemStatus) ProtoMessage() {}
 
 func (x *OverviewSystemStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[6]
+	mi := &file_admin_v1_admin_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -447,7 +447,7 @@ func (x *OverviewSystemStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewSystemStatus.ProtoReflect.Descriptor instead.
 func (*OverviewSystemStatus) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{6}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *OverviewSystemStatus) GetServiceName() string {
@@ -491,7 +491,7 @@ type GetOverviewResponse struct {
 
 func (x *GetOverviewResponse) Reset() {
 	*x = GetOverviewResponse{}
-	mi := &file_web_v1_admin_proto_msgTypes[7]
+	mi := &file_admin_v1_admin_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -503,7 +503,7 @@ func (x *GetOverviewResponse) String() string {
 func (*GetOverviewResponse) ProtoMessage() {}
 
 func (x *GetOverviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[7]
+	mi := &file_admin_v1_admin_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -516,7 +516,7 @@ func (x *GetOverviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOverviewResponse.ProtoReflect.Descriptor instead.
 func (*GetOverviewResponse) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{7}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetOverviewResponse) GetUsers() *OverviewUserStats {
@@ -567,7 +567,7 @@ type User struct {
 
 func (x *User) Reset() {
 	*x = User{}
-	mi := &file_web_v1_admin_proto_msgTypes[8]
+	mi := &file_admin_v1_admin_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -579,7 +579,7 @@ func (x *User) String() string {
 func (*User) ProtoMessage() {}
 
 func (x *User) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[8]
+	mi := &file_admin_v1_admin_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -592,7 +592,7 @@ func (x *User) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use User.ProtoReflect.Descriptor instead.
 func (*User) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{8}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *User) GetId() string {
@@ -640,7 +640,7 @@ type LoginRequest struct {
 
 func (x *LoginRequest) Reset() {
 	*x = LoginRequest{}
-	mi := &file_web_v1_admin_proto_msgTypes[9]
+	mi := &file_admin_v1_admin_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -652,7 +652,7 @@ func (x *LoginRequest) String() string {
 func (*LoginRequest) ProtoMessage() {}
 
 func (x *LoginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[9]
+	mi := &file_admin_v1_admin_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -665,7 +665,7 @@ func (x *LoginRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginRequest.ProtoReflect.Descriptor instead.
 func (*LoginRequest) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{9}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *LoginRequest) GetUsername() string {
@@ -695,7 +695,7 @@ type LoginResponse struct {
 
 func (x *LoginResponse) Reset() {
 	*x = LoginResponse{}
-	mi := &file_web_v1_admin_proto_msgTypes[10]
+	mi := &file_admin_v1_admin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -707,7 +707,7 @@ func (x *LoginResponse) String() string {
 func (*LoginResponse) ProtoMessage() {}
 
 func (x *LoginResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[10]
+	mi := &file_admin_v1_admin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -720,7 +720,7 @@ func (x *LoginResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginResponse.ProtoReflect.Descriptor instead.
 func (*LoginResponse) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{10}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *LoginResponse) GetUser() *User {
@@ -767,7 +767,7 @@ type RefreshTokenRequest struct {
 
 func (x *RefreshTokenRequest) Reset() {
 	*x = RefreshTokenRequest{}
-	mi := &file_web_v1_admin_proto_msgTypes[11]
+	mi := &file_admin_v1_admin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -779,7 +779,7 @@ func (x *RefreshTokenRequest) String() string {
 func (*RefreshTokenRequest) ProtoMessage() {}
 
 func (x *RefreshTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[11]
+	mi := &file_admin_v1_admin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -792,7 +792,7 @@ func (x *RefreshTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshTokenRequest.ProtoReflect.Descriptor instead.
 func (*RefreshTokenRequest) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{11}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RefreshTokenRequest) GetRefreshToken() string {
@@ -814,7 +814,7 @@ type RefreshTokenResponse struct {
 
 func (x *RefreshTokenResponse) Reset() {
 	*x = RefreshTokenResponse{}
-	mi := &file_web_v1_admin_proto_msgTypes[12]
+	mi := &file_admin_v1_admin_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -826,7 +826,7 @@ func (x *RefreshTokenResponse) String() string {
 func (*RefreshTokenResponse) ProtoMessage() {}
 
 func (x *RefreshTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[12]
+	mi := &file_admin_v1_admin_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -839,7 +839,7 @@ func (x *RefreshTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshTokenResponse.ProtoReflect.Descriptor instead.
 func (*RefreshTokenResponse) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{12}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RefreshTokenResponse) GetAccessToken() string {
@@ -878,7 +878,7 @@ type GetCurrentUserRequest struct {
 
 func (x *GetCurrentUserRequest) Reset() {
 	*x = GetCurrentUserRequest{}
-	mi := &file_web_v1_admin_proto_msgTypes[13]
+	mi := &file_admin_v1_admin_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -890,7 +890,7 @@ func (x *GetCurrentUserRequest) String() string {
 func (*GetCurrentUserRequest) ProtoMessage() {}
 
 func (x *GetCurrentUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[13]
+	mi := &file_admin_v1_admin_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -903,7 +903,7 @@ func (x *GetCurrentUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCurrentUserRequest.ProtoReflect.Descriptor instead.
 func (*GetCurrentUserRequest) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{13}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{13}
 }
 
 type GetCurrentUserResponse struct {
@@ -915,7 +915,7 @@ type GetCurrentUserResponse struct {
 
 func (x *GetCurrentUserResponse) Reset() {
 	*x = GetCurrentUserResponse{}
-	mi := &file_web_v1_admin_proto_msgTypes[14]
+	mi := &file_admin_v1_admin_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -927,7 +927,7 @@ func (x *GetCurrentUserResponse) String() string {
 func (*GetCurrentUserResponse) ProtoMessage() {}
 
 func (x *GetCurrentUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[14]
+	mi := &file_admin_v1_admin_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -940,7 +940,7 @@ func (x *GetCurrentUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCurrentUserResponse.ProtoReflect.Descriptor instead.
 func (*GetCurrentUserResponse) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{14}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetCurrentUserResponse) GetUser() *User {
@@ -958,7 +958,7 @@ type ListUsersRequest struct {
 
 func (x *ListUsersRequest) Reset() {
 	*x = ListUsersRequest{}
-	mi := &file_web_v1_admin_proto_msgTypes[15]
+	mi := &file_admin_v1_admin_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -970,7 +970,7 @@ func (x *ListUsersRequest) String() string {
 func (*ListUsersRequest) ProtoMessage() {}
 
 func (x *ListUsersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[15]
+	mi := &file_admin_v1_admin_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -983,7 +983,7 @@ func (x *ListUsersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUsersRequest.ProtoReflect.Descriptor instead.
 func (*ListUsersRequest) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{15}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{15}
 }
 
 type UserSummary struct {
@@ -1001,7 +1001,7 @@ type UserSummary struct {
 
 func (x *UserSummary) Reset() {
 	*x = UserSummary{}
-	mi := &file_web_v1_admin_proto_msgTypes[16]
+	mi := &file_admin_v1_admin_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1013,7 +1013,7 @@ func (x *UserSummary) String() string {
 func (*UserSummary) ProtoMessage() {}
 
 func (x *UserSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[16]
+	mi := &file_admin_v1_admin_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1026,7 +1026,7 @@ func (x *UserSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserSummary.ProtoReflect.Descriptor instead.
 func (*UserSummary) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{16}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UserSummary) GetUser() *User {
@@ -1087,7 +1087,7 @@ type ListUsersResponse struct {
 
 func (x *ListUsersResponse) Reset() {
 	*x = ListUsersResponse{}
-	mi := &file_web_v1_admin_proto_msgTypes[17]
+	mi := &file_admin_v1_admin_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1099,7 +1099,7 @@ func (x *ListUsersResponse) String() string {
 func (*ListUsersResponse) ProtoMessage() {}
 
 func (x *ListUsersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[17]
+	mi := &file_admin_v1_admin_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1112,7 +1112,7 @@ func (x *ListUsersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUsersResponse.ProtoReflect.Descriptor instead.
 func (*ListUsersResponse) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{17}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListUsersResponse) GetUsers() []*UserSummary {
@@ -1134,7 +1134,7 @@ type CreateUserRequest struct {
 
 func (x *CreateUserRequest) Reset() {
 	*x = CreateUserRequest{}
-	mi := &file_web_v1_admin_proto_msgTypes[18]
+	mi := &file_admin_v1_admin_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1146,7 +1146,7 @@ func (x *CreateUserRequest) String() string {
 func (*CreateUserRequest) ProtoMessage() {}
 
 func (x *CreateUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[18]
+	mi := &file_admin_v1_admin_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1159,7 +1159,7 @@ func (x *CreateUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateUserRequest.ProtoReflect.Descriptor instead.
 func (*CreateUserRequest) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{18}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *CreateUserRequest) GetUsername() string {
@@ -1199,7 +1199,7 @@ type CreateUserResponse struct {
 
 func (x *CreateUserResponse) Reset() {
 	*x = CreateUserResponse{}
-	mi := &file_web_v1_admin_proto_msgTypes[19]
+	mi := &file_admin_v1_admin_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1211,7 +1211,7 @@ func (x *CreateUserResponse) String() string {
 func (*CreateUserResponse) ProtoMessage() {}
 
 func (x *CreateUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[19]
+	mi := &file_admin_v1_admin_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1224,7 +1224,7 @@ func (x *CreateUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateUserResponse.ProtoReflect.Descriptor instead.
 func (*CreateUserResponse) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{19}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *CreateUserResponse) GetUser() *User {
@@ -1248,7 +1248,7 @@ type UpdateUserRequest struct {
 
 func (x *UpdateUserRequest) Reset() {
 	*x = UpdateUserRequest{}
-	mi := &file_web_v1_admin_proto_msgTypes[20]
+	mi := &file_admin_v1_admin_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1260,7 +1260,7 @@ func (x *UpdateUserRequest) String() string {
 func (*UpdateUserRequest) ProtoMessage() {}
 
 func (x *UpdateUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[20]
+	mi := &file_admin_v1_admin_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1273,7 +1273,7 @@ func (x *UpdateUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUserRequest.ProtoReflect.Descriptor instead.
 func (*UpdateUserRequest) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{20}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *UpdateUserRequest) GetUserId() string {
@@ -1320,7 +1320,7 @@ type UpdateUserResponse struct {
 
 func (x *UpdateUserResponse) Reset() {
 	*x = UpdateUserResponse{}
-	mi := &file_web_v1_admin_proto_msgTypes[21]
+	mi := &file_admin_v1_admin_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1332,7 +1332,7 @@ func (x *UpdateUserResponse) String() string {
 func (*UpdateUserResponse) ProtoMessage() {}
 
 func (x *UpdateUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[21]
+	mi := &file_admin_v1_admin_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1345,7 +1345,7 @@ func (x *UpdateUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUserResponse.ProtoReflect.Descriptor instead.
 func (*UpdateUserResponse) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{21}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *UpdateUserResponse) GetUser() *User {
@@ -1364,7 +1364,7 @@ type ListUserFoldersRequest struct {
 
 func (x *ListUserFoldersRequest) Reset() {
 	*x = ListUserFoldersRequest{}
-	mi := &file_web_v1_admin_proto_msgTypes[22]
+	mi := &file_admin_v1_admin_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1376,7 +1376,7 @@ func (x *ListUserFoldersRequest) String() string {
 func (*ListUserFoldersRequest) ProtoMessage() {}
 
 func (x *ListUserFoldersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[22]
+	mi := &file_admin_v1_admin_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1389,7 +1389,7 @@ func (x *ListUserFoldersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserFoldersRequest.ProtoReflect.Descriptor instead.
 func (*ListUserFoldersRequest) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{22}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListUserFoldersRequest) GetUserId() string {
@@ -1414,7 +1414,7 @@ type UserFolder struct {
 
 func (x *UserFolder) Reset() {
 	*x = UserFolder{}
-	mi := &file_web_v1_admin_proto_msgTypes[23]
+	mi := &file_admin_v1_admin_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1426,7 +1426,7 @@ func (x *UserFolder) String() string {
 func (*UserFolder) ProtoMessage() {}
 
 func (x *UserFolder) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[23]
+	mi := &file_admin_v1_admin_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1439,7 +1439,7 @@ func (x *UserFolder) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserFolder.ProtoReflect.Descriptor instead.
 func (*UserFolder) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{23}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *UserFolder) GetId() string {
@@ -1500,7 +1500,7 @@ type ListUserFoldersResponse struct {
 
 func (x *ListUserFoldersResponse) Reset() {
 	*x = ListUserFoldersResponse{}
-	mi := &file_web_v1_admin_proto_msgTypes[24]
+	mi := &file_admin_v1_admin_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1512,7 +1512,7 @@ func (x *ListUserFoldersResponse) String() string {
 func (*ListUserFoldersResponse) ProtoMessage() {}
 
 func (x *ListUserFoldersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[24]
+	mi := &file_admin_v1_admin_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1525,7 +1525,7 @@ func (x *ListUserFoldersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserFoldersResponse.ProtoReflect.Descriptor instead.
 func (*ListUserFoldersResponse) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{24}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ListUserFoldersResponse) GetFolders() []*UserFolder {
@@ -1546,7 +1546,7 @@ type ListTransferActivitiesRequest struct {
 
 func (x *ListTransferActivitiesRequest) Reset() {
 	*x = ListTransferActivitiesRequest{}
-	mi := &file_web_v1_admin_proto_msgTypes[25]
+	mi := &file_admin_v1_admin_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1558,7 +1558,7 @@ func (x *ListTransferActivitiesRequest) String() string {
 func (*ListTransferActivitiesRequest) ProtoMessage() {}
 
 func (x *ListTransferActivitiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[25]
+	mi := &file_admin_v1_admin_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1571,7 +1571,7 @@ func (x *ListTransferActivitiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTransferActivitiesRequest.ProtoReflect.Descriptor instead.
 func (*ListTransferActivitiesRequest) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{25}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ListTransferActivitiesRequest) GetLimit() uint32 {
@@ -1605,7 +1605,7 @@ type TransferActivity struct {
 
 func (x *TransferActivity) Reset() {
 	*x = TransferActivity{}
-	mi := &file_web_v1_admin_proto_msgTypes[26]
+	mi := &file_admin_v1_admin_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1617,7 +1617,7 @@ func (x *TransferActivity) String() string {
 func (*TransferActivity) ProtoMessage() {}
 
 func (x *TransferActivity) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[26]
+	mi := &file_admin_v1_admin_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1630,7 +1630,7 @@ func (x *TransferActivity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransferActivity.ProtoReflect.Descriptor instead.
 func (*TransferActivity) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{26}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *TransferActivity) GetId() string {
@@ -1740,7 +1740,7 @@ type ListTransferActivitiesResponse struct {
 
 func (x *ListTransferActivitiesResponse) Reset() {
 	*x = ListTransferActivitiesResponse{}
-	mi := &file_web_v1_admin_proto_msgTypes[27]
+	mi := &file_admin_v1_admin_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1752,7 +1752,7 @@ func (x *ListTransferActivitiesResponse) String() string {
 func (*ListTransferActivitiesResponse) ProtoMessage() {}
 
 func (x *ListTransferActivitiesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[27]
+	mi := &file_admin_v1_admin_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1765,7 +1765,7 @@ func (x *ListTransferActivitiesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTransferActivitiesResponse.ProtoReflect.Descriptor instead.
 func (*ListTransferActivitiesResponse) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{27}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ListTransferActivitiesResponse) GetActivities() []*TransferActivity {
@@ -1784,7 +1784,7 @@ type LogoutRequest struct {
 
 func (x *LogoutRequest) Reset() {
 	*x = LogoutRequest{}
-	mi := &file_web_v1_admin_proto_msgTypes[28]
+	mi := &file_admin_v1_admin_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1796,7 +1796,7 @@ func (x *LogoutRequest) String() string {
 func (*LogoutRequest) ProtoMessage() {}
 
 func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[28]
+	mi := &file_admin_v1_admin_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1809,7 +1809,7 @@ func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutRequest.ProtoReflect.Descriptor instead.
 func (*LogoutRequest) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{28}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *LogoutRequest) GetRefreshToken() string {
@@ -1827,7 +1827,7 @@ type LogoutResponse struct {
 
 func (x *LogoutResponse) Reset() {
 	*x = LogoutResponse{}
-	mi := &file_web_v1_admin_proto_msgTypes[29]
+	mi := &file_admin_v1_admin_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1839,7 +1839,7 @@ func (x *LogoutResponse) String() string {
 func (*LogoutResponse) ProtoMessage() {}
 
 func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_web_v1_admin_proto_msgTypes[29]
+	mi := &file_admin_v1_admin_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1852,14 +1852,14 @@ func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutResponse.ProtoReflect.Descriptor instead.
 func (*LogoutResponse) Descriptor() ([]byte, []int) {
-	return file_web_v1_admin_proto_rawDescGZIP(), []int{29}
+	return file_admin_v1_admin_proto_rawDescGZIP(), []int{29}
 }
 
-var File_web_v1_admin_proto protoreflect.FileDescriptor
+var File_admin_v1_admin_proto protoreflect.FileDescriptor
 
-const file_web_v1_admin_proto_rawDesc = "" +
+const file_admin_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x12web/v1/admin.proto\x12\x0fsyncnest.web.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x16\n" +
+	"\x14admin/v1/admin.proto\x12\x11syncnest.admin.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x16\n" +
 	"\x14GetSystemInfoRequest\"\x8f\x01\n" +
 	"\x15GetSystemInfoResponse\x12!\n" +
 	"\fservice_name\x18\x01 \x01(\tR\vserviceName\x12\x18\n" +
@@ -1897,12 +1897,12 @@ const file_web_v1_admin_proto_rawDesc = "" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x129\n" +
 	"\n" +
 	"started_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tstartedAt\x12\x16\n" +
-	"\x06status\x18\x04 \x01(\tR\x06status\"\xce\x02\n" +
-	"\x13GetOverviewResponse\x128\n" +
-	"\x05users\x18\x01 \x01(\v2\".syncnest.web.v1.OverviewUserStatsR\x05users\x12?\n" +
-	"\acontent\x18\x02 \x01(\v2%.syncnest.web.v1.OverviewContentStatsR\acontent\x12>\n" +
-	"\auploads\x18\x03 \x01(\v2$.syncnest.web.v1.OverviewUploadStatsR\auploads\x12=\n" +
-	"\x06system\x18\x04 \x01(\v2%.syncnest.web.v1.OverviewSystemStatusR\x06system\x12=\n" +
+	"\x06status\x18\x04 \x01(\tR\x06status\"\xd6\x02\n" +
+	"\x13GetOverviewResponse\x12:\n" +
+	"\x05users\x18\x01 \x01(\v2$.syncnest.admin.v1.OverviewUserStatsR\x05users\x12A\n" +
+	"\acontent\x18\x02 \x01(\v2'.syncnest.admin.v1.OverviewContentStatsR\acontent\x12@\n" +
+	"\auploads\x18\x03 \x01(\v2&.syncnest.admin.v1.OverviewUploadStatsR\auploads\x12?\n" +
+	"\x06system\x18\x04 \x01(\v2'.syncnest.admin.v1.OverviewSystemStatusR\x06system\x12=\n" +
 	"\fgenerated_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vgeneratedAt\"\x81\x01\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
@@ -1912,9 +1912,9 @@ const file_web_v1_admin_proto_rawDesc = "" +
 	"\x06status\x18\x05 \x01(\tR\x06status\"F\n" +
 	"\fLoginRequest\x12\x1a\n" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
-	"\bpassword\x18\x02 \x01(\tR\bpassword\"\xaa\x02\n" +
-	"\rLoginResponse\x12)\n" +
-	"\x04user\x18\x01 \x01(\v2\x15.syncnest.web.v1.UserR\x04user\x12!\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\"\xac\x02\n" +
+	"\rLoginResponse\x12+\n" +
+	"\x04user\x18\x01 \x01(\v2\x17.syncnest.admin.v1.UserR\x04user\x12!\n" +
 	"\faccess_token\x18\x02 \x01(\tR\vaccessToken\x12#\n" +
 	"\rrefresh_token\x18\x03 \x01(\tR\frefreshToken\x12Q\n" +
 	"\x17access_token_expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x14accessTokenExpiresAt\x12S\n" +
@@ -1926,12 +1926,12 @@ const file_web_v1_admin_proto_rawDesc = "" +
 	"\rrefresh_token\x18\x02 \x01(\tR\frefreshToken\x12Q\n" +
 	"\x17access_token_expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x14accessTokenExpiresAt\x12S\n" +
 	"\x18refresh_token_expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x15refreshTokenExpiresAt\"\x17\n" +
-	"\x15GetCurrentUserRequest\"C\n" +
-	"\x16GetCurrentUserResponse\x12)\n" +
-	"\x04user\x18\x01 \x01(\v2\x15.syncnest.web.v1.UserR\x04user\"\x12\n" +
-	"\x10ListUsersRequest\"\xe8\x02\n" +
-	"\vUserSummary\x12)\n" +
-	"\x04user\x18\x01 \x01(\v2\x15.syncnest.web.v1.UserR\x04user\x12!\n" +
+	"\x15GetCurrentUserRequest\"E\n" +
+	"\x16GetCurrentUserResponse\x12+\n" +
+	"\x04user\x18\x01 \x01(\v2\x17.syncnest.admin.v1.UserR\x04user\"\x12\n" +
+	"\x10ListUsersRequest\"\xea\x02\n" +
+	"\vUserSummary\x12+\n" +
+	"\x04user\x18\x01 \x01(\v2\x17.syncnest.admin.v1.UserR\x04user\x12!\n" +
 	"\ffolder_count\x18\x02 \x01(\x04R\vfolderCount\x12\x1d\n" +
 	"\n" +
 	"file_count\x18\x03 \x01(\x04R\tfileCount\x12#\n" +
@@ -1940,24 +1940,24 @@ const file_web_v1_admin_proto_rawDesc = "" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
 	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12Q\n" +
-	"\x17last_content_updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x14lastContentUpdatedAt\"G\n" +
-	"\x11ListUsersResponse\x122\n" +
-	"\x05users\x18\x01 \x03(\v2\x1c.syncnest.web.v1.UserSummaryR\x05users\"\x82\x01\n" +
+	"\x17last_content_updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x14lastContentUpdatedAt\"I\n" +
+	"\x11ListUsersResponse\x124\n" +
+	"\x05users\x18\x01 \x03(\v2\x1e.syncnest.admin.v1.UserSummaryR\x05users\"\x82\x01\n" +
 	"\x11CreateUserRequest\x12\x1a\n" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12!\n" +
 	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\x12\x12\n" +
-	"\x04role\x18\x04 \x01(\tR\x04role\"?\n" +
-	"\x12CreateUserResponse\x12)\n" +
-	"\x04user\x18\x01 \x01(\v2\x15.syncnest.web.v1.UserR\x04user\"\x97\x01\n" +
+	"\x04role\x18\x04 \x01(\tR\x04role\"A\n" +
+	"\x12CreateUserResponse\x12+\n" +
+	"\x04user\x18\x01 \x01(\v2\x17.syncnest.admin.v1.UserR\x04user\"\x97\x01\n" +
 	"\x11UpdateUserRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x12\n" +
 	"\x04role\x18\x03 \x01(\tR\x04role\x12\x16\n" +
 	"\x06status\x18\x04 \x01(\tR\x06status\x12\x1a\n" +
-	"\bpassword\x18\x05 \x01(\tR\bpassword\"?\n" +
-	"\x12UpdateUserResponse\x12)\n" +
-	"\x04user\x18\x01 \x01(\v2\x15.syncnest.web.v1.UserR\x04user\"1\n" +
+	"\bpassword\x18\x05 \x01(\tR\bpassword\"A\n" +
+	"\x12UpdateUserResponse\x12+\n" +
+	"\x04user\x18\x01 \x01(\v2\x17.syncnest.admin.v1.UserR\x04user\"1\n" +
 	"\x16ListUserFoldersRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x93\x02\n" +
 	"\n" +
@@ -1970,9 +1970,9 @@ const file_web_v1_admin_proto_rawDesc = "" +
 	"\brevision\x18\x05 \x01(\x04R\brevision\x12F\n" +
 	"\x11client_updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x0fclientUpdatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"P\n" +
-	"\x17ListUserFoldersResponse\x125\n" +
-	"\afolders\x18\x01 \x03(\v2\x1b.syncnest.web.v1.UserFolderR\afolders\"5\n" +
+	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"R\n" +
+	"\x17ListUserFoldersResponse\x127\n" +
+	"\afolders\x18\x01 \x03(\v2\x1d.syncnest.admin.v1.UserFolderR\afolders\"5\n" +
 	"\x1dListTransferActivitiesRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\rR\x05limit\"\xaa\x04\n" +
 	"\x10TransferActivity\x12\x0e\n" +
@@ -1993,127 +1993,127 @@ const file_web_v1_admin_proto_rawDesc = "" +
 	"created_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
 	"expires_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12=\n" +
-	"\fcompleted_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"c\n" +
-	"\x1eListTransferActivitiesResponse\x12A\n" +
+	"\fcompleted_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"e\n" +
+	"\x1eListTransferActivitiesResponse\x12C\n" +
 	"\n" +
-	"activities\x18\x01 \x03(\v2!.syncnest.web.v1.TransferActivityR\n" +
+	"activities\x18\x01 \x03(\v2#.syncnest.admin.v1.TransferActivityR\n" +
 	"activities\"4\n" +
 	"\rLogoutRequest\x12#\n" +
 	"\rrefresh_token\x18\x01 \x01(\tR\frefreshToken\"\x10\n" +
-	"\x0eLogoutResponse2\xfe\a\n" +
-	"\fAdminService\x12^\n" +
-	"\rGetSystemInfo\x12%.syncnest.web.v1.GetSystemInfoRequest\x1a&.syncnest.web.v1.GetSystemInfoResponse\x12X\n" +
-	"\vGetOverview\x12#.syncnest.web.v1.GetOverviewRequest\x1a$.syncnest.web.v1.GetOverviewResponse\x12F\n" +
-	"\x05Login\x12\x1d.syncnest.web.v1.LoginRequest\x1a\x1e.syncnest.web.v1.LoginResponse\x12[\n" +
-	"\fRefreshToken\x12$.syncnest.web.v1.RefreshTokenRequest\x1a%.syncnest.web.v1.RefreshTokenResponse\x12a\n" +
-	"\x0eGetCurrentUser\x12&.syncnest.web.v1.GetCurrentUserRequest\x1a'.syncnest.web.v1.GetCurrentUserResponse\x12R\n" +
-	"\tListUsers\x12!.syncnest.web.v1.ListUsersRequest\x1a\".syncnest.web.v1.ListUsersResponse\x12U\n" +
+	"\x0eLogoutResponse2\xaa\b\n" +
+	"\fAdminService\x12b\n" +
+	"\rGetSystemInfo\x12'.syncnest.admin.v1.GetSystemInfoRequest\x1a(.syncnest.admin.v1.GetSystemInfoResponse\x12\\\n" +
+	"\vGetOverview\x12%.syncnest.admin.v1.GetOverviewRequest\x1a&.syncnest.admin.v1.GetOverviewResponse\x12J\n" +
+	"\x05Login\x12\x1f.syncnest.admin.v1.LoginRequest\x1a .syncnest.admin.v1.LoginResponse\x12_\n" +
+	"\fRefreshToken\x12&.syncnest.admin.v1.RefreshTokenRequest\x1a'.syncnest.admin.v1.RefreshTokenResponse\x12e\n" +
+	"\x0eGetCurrentUser\x12(.syncnest.admin.v1.GetCurrentUserRequest\x1a).syncnest.admin.v1.GetCurrentUserResponse\x12V\n" +
+	"\tListUsers\x12#.syncnest.admin.v1.ListUsersRequest\x1a$.syncnest.admin.v1.ListUsersResponse\x12Y\n" +
 	"\n" +
-	"CreateUser\x12\".syncnest.web.v1.CreateUserRequest\x1a#.syncnest.web.v1.CreateUserResponse\x12U\n" +
+	"CreateUser\x12$.syncnest.admin.v1.CreateUserRequest\x1a%.syncnest.admin.v1.CreateUserResponse\x12Y\n" +
 	"\n" +
-	"UpdateUser\x12\".syncnest.web.v1.UpdateUserRequest\x1a#.syncnest.web.v1.UpdateUserResponse\x12d\n" +
-	"\x0fListUserFolders\x12'.syncnest.web.v1.ListUserFoldersRequest\x1a(.syncnest.web.v1.ListUserFoldersResponse\x12y\n" +
-	"\x16ListTransferActivities\x12..syncnest.web.v1.ListTransferActivitiesRequest\x1a/.syncnest.web.v1.ListTransferActivitiesResponse\x12I\n" +
-	"\x06Logout\x12\x1e.syncnest.web.v1.LogoutRequest\x1a\x1f.syncnest.web.v1.LogoutResponseB\xc7\x01\n" +
-	"\x13com.syncnest.web.v1B\n" +
-	"AdminProtoP\x01ZFgithub.com/syncnest-io/syncnest-server/pkg/proto/syncnest/web/v1;webv1\xa2\x02\x03SWX\xaa\x02\x0fSyncnest.Web.V1\xca\x02\x0fSyncnest\\Web\\V1\xe2\x02\x1bSyncnest\\Web\\V1\\GPBMetadata\xea\x02\x11Syncnest::Web::V1b\x06proto3"
+	"UpdateUser\x12$.syncnest.admin.v1.UpdateUserRequest\x1a%.syncnest.admin.v1.UpdateUserResponse\x12h\n" +
+	"\x0fListUserFolders\x12).syncnest.admin.v1.ListUserFoldersRequest\x1a*.syncnest.admin.v1.ListUserFoldersResponse\x12}\n" +
+	"\x16ListTransferActivities\x120.syncnest.admin.v1.ListTransferActivitiesRequest\x1a1.syncnest.admin.v1.ListTransferActivitiesResponse\x12M\n" +
+	"\x06Logout\x12 .syncnest.admin.v1.LogoutRequest\x1a!.syncnest.admin.v1.LogoutResponseB\xd5\x01\n" +
+	"\x15com.syncnest.admin.v1B\n" +
+	"AdminProtoP\x01ZJgithub.com/syncnest-io/syncnest-server/pkg/proto/syncnest/admin/v1;adminv1\xa2\x02\x03SAX\xaa\x02\x11Syncnest.Admin.V1\xca\x02\x11Syncnest\\Admin\\V1\xe2\x02\x1dSyncnest\\Admin\\V1\\GPBMetadata\xea\x02\x13Syncnest::Admin::V1b\x06proto3"
 
 var (
-	file_web_v1_admin_proto_rawDescOnce sync.Once
-	file_web_v1_admin_proto_rawDescData []byte
+	file_admin_v1_admin_proto_rawDescOnce sync.Once
+	file_admin_v1_admin_proto_rawDescData []byte
 )
 
-func file_web_v1_admin_proto_rawDescGZIP() []byte {
-	file_web_v1_admin_proto_rawDescOnce.Do(func() {
-		file_web_v1_admin_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_web_v1_admin_proto_rawDesc), len(file_web_v1_admin_proto_rawDesc)))
+func file_admin_v1_admin_proto_rawDescGZIP() []byte {
+	file_admin_v1_admin_proto_rawDescOnce.Do(func() {
+		file_admin_v1_admin_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_admin_v1_admin_proto_rawDesc), len(file_admin_v1_admin_proto_rawDesc)))
 	})
-	return file_web_v1_admin_proto_rawDescData
+	return file_admin_v1_admin_proto_rawDescData
 }
 
-var file_web_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
-var file_web_v1_admin_proto_goTypes = []any{
-	(*GetSystemInfoRequest)(nil),           // 0: syncnest.web.v1.GetSystemInfoRequest
-	(*GetSystemInfoResponse)(nil),          // 1: syncnest.web.v1.GetSystemInfoResponse
-	(*GetOverviewRequest)(nil),             // 2: syncnest.web.v1.GetOverviewRequest
-	(*OverviewUserStats)(nil),              // 3: syncnest.web.v1.OverviewUserStats
-	(*OverviewContentStats)(nil),           // 4: syncnest.web.v1.OverviewContentStats
-	(*OverviewUploadStats)(nil),            // 5: syncnest.web.v1.OverviewUploadStats
-	(*OverviewSystemStatus)(nil),           // 6: syncnest.web.v1.OverviewSystemStatus
-	(*GetOverviewResponse)(nil),            // 7: syncnest.web.v1.GetOverviewResponse
-	(*User)(nil),                           // 8: syncnest.web.v1.User
-	(*LoginRequest)(nil),                   // 9: syncnest.web.v1.LoginRequest
-	(*LoginResponse)(nil),                  // 10: syncnest.web.v1.LoginResponse
-	(*RefreshTokenRequest)(nil),            // 11: syncnest.web.v1.RefreshTokenRequest
-	(*RefreshTokenResponse)(nil),           // 12: syncnest.web.v1.RefreshTokenResponse
-	(*GetCurrentUserRequest)(nil),          // 13: syncnest.web.v1.GetCurrentUserRequest
-	(*GetCurrentUserResponse)(nil),         // 14: syncnest.web.v1.GetCurrentUserResponse
-	(*ListUsersRequest)(nil),               // 15: syncnest.web.v1.ListUsersRequest
-	(*UserSummary)(nil),                    // 16: syncnest.web.v1.UserSummary
-	(*ListUsersResponse)(nil),              // 17: syncnest.web.v1.ListUsersResponse
-	(*CreateUserRequest)(nil),              // 18: syncnest.web.v1.CreateUserRequest
-	(*CreateUserResponse)(nil),             // 19: syncnest.web.v1.CreateUserResponse
-	(*UpdateUserRequest)(nil),              // 20: syncnest.web.v1.UpdateUserRequest
-	(*UpdateUserResponse)(nil),             // 21: syncnest.web.v1.UpdateUserResponse
-	(*ListUserFoldersRequest)(nil),         // 22: syncnest.web.v1.ListUserFoldersRequest
-	(*UserFolder)(nil),                     // 23: syncnest.web.v1.UserFolder
-	(*ListUserFoldersResponse)(nil),        // 24: syncnest.web.v1.ListUserFoldersResponse
-	(*ListTransferActivitiesRequest)(nil),  // 25: syncnest.web.v1.ListTransferActivitiesRequest
-	(*TransferActivity)(nil),               // 26: syncnest.web.v1.TransferActivity
-	(*ListTransferActivitiesResponse)(nil), // 27: syncnest.web.v1.ListTransferActivitiesResponse
-	(*LogoutRequest)(nil),                  // 28: syncnest.web.v1.LogoutRequest
-	(*LogoutResponse)(nil),                 // 29: syncnest.web.v1.LogoutResponse
+var file_admin_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_admin_v1_admin_proto_goTypes = []any{
+	(*GetSystemInfoRequest)(nil),           // 0: syncnest.admin.v1.GetSystemInfoRequest
+	(*GetSystemInfoResponse)(nil),          // 1: syncnest.admin.v1.GetSystemInfoResponse
+	(*GetOverviewRequest)(nil),             // 2: syncnest.admin.v1.GetOverviewRequest
+	(*OverviewUserStats)(nil),              // 3: syncnest.admin.v1.OverviewUserStats
+	(*OverviewContentStats)(nil),           // 4: syncnest.admin.v1.OverviewContentStats
+	(*OverviewUploadStats)(nil),            // 5: syncnest.admin.v1.OverviewUploadStats
+	(*OverviewSystemStatus)(nil),           // 6: syncnest.admin.v1.OverviewSystemStatus
+	(*GetOverviewResponse)(nil),            // 7: syncnest.admin.v1.GetOverviewResponse
+	(*User)(nil),                           // 8: syncnest.admin.v1.User
+	(*LoginRequest)(nil),                   // 9: syncnest.admin.v1.LoginRequest
+	(*LoginResponse)(nil),                  // 10: syncnest.admin.v1.LoginResponse
+	(*RefreshTokenRequest)(nil),            // 11: syncnest.admin.v1.RefreshTokenRequest
+	(*RefreshTokenResponse)(nil),           // 12: syncnest.admin.v1.RefreshTokenResponse
+	(*GetCurrentUserRequest)(nil),          // 13: syncnest.admin.v1.GetCurrentUserRequest
+	(*GetCurrentUserResponse)(nil),         // 14: syncnest.admin.v1.GetCurrentUserResponse
+	(*ListUsersRequest)(nil),               // 15: syncnest.admin.v1.ListUsersRequest
+	(*UserSummary)(nil),                    // 16: syncnest.admin.v1.UserSummary
+	(*ListUsersResponse)(nil),              // 17: syncnest.admin.v1.ListUsersResponse
+	(*CreateUserRequest)(nil),              // 18: syncnest.admin.v1.CreateUserRequest
+	(*CreateUserResponse)(nil),             // 19: syncnest.admin.v1.CreateUserResponse
+	(*UpdateUserRequest)(nil),              // 20: syncnest.admin.v1.UpdateUserRequest
+	(*UpdateUserResponse)(nil),             // 21: syncnest.admin.v1.UpdateUserResponse
+	(*ListUserFoldersRequest)(nil),         // 22: syncnest.admin.v1.ListUserFoldersRequest
+	(*UserFolder)(nil),                     // 23: syncnest.admin.v1.UserFolder
+	(*ListUserFoldersResponse)(nil),        // 24: syncnest.admin.v1.ListUserFoldersResponse
+	(*ListTransferActivitiesRequest)(nil),  // 25: syncnest.admin.v1.ListTransferActivitiesRequest
+	(*TransferActivity)(nil),               // 26: syncnest.admin.v1.TransferActivity
+	(*ListTransferActivitiesResponse)(nil), // 27: syncnest.admin.v1.ListTransferActivitiesResponse
+	(*LogoutRequest)(nil),                  // 28: syncnest.admin.v1.LogoutRequest
+	(*LogoutResponse)(nil),                 // 29: syncnest.admin.v1.LogoutResponse
 	(*timestamppb.Timestamp)(nil),          // 30: google.protobuf.Timestamp
 }
-var file_web_v1_admin_proto_depIdxs = []int32{
-	30, // 0: syncnest.web.v1.GetSystemInfoResponse.started_at:type_name -> google.protobuf.Timestamp
-	30, // 1: syncnest.web.v1.OverviewSystemStatus.started_at:type_name -> google.protobuf.Timestamp
-	3,  // 2: syncnest.web.v1.GetOverviewResponse.users:type_name -> syncnest.web.v1.OverviewUserStats
-	4,  // 3: syncnest.web.v1.GetOverviewResponse.content:type_name -> syncnest.web.v1.OverviewContentStats
-	5,  // 4: syncnest.web.v1.GetOverviewResponse.uploads:type_name -> syncnest.web.v1.OverviewUploadStats
-	6,  // 5: syncnest.web.v1.GetOverviewResponse.system:type_name -> syncnest.web.v1.OverviewSystemStatus
-	30, // 6: syncnest.web.v1.GetOverviewResponse.generated_at:type_name -> google.protobuf.Timestamp
-	8,  // 7: syncnest.web.v1.LoginResponse.user:type_name -> syncnest.web.v1.User
-	30, // 8: syncnest.web.v1.LoginResponse.access_token_expires_at:type_name -> google.protobuf.Timestamp
-	30, // 9: syncnest.web.v1.LoginResponse.refresh_token_expires_at:type_name -> google.protobuf.Timestamp
-	30, // 10: syncnest.web.v1.RefreshTokenResponse.access_token_expires_at:type_name -> google.protobuf.Timestamp
-	30, // 11: syncnest.web.v1.RefreshTokenResponse.refresh_token_expires_at:type_name -> google.protobuf.Timestamp
-	8,  // 12: syncnest.web.v1.GetCurrentUserResponse.user:type_name -> syncnest.web.v1.User
-	8,  // 13: syncnest.web.v1.UserSummary.user:type_name -> syncnest.web.v1.User
-	30, // 14: syncnest.web.v1.UserSummary.created_at:type_name -> google.protobuf.Timestamp
-	30, // 15: syncnest.web.v1.UserSummary.updated_at:type_name -> google.protobuf.Timestamp
-	30, // 16: syncnest.web.v1.UserSummary.last_content_updated_at:type_name -> google.protobuf.Timestamp
-	16, // 17: syncnest.web.v1.ListUsersResponse.users:type_name -> syncnest.web.v1.UserSummary
-	8,  // 18: syncnest.web.v1.CreateUserResponse.user:type_name -> syncnest.web.v1.User
-	8,  // 19: syncnest.web.v1.UpdateUserResponse.user:type_name -> syncnest.web.v1.User
-	30, // 20: syncnest.web.v1.UserFolder.client_updated_at:type_name -> google.protobuf.Timestamp
-	30, // 21: syncnest.web.v1.UserFolder.updated_at:type_name -> google.protobuf.Timestamp
-	23, // 22: syncnest.web.v1.ListUserFoldersResponse.folders:type_name -> syncnest.web.v1.UserFolder
-	30, // 23: syncnest.web.v1.TransferActivity.created_at:type_name -> google.protobuf.Timestamp
-	30, // 24: syncnest.web.v1.TransferActivity.expires_at:type_name -> google.protobuf.Timestamp
-	30, // 25: syncnest.web.v1.TransferActivity.completed_at:type_name -> google.protobuf.Timestamp
-	26, // 26: syncnest.web.v1.ListTransferActivitiesResponse.activities:type_name -> syncnest.web.v1.TransferActivity
-	0,  // 27: syncnest.web.v1.AdminService.GetSystemInfo:input_type -> syncnest.web.v1.GetSystemInfoRequest
-	2,  // 28: syncnest.web.v1.AdminService.GetOverview:input_type -> syncnest.web.v1.GetOverviewRequest
-	9,  // 29: syncnest.web.v1.AdminService.Login:input_type -> syncnest.web.v1.LoginRequest
-	11, // 30: syncnest.web.v1.AdminService.RefreshToken:input_type -> syncnest.web.v1.RefreshTokenRequest
-	13, // 31: syncnest.web.v1.AdminService.GetCurrentUser:input_type -> syncnest.web.v1.GetCurrentUserRequest
-	15, // 32: syncnest.web.v1.AdminService.ListUsers:input_type -> syncnest.web.v1.ListUsersRequest
-	18, // 33: syncnest.web.v1.AdminService.CreateUser:input_type -> syncnest.web.v1.CreateUserRequest
-	20, // 34: syncnest.web.v1.AdminService.UpdateUser:input_type -> syncnest.web.v1.UpdateUserRequest
-	22, // 35: syncnest.web.v1.AdminService.ListUserFolders:input_type -> syncnest.web.v1.ListUserFoldersRequest
-	25, // 36: syncnest.web.v1.AdminService.ListTransferActivities:input_type -> syncnest.web.v1.ListTransferActivitiesRequest
-	28, // 37: syncnest.web.v1.AdminService.Logout:input_type -> syncnest.web.v1.LogoutRequest
-	1,  // 38: syncnest.web.v1.AdminService.GetSystemInfo:output_type -> syncnest.web.v1.GetSystemInfoResponse
-	7,  // 39: syncnest.web.v1.AdminService.GetOverview:output_type -> syncnest.web.v1.GetOverviewResponse
-	10, // 40: syncnest.web.v1.AdminService.Login:output_type -> syncnest.web.v1.LoginResponse
-	12, // 41: syncnest.web.v1.AdminService.RefreshToken:output_type -> syncnest.web.v1.RefreshTokenResponse
-	14, // 42: syncnest.web.v1.AdminService.GetCurrentUser:output_type -> syncnest.web.v1.GetCurrentUserResponse
-	17, // 43: syncnest.web.v1.AdminService.ListUsers:output_type -> syncnest.web.v1.ListUsersResponse
-	19, // 44: syncnest.web.v1.AdminService.CreateUser:output_type -> syncnest.web.v1.CreateUserResponse
-	21, // 45: syncnest.web.v1.AdminService.UpdateUser:output_type -> syncnest.web.v1.UpdateUserResponse
-	24, // 46: syncnest.web.v1.AdminService.ListUserFolders:output_type -> syncnest.web.v1.ListUserFoldersResponse
-	27, // 47: syncnest.web.v1.AdminService.ListTransferActivities:output_type -> syncnest.web.v1.ListTransferActivitiesResponse
-	29, // 48: syncnest.web.v1.AdminService.Logout:output_type -> syncnest.web.v1.LogoutResponse
+var file_admin_v1_admin_proto_depIdxs = []int32{
+	30, // 0: syncnest.admin.v1.GetSystemInfoResponse.started_at:type_name -> google.protobuf.Timestamp
+	30, // 1: syncnest.admin.v1.OverviewSystemStatus.started_at:type_name -> google.protobuf.Timestamp
+	3,  // 2: syncnest.admin.v1.GetOverviewResponse.users:type_name -> syncnest.admin.v1.OverviewUserStats
+	4,  // 3: syncnest.admin.v1.GetOverviewResponse.content:type_name -> syncnest.admin.v1.OverviewContentStats
+	5,  // 4: syncnest.admin.v1.GetOverviewResponse.uploads:type_name -> syncnest.admin.v1.OverviewUploadStats
+	6,  // 5: syncnest.admin.v1.GetOverviewResponse.system:type_name -> syncnest.admin.v1.OverviewSystemStatus
+	30, // 6: syncnest.admin.v1.GetOverviewResponse.generated_at:type_name -> google.protobuf.Timestamp
+	8,  // 7: syncnest.admin.v1.LoginResponse.user:type_name -> syncnest.admin.v1.User
+	30, // 8: syncnest.admin.v1.LoginResponse.access_token_expires_at:type_name -> google.protobuf.Timestamp
+	30, // 9: syncnest.admin.v1.LoginResponse.refresh_token_expires_at:type_name -> google.protobuf.Timestamp
+	30, // 10: syncnest.admin.v1.RefreshTokenResponse.access_token_expires_at:type_name -> google.protobuf.Timestamp
+	30, // 11: syncnest.admin.v1.RefreshTokenResponse.refresh_token_expires_at:type_name -> google.protobuf.Timestamp
+	8,  // 12: syncnest.admin.v1.GetCurrentUserResponse.user:type_name -> syncnest.admin.v1.User
+	8,  // 13: syncnest.admin.v1.UserSummary.user:type_name -> syncnest.admin.v1.User
+	30, // 14: syncnest.admin.v1.UserSummary.created_at:type_name -> google.protobuf.Timestamp
+	30, // 15: syncnest.admin.v1.UserSummary.updated_at:type_name -> google.protobuf.Timestamp
+	30, // 16: syncnest.admin.v1.UserSummary.last_content_updated_at:type_name -> google.protobuf.Timestamp
+	16, // 17: syncnest.admin.v1.ListUsersResponse.users:type_name -> syncnest.admin.v1.UserSummary
+	8,  // 18: syncnest.admin.v1.CreateUserResponse.user:type_name -> syncnest.admin.v1.User
+	8,  // 19: syncnest.admin.v1.UpdateUserResponse.user:type_name -> syncnest.admin.v1.User
+	30, // 20: syncnest.admin.v1.UserFolder.client_updated_at:type_name -> google.protobuf.Timestamp
+	30, // 21: syncnest.admin.v1.UserFolder.updated_at:type_name -> google.protobuf.Timestamp
+	23, // 22: syncnest.admin.v1.ListUserFoldersResponse.folders:type_name -> syncnest.admin.v1.UserFolder
+	30, // 23: syncnest.admin.v1.TransferActivity.created_at:type_name -> google.protobuf.Timestamp
+	30, // 24: syncnest.admin.v1.TransferActivity.expires_at:type_name -> google.protobuf.Timestamp
+	30, // 25: syncnest.admin.v1.TransferActivity.completed_at:type_name -> google.protobuf.Timestamp
+	26, // 26: syncnest.admin.v1.ListTransferActivitiesResponse.activities:type_name -> syncnest.admin.v1.TransferActivity
+	0,  // 27: syncnest.admin.v1.AdminService.GetSystemInfo:input_type -> syncnest.admin.v1.GetSystemInfoRequest
+	2,  // 28: syncnest.admin.v1.AdminService.GetOverview:input_type -> syncnest.admin.v1.GetOverviewRequest
+	9,  // 29: syncnest.admin.v1.AdminService.Login:input_type -> syncnest.admin.v1.LoginRequest
+	11, // 30: syncnest.admin.v1.AdminService.RefreshToken:input_type -> syncnest.admin.v1.RefreshTokenRequest
+	13, // 31: syncnest.admin.v1.AdminService.GetCurrentUser:input_type -> syncnest.admin.v1.GetCurrentUserRequest
+	15, // 32: syncnest.admin.v1.AdminService.ListUsers:input_type -> syncnest.admin.v1.ListUsersRequest
+	18, // 33: syncnest.admin.v1.AdminService.CreateUser:input_type -> syncnest.admin.v1.CreateUserRequest
+	20, // 34: syncnest.admin.v1.AdminService.UpdateUser:input_type -> syncnest.admin.v1.UpdateUserRequest
+	22, // 35: syncnest.admin.v1.AdminService.ListUserFolders:input_type -> syncnest.admin.v1.ListUserFoldersRequest
+	25, // 36: syncnest.admin.v1.AdminService.ListTransferActivities:input_type -> syncnest.admin.v1.ListTransferActivitiesRequest
+	28, // 37: syncnest.admin.v1.AdminService.Logout:input_type -> syncnest.admin.v1.LogoutRequest
+	1,  // 38: syncnest.admin.v1.AdminService.GetSystemInfo:output_type -> syncnest.admin.v1.GetSystemInfoResponse
+	7,  // 39: syncnest.admin.v1.AdminService.GetOverview:output_type -> syncnest.admin.v1.GetOverviewResponse
+	10, // 40: syncnest.admin.v1.AdminService.Login:output_type -> syncnest.admin.v1.LoginResponse
+	12, // 41: syncnest.admin.v1.AdminService.RefreshToken:output_type -> syncnest.admin.v1.RefreshTokenResponse
+	14, // 42: syncnest.admin.v1.AdminService.GetCurrentUser:output_type -> syncnest.admin.v1.GetCurrentUserResponse
+	17, // 43: syncnest.admin.v1.AdminService.ListUsers:output_type -> syncnest.admin.v1.ListUsersResponse
+	19, // 44: syncnest.admin.v1.AdminService.CreateUser:output_type -> syncnest.admin.v1.CreateUserResponse
+	21, // 45: syncnest.admin.v1.AdminService.UpdateUser:output_type -> syncnest.admin.v1.UpdateUserResponse
+	24, // 46: syncnest.admin.v1.AdminService.ListUserFolders:output_type -> syncnest.admin.v1.ListUserFoldersResponse
+	27, // 47: syncnest.admin.v1.AdminService.ListTransferActivities:output_type -> syncnest.admin.v1.ListTransferActivitiesResponse
+	29, // 48: syncnest.admin.v1.AdminService.Logout:output_type -> syncnest.admin.v1.LogoutResponse
 	38, // [38:49] is the sub-list for method output_type
 	27, // [27:38] is the sub-list for method input_type
 	27, // [27:27] is the sub-list for extension type_name
@@ -2121,26 +2121,26 @@ var file_web_v1_admin_proto_depIdxs = []int32{
 	0,  // [0:27] is the sub-list for field type_name
 }
 
-func init() { file_web_v1_admin_proto_init() }
-func file_web_v1_admin_proto_init() {
-	if File_web_v1_admin_proto != nil {
+func init() { file_admin_v1_admin_proto_init() }
+func file_admin_v1_admin_proto_init() {
+	if File_admin_v1_admin_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_web_v1_admin_proto_rawDesc), len(file_web_v1_admin_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_admin_v1_admin_proto_rawDesc), len(file_admin_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   30,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_web_v1_admin_proto_goTypes,
-		DependencyIndexes: file_web_v1_admin_proto_depIdxs,
-		MessageInfos:      file_web_v1_admin_proto_msgTypes,
+		GoTypes:           file_admin_v1_admin_proto_goTypes,
+		DependencyIndexes: file_admin_v1_admin_proto_depIdxs,
+		MessageInfos:      file_admin_v1_admin_proto_msgTypes,
 	}.Build()
-	File_web_v1_admin_proto = out.File
-	file_web_v1_admin_proto_goTypes = nil
-	file_web_v1_admin_proto_depIdxs = nil
+	File_admin_v1_admin_proto = out.File
+	file_admin_v1_admin_proto_goTypes = nil
+	file_admin_v1_admin_proto_depIdxs = nil
 }

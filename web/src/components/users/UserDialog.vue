@@ -3,7 +3,7 @@ import { reactive, ref, watch } from 'vue'
 import { Eye, EyeOff, LoaderCircle, Pencil, Save, ShieldCheck, UsersRound, X } from '@lucide/vue'
 import { Code, ConnectError } from '../../api/connect'
 import { usersApi } from '../../api/users'
-import type { User } from '../../gen/web/v1/admin_pb'
+import type { User } from '../../gen/admin/v1/admin_pb'
 import type { UserFormMode } from '../../types/ui'
 import { userStatus } from '../../utils/user'
 

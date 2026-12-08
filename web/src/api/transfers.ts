@@ -1,4 +1,4 @@
-import type { TransferActivity } from '../gen/web/v1/admin_pb'
+import type { TransferActivity } from '../gen/admin/v1/admin_pb'
 import { adminClient } from './connect'
 
 export const transfersApi = {

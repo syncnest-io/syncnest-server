@@ -10,9 +10,9 @@ SyncNest 云盘服务。单一 Go 进程提供 Web 管理后台，并同时启�
 ```text
 cmd/                          Cobra 命令入口
 configs/                      运行配置
-proto/                         当前项目拥有的协议目录
-proto/syncnest/desktop/v1/     Desktop 客户端公共 API submodule
-proto/syncnest/web/v1/         Web 管理后台公共 API submodule
+proto/                         Protobuf 协议目录
+proto/syncnest/desktop/v1/     跨仓库 Desktop API submodule
+proto/server/admin/v1/         Server 自有的管理后台 API
 pkg/proto/                    Buf 生成的 Go/ConnectRPC 代码
 internal/app/                 应用装配
 internal/config/              TOML 与环境变量配置
@@ -90,7 +90,7 @@ MySQL 连接和连接池由 `[database]` 配置，可通过 `SYNCNEST_DATABASE_D
 
 两个端口均提供 `GET /healthz`。当前基础 RPC：
 
-- `syncnest.web.v1.AdminService/GetSystemInfo`
+- `syncnest.admin.v1.AdminService/GetSystemInfo`
 - `syncnest.desktop.v1.DesktopService/Ping`
 - `syncnest.desktop.v1.DesktopService/AddFolder`
 - `syncnest.desktop.v1.DesktopService/PrepareUpload`
@@ -121,7 +121,7 @@ Web 管理端允许的来源由 `admin.allowed_origins` 配置，也可以用逗
 `SYNCNEST_ADMIN_ALLOWED_ORIGINS` 覆盖。仅当前端直接跨域访问管理服务时，生产环境
 才需要配置管理前端的准确来源；生产镜像由 Server 直接提供 Web 静态文件和同源 API。
 
-Web 认证使用 `syncnest.web.v1.AdminService` 的 ConnectRPC 方法：
+Web 认证使用 `syncnest.admin.v1.AdminService` 的 ConnectRPC 方法：
 
 - `Login`
 - `GetCurrentUser`
