@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Cloud, Eye, EyeOff, LoaderCircle, LogIn, ShieldCheck, UsersRound } from '@lucide/vue'
+import { Eye, EyeOff, LoaderCircle, LogIn, ShieldCheck, UsersRound } from '@lucide/vue'
 import { Code, ConnectError } from '../api/connect'
 import { useAuthStore } from '../stores/auth'
 
@@ -34,7 +34,7 @@ async function login() {
 <template>
   <main class="login-shell">
     <section class="brand-pane" aria-labelledby="brand-title">
-      <div class="brand-lockup"><div class="brand-mark brand-mark-dark"><Cloud :size="25" stroke-width="2" /></div><div><h1 id="brand-title">SyncNest</h1><p>管理控制台</p></div></div>
+      <div class="brand-lockup"><div class="brand-mark brand-mark-dark"><img src="/brand/syncnest-mark.png" alt="" /></div><div><h1 id="brand-title">SyncNest</h1><p>管理控制台</p></div></div>
       <div class="brand-status"><ShieldCheck :size="19" /><div><strong>安全会话</strong><span>受保护的管理入口</span></div></div>
     </section>
     <section class="login-pane">

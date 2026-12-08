@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Activity, Cloud, Gauge, LayoutDashboard, LogOut, Settings, UsersRound } from '@lucide/vue'
+import { Activity, Gauge, LayoutDashboard, LogOut, Settings, UsersRound } from '@lucide/vue'
 import { useAuthStore } from '../../stores/auth'
 import { useNavigationStore } from '../../stores/navigation'
 import { userInitials } from '../../utils/user'
@@ -20,7 +20,7 @@ async function logout() {
 
 <template>
   <aside class="sidebar">
-    <div class="brand-lockup sidebar-brand"><div class="brand-mark"><Cloud :size="22" /></div><div><strong>SyncNest</strong><span>管理控制台</span></div></div>
+    <div class="brand-lockup sidebar-brand"><div class="brand-mark"><img src="/brand/syncnest-mark.png" alt="" /></div><div><strong>SyncNest</strong><span>管理控制台</span></div></div>
     <nav aria-label="主导航">
       <span class="nav-label">工作区</span>
       <RouterLink class="nav-item" active-class="nav-item-active" :to="{ name: 'overview' }"><LayoutDashboard :size="18" />概览<span v-if="navigation.metrics.overviewIssues" class="nav-count nav-count-alert">{{ navigation.metrics.overviewIssues }}</span></RouterLink>
