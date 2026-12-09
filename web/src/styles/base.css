@@ -362,20 +362,20 @@ a:focus-visible {
   min-width: 0;
 }
 
-.sidebar-user strong,
-.sidebar-user span {
+.sidebar-user > div strong,
+.sidebar-user > div span {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sidebar-user strong {
+.sidebar-user > div strong {
   color: #ffffff;
   font-size: 13px;
 }
 
-.sidebar-user span {
+.sidebar-user > div span {
   margin-top: 3px;
   color: #9db8ae;
   font-size: 12px;

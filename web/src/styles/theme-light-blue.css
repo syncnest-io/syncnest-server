@@ -143,12 +143,12 @@ a:focus-visible {
 }
 
 .sidebar-brand strong,
-.sidebar-user strong {
+.sidebar-user > div strong {
   color: var(--ink-900);
 }
 
 .sidebar-brand span,
-.sidebar-user span,
+.sidebar-user > div span,
 .nav-label,
 .icon-button-dark {
   color: #6f88a3;
