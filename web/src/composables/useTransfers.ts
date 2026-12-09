@@ -1,4 +1,4 @@
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Code, ConnectError } from '../api/connect'
 import { transfersApi } from '../api/transfers'
 import type { TransferActivity } from '../gen/admin/v1/admin_pb'
@@ -12,6 +12,8 @@ export function useTransfers() {
   const activities = ref<TransferActivity[]>([])
   const query = ref('')
   const status = ref<TransferStatusFilter>('all')
+  const page = ref(1)
+  const pageSize = ref(10)
   const errorMessage = ref('')
 
   const filteredActivities = computed(() => {
@@ -30,6 +32,19 @@ export function useTransfers() {
   const activeCount = computed(() => activities.value.filter((item) => isActiveTransfer(item.status)).length)
   const completedCount = computed(() => activities.value.filter((item) => item.status === 'completed').length)
   const problemCount = computed(() => activities.value.filter((item) => isProblemTransfer(item.status)).length)
+  const totalPages = computed(() => Math.max(1, Math.ceil(filteredActivities.value.length / pageSize.value)))
+  const paginatedActivities = computed(() => {
+    const offset = (page.value - 1) * pageSize.value
+    return filteredActivities.value.slice(offset, offset + pageSize.value)
+  })
+
+  function setPage(value: number) {
+    page.value = Math.min(Math.max(1, value), totalPages.value)
+  }
+
+  function setPageSize(value: number) {
+    pageSize.value = value
+  }
 
   async function load() {
     state.value = 'loading'
@@ -48,6 +63,14 @@ export function useTransfers() {
     }
   }
 
+  watch([query, status, pageSize], () => { page.value = 1 })
+  watch(totalPages, (value) => {
+    if (page.value > value) page.value = value
+  })
   onMounted(() => void load())
-  return { state, activities, query, status, errorMessage, filteredActivities, activeCount, completedCount, problemCount, load }
+  return {
+    state, activities, query, status, page, pageSize, errorMessage,
+    filteredActivities, paginatedActivities, totalPages, activeCount, completedCount, problemCount,
+    load, setPage, setPageSize,
+  }
 }

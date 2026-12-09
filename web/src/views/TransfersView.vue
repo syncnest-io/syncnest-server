@@ -22,6 +22,16 @@ const transfers = useTransfers()
     </section>
     <section v-if="transfers.state.value === 'loading'" class="directory-message" aria-live="polite"><LoaderCircle class="spin" :size="22" /><div><strong>正在加载传输活动</strong><span>正在读取最近的上传会话</span></div></section>
     <section v-else-if="transfers.state.value === 'error'" class="directory-message directory-message-error" role="alert"><AlertCircle :size="22" /><div><strong>{{ transfers.errorMessage.value }}</strong><span>请检查服务状态或管理员权限</span></div><button class="secondary-button" type="button" @click="transfers.load"><RefreshCw :size="16" />重试</button></section>
-    <TransferTable v-else :activities="transfers.filteredActivities.value" :total="transfers.activities.value.length" />
+    <TransferTable
+      v-else
+      :activities="transfers.paginatedActivities.value"
+      :total="transfers.activities.value.length"
+      :filtered-total="transfers.filteredActivities.value.length"
+      :page="transfers.page.value"
+      :page-size="transfers.pageSize.value"
+      :total-pages="transfers.totalPages.value"
+      @update:page="transfers.setPage"
+      @update:page-size="transfers.setPageSize"
+    />
   </main>
 </template>
