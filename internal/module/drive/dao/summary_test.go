@@ -31,7 +31,7 @@ func TestSummaryDaoGetSystemSummary(t *testing.T) {
 		WithArgs(
 			model.EntryKindFile,
 			model.BlobStateReady, model.BlobStateReady, model.BlobStatePending, model.BlobStateFailed, model.BlobStateDeleting,
-			model.UploadStatusInitiated, model.UploadStatusUploading, model.UploadStatusCompleting,
+			model.UploadStatusInitiated, model.UploadStatusUploading, model.UploadStatusCompleting, model.UploadStatusCommitting,
 			model.UploadStatusCompleted, since,
 			model.UploadStatusFailed, since,
 			model.UploadStatusExpired, since,

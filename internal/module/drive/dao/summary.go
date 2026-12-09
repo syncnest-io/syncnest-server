@@ -51,7 +51,7 @@ func (d *SummaryDao) GetSystemSummary(ctx context.Context, since time.Time) (mod
 		) AS blobs
 		CROSS JOIN (
 			SELECT
-				COALESCE(SUM(CASE WHEN status IN (?, ?, ?) THEN 1 ELSE 0 END), 0) AS active_upload_count,
+				COALESCE(SUM(CASE WHEN status IN (?, ?, ?, ?) THEN 1 ELSE 0 END), 0) AS active_upload_count,
 				COALESCE(SUM(CASE WHEN status = ? AND updated_at >= ? THEN 1 ELSE 0 END), 0) AS completed_upload_count,
 				COALESCE(SUM(CASE WHEN status = ? AND updated_at >= ? THEN 1 ELSE 0 END), 0) AS failed_upload_count,
 				COALESCE(SUM(CASE WHEN status = ? AND updated_at >= ? THEN 1 ELSE 0 END), 0) AS expired_upload_count,
@@ -67,6 +67,7 @@ func (d *SummaryDao) GetSystemSummary(ctx context.Context, since time.Time) (mod
 		model.UploadStatusInitiated,
 		model.UploadStatusUploading,
 		model.UploadStatusCompleting,
+		model.UploadStatusCommitting,
 		model.UploadStatusCompleted, since,
 		model.UploadStatusFailed, since,
 		model.UploadStatusExpired, since,

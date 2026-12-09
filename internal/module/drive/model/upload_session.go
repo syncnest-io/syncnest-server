@@ -13,6 +13,7 @@ const (
 	UploadStatusInitiated  UploadStatus = "initiated"
 	UploadStatusUploading  UploadStatus = "uploading"
 	UploadStatusCompleting UploadStatus = "completing"
+	UploadStatusCommitting UploadStatus = "committing"
 	UploadStatusCompleted  UploadStatus = "completed"
 	UploadStatusAborted    UploadStatus = "aborted"
 	UploadStatusExpired    UploadStatus = "expired"

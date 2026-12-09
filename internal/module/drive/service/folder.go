@@ -147,17 +147,7 @@ func (s *Service) DeleteFolder(ctx context.Context, ownerID, folderID int64, exp
 	if registeredFolder.Revision != expectedRevision {
 		return drive.ErrRevisionConflict
 	}
-	if _, err := s.entries.Delete(ctx, &model.EntryFilter{
-		OwnerID:  db.Eq(ownerID),
-		FolderID: db.Eq(folderID),
-	}); err != nil {
-		return fmt.Errorf("delete folder entries: %w", err)
-	}
-	deleted, err := s.folders.Delete(ctx, &model.FolderFilter{
-		ID:       db.Eq(folderID),
-		OwnerID:  db.Eq(ownerID),
-		Revision: db.Eq(expectedRevision),
-	})
+	deleted, err := s.folders.DeleteTree(ctx, ownerID, folderID, expectedRevision)
 	if err != nil {
 		return fmt.Errorf("delete folder: %w", err)
 	}

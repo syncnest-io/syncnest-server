@@ -67,18 +67,21 @@ func TestUploadLifecycleCreatesBlobAndEntry(t *testing.T) {
 	completing.TemporaryKey = checksum
 	completing.StorageUploadID = checksum
 	completing.StorageCreated = true
-	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&completing, nil)
-	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
-	blobs.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
-	blobs.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, blob *model.Blob, _ ...db.Option) error {
-		blob.ID = 11
-		return nil
-	})
-	entries.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, entry *model.Entry, _ ...db.Option) error {
-		entry.ID = 22
-		return nil
-	})
-	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+	gomock.InOrder(
+		sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&completing, nil),
+		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound),
+		sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil),
+		blobs.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound),
+		blobs.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, blob *model.Blob, _ ...db.Option) error {
+			blob.ID = 11
+			return nil
+		}),
+		entries.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, entry *model.Entry, _ ...db.Option) error {
+			entry.ID = 22
+			return nil
+		}),
+		sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil),
+	)
 
 	entry, err := service.CompleteUpload(context.Background(), 7, session.ID)
 	if err != nil {
@@ -145,6 +148,7 @@ func TestCompleteUploadRecoversAfterSessionMarkerFailure(t *testing.T) {
 	gomock.InOrder(
 		sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil),
 		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound),
+		sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil),
 		blobs.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound),
 		blobs.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, created *model.Blob, _ ...db.Option) error {
 			created.ID = blob.ID
@@ -162,7 +166,6 @@ func TestCompleteUploadRecoversAfterSessionMarkerFailure(t *testing.T) {
 
 	gomock.InOrder(
 		sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil),
-		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(entry, nil),
 		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(entry, nil),
 		blobs.EXPECT().FindOneByID(gomock.Any(), int64(11)).Return(blob, nil),
 		sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil),
@@ -200,14 +203,16 @@ func TestPrepareUploadRejectsStaleRevisionBeforeCreatingSession(t *testing.T) {
 
 func TestAbortUploadDeletesOwnedTemporaryObject(t *testing.T) {
 	controller := gomock.NewController(t)
+	blobs := drive.NewMockBlobDAO(controller)
 	sessions := drive.NewMockUploadSessionDAO(controller)
 	objectStorage := &fakeStorage{}
-	service := &Service{uploadSessions: sessions, storage: objectStorage}
+	service := &Service{blobs: blobs, uploadSessions: sessions, storage: objectStorage}
 	session := &model.UploadSession{
 		Model: db.Model{ID: 99}, OwnerID: 7, Status: model.UploadStatusCompleting,
-		TemporaryKey: "temporary-key", StorageCreated: true,
+		StorageBackend: "local", TemporaryKey: "temporary-key", StorageCreated: true,
 	}
 	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil)
+	blobs.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
 	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
 
 	if err := service.AbortUpload(context.Background(), 7, 99); err != nil {
@@ -215,6 +220,103 @@ func TestAbortUploadDeletesOwnedTemporaryObject(t *testing.T) {
 	}
 	if objectStorage.deleted != "temporary-key" {
 		t.Fatalf("deleted key = %q", objectStorage.deleted)
+	}
+}
+
+func TestAbortUploadPreservesObjectReferencedByCompletedUpload(t *testing.T) {
+	controller := gomock.NewController(t)
+	blobs := drive.NewMockBlobDAO(controller)
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	objectStorage := &fakeStorage{}
+	service := &Service{blobs: blobs, uploadSessions: sessions, storage: objectStorage}
+	session := &model.UploadSession{
+		Model: db.Model{ID: 99}, OwnerID: 7, Status: model.UploadStatusCompleting,
+		StorageBackend: "local", TemporaryKey: "shared-key", StorageCreated: true,
+	}
+	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil)
+	blobs.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, filter *model.BlobFilter, _ ...db.Option) (*model.Blob, error) {
+		if len(filter.StorageBackend.Args) != 1 || filter.StorageBackend.Args[0] != "local" ||
+			len(filter.StorageKey.Args) != 1 || filter.StorageKey.Args[0] != "shared-key" {
+			t.Fatalf("blob filter = %#v", filter)
+		}
+		return &model.Blob{StorageBackend: "local", StorageKey: "shared-key", State: model.BlobStateReady}, nil
+	})
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+
+	if err := service.AbortUpload(context.Background(), 7, 99); err != nil {
+		t.Fatalf("AbortUpload() error = %v", err)
+	}
+	if objectStorage.deleted != "" {
+		t.Fatalf("deleted referenced key = %q", objectStorage.deleted)
+	}
+}
+
+func TestCompleteUploadStopsWhenAbortClaimsSession(t *testing.T) {
+	controller := gomock.NewController(t)
+	blobs := drive.NewMockBlobDAO(controller)
+	entries := drive.NewMockEntryDAO(controller)
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	service := &Service{blobs: blobs, entries: entries, uploadSessions: sessions, storage: &fakeStorage{}}
+	session := &model.UploadSession{
+		Model: db.Model{ID: 99}, OwnerID: 7, FolderID: 50, Name: "notes.txt",
+		ExpectedSize: 5, ReceivedSize: 5, ExpectedChecksum: checksumOf("notes"),
+		TemporaryKey: "temporary-key", Status: model.UploadStatusCompleting,
+		ExpiresAt: time.Now().Add(time.Hour),
+	}
+	aborted := *session
+	aborted.Status = model.UploadStatusAborted
+
+	gomock.InOrder(
+		sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil),
+		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound),
+		sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+			func(_ context.Context, filter *model.UploadSessionFilter, update map[string]any) (int64, error) {
+				if len(filter.Status.Args) != 1 || filter.Status.Args[0] != model.UploadStatusCompleting ||
+					update["status"] != model.UploadStatusCommitting {
+					t.Fatalf("completion claim = filter %#v, update %#v", filter, update)
+				}
+				return 0, nil
+			},
+		),
+		sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&aborted, nil),
+	)
+
+	if _, err := service.CompleteUpload(context.Background(), 7, 99); !errors.Is(err, drive.ErrUploadState) {
+		t.Fatalf("CompleteUpload() error = %v, want upload state error", err)
+	}
+}
+
+func TestAbortUploadStopsWhenCompleteClaimsSession(t *testing.T) {
+	controller := gomock.NewController(t)
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	objectStorage := &fakeStorage{}
+	service := &Service{uploadSessions: sessions, storage: objectStorage}
+	session := &model.UploadSession{
+		Model: db.Model{ID: 99}, OwnerID: 7, Status: model.UploadStatusCompleting,
+		StorageBackend: "local", TemporaryKey: "temporary-key", StorageCreated: true,
+	}
+	committing := *session
+	committing.Status = model.UploadStatusCommitting
+
+	gomock.InOrder(
+		sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil),
+		sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+			func(_ context.Context, filter *model.UploadSessionFilter, update map[string]any) (int64, error) {
+				if len(filter.Status.Args) != 1 || filter.Status.Args[0] != model.UploadStatusCompleting ||
+					update["status"] != model.UploadStatusAborted {
+					t.Fatalf("abort claim = filter %#v, update %#v", filter, update)
+				}
+				return 0, nil
+			},
+		),
+		sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&committing, nil),
+	)
+
+	if err := service.AbortUpload(context.Background(), 7, 99); !errors.Is(err, drive.ErrUploadState) {
+		t.Fatalf("AbortUpload() error = %v, want upload state error", err)
+	}
+	if objectStorage.deleted != "" {
+		t.Fatalf("deleted object after losing completion race = %q", objectStorage.deleted)
 	}
 }
 

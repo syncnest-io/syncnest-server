@@ -59,6 +59,7 @@ type FolderDAO interface {
 	FindOne(ctx context.Context, filter *model.FolderFilter, opts ...db.Option) (*model.Folder, error)
 	Delete(ctx context.Context, filter *model.FolderFilter) (int64, error)
 	DeleteOne(ctx context.Context, m *model.Folder) error
+	DeleteTree(ctx context.Context, ownerID, folderID int64, expectedRevision uint64) (int64, error)
 }
 
 type UploadSessionDAO interface {

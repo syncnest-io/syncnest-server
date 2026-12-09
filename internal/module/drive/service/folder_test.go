@@ -135,9 +135,8 @@ func TestAddDirectoryRejectsParentFromAnotherFolder(t *testing.T) {
 
 func TestDeleteFolderDeletesOnlyOwnedFolderTree(t *testing.T) {
 	controller := gomock.NewController(t)
-	entries := drive.NewMockEntryDAO(controller)
 	folders := drive.NewMockFolderDAO(controller)
-	service := &Service{entries: entries, folders: folders}
+	service := &Service{folders: folders}
 	registeredFolder := &model.Folder{Model: db.Model{ID: 50}, OwnerID: 7, Revision: 3}
 	folders.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, filter *model.FolderFilter, _ ...db.Option) (*model.Folder, error) {
 		if filter.ID.Args[0] != int64(50) || filter.OwnerID.Args[0] != int64(7) {
@@ -145,20 +144,23 @@ func TestDeleteFolderDeletesOnlyOwnedFolderTree(t *testing.T) {
 		}
 		return registeredFolder, nil
 	})
-	entries.EXPECT().Delete(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, filter *model.EntryFilter) (int64, error) {
-		if filter.OwnerID.Args[0] != int64(7) || filter.FolderID.Args[0] != int64(50) {
-			t.Fatalf("entry filter = %#v", filter)
-		}
-		return 3, nil
-	})
-	folders.EXPECT().Delete(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, filter *model.FolderFilter) (int64, error) {
-		if filter.Revision.Args[0] != uint64(3) {
-			t.Fatalf("folder filter = %#v", filter)
-		}
-		return 1, nil
-	})
+	folders.EXPECT().DeleteTree(gomock.Any(), int64(7), int64(50), uint64(3)).Return(int64(1), nil)
 
 	if err := service.DeleteFolder(context.Background(), 7, 50, 3); err != nil {
+		t.Fatalf("DeleteFolder() error = %v", err)
+	}
+}
+
+func TestDeleteFolderReturnsConflictWhenAtomicDeleteLosesRevisionRace(t *testing.T) {
+	controller := gomock.NewController(t)
+	folders := drive.NewMockFolderDAO(controller)
+	service := &Service{folders: folders}
+	folders.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(
+		&model.Folder{Model: db.Model{ID: 50}, OwnerID: 7, Revision: 3}, nil,
+	)
+	folders.EXPECT().DeleteTree(gomock.Any(), int64(7), int64(50), uint64(3)).Return(int64(0), nil)
+
+	if err := service.DeleteFolder(context.Background(), 7, 50, 3); !errors.Is(err, drive.ErrRevisionConflict) {
 		t.Fatalf("DeleteFolder() error = %v", err)
 	}
 }
