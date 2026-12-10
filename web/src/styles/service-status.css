@@ -1,0 +1,268 @@
+.service-status-workspace {
+  min-width: 0;
+}
+
+.service-status-topbar .secondary-button {
+  white-space: nowrap;
+}
+
+.service-status-summary,
+.service-status-card,
+.service-runtime-panel {
+  border: 1px solid #d8ddda;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(28, 46, 38, 0.03);
+}
+
+.service-status-summary {
+  min-height: 110px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 22px 24px;
+  border-color: #cfe3da;
+  background: #f5fbf8;
+}
+
+.service-status-summary-degraded {
+  border-color: #eed7b0;
+  background: #fffaf1;
+}
+
+.service-status-summary-icon {
+  width: 45px;
+  height: 45px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: #2d8b67;
+  border-radius: 50%;
+  background: #dff3e9;
+}
+
+.service-status-summary-degraded .service-status-summary-icon {
+  color: #a4681d;
+  background: #ffedce;
+}
+
+.service-status-summary h2,
+.service-status-summary p {
+  margin: 0;
+}
+
+.service-status-summary h2 {
+  margin-top: 3px;
+  color: #22312a;
+  font-size: 18px;
+}
+
+.service-status-summary p {
+  margin-top: 5px;
+  color: #75817b;
+  font-size: 12px;
+}
+
+.service-status-summary-badge {
+  min-width: 52px;
+  margin-left: auto;
+  padding: 6px 10px;
+  color: #237752;
+  border: 1px solid #b9dfcb;
+  border-radius: 5px;
+  background: #e8f7ef;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.service-status-summary-degraded .service-status-summary-badge {
+  color: #98601d;
+  border-color: #e7c997;
+  background: #fff2dc;
+}
+
+.service-status-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.service-status-card {
+  min-width: 0;
+  padding: 20px;
+}
+
+.service-status-card header,
+.service-runtime-panel header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.service-status-card header > span:nth-child(2) {
+  min-width: 0;
+}
+
+.service-status-card header strong,
+.service-status-card header small {
+  display: block;
+}
+
+.service-status-card header strong {
+  color: #26332c;
+  font-size: 14px;
+}
+
+.service-status-card header small {
+  margin-top: 4px;
+  overflow: hidden;
+  color: #84908a;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.service-status-card-icon {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 7px;
+}
+
+.service-status-card-icon-green { color: #2d8b67; background: #e7f6ee; }
+.service-status-card-icon-blue { color: #397aa8; background: #eaf4fb; }
+
+.service-status-pill {
+  min-height: 23px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 0 7px;
+  color: #2d805c;
+  border: 1px solid #c7e5d5;
+  border-radius: 5px;
+  background: #f0faf4;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.service-status-pill i {
+  width: 6px;
+  height: 6px;
+  display: inline-block;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.service-status-pill-bad {
+  color: #a3483e;
+  border-color: #efd0ca;
+  background: #fff3f1;
+}
+
+.service-status-card dl,
+.service-runtime-panel dl {
+  margin: 20px 0 0;
+}
+
+.service-status-card dl > div,
+.service-runtime-panel dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-top: 1px solid #edf0ee;
+}
+
+.service-status-card dt,
+.service-status-card dd,
+.service-runtime-panel dt,
+.service-runtime-panel dd {
+  margin: 0;
+  font-size: 12px;
+}
+
+.service-status-card dt,
+.service-runtime-panel dt {
+  color: #7b8781;
+}
+
+.service-status-card dd,
+.service-runtime-panel dd {
+  overflow: hidden;
+  color: #35423b;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.service-status-error {
+  margin: 13px 0 0;
+  color: #a3483e;
+  font-size: 11px;
+}
+
+.service-runtime-panel {
+  margin-top: 18px;
+  padding: 20px;
+}
+
+.service-runtime-panel header {
+  justify-content: space-between;
+  padding-bottom: 15px;
+  color: #6f7c75;
+  border-bottom: 1px solid #e6eae7;
+}
+
+.service-runtime-panel h2 {
+  margin: 3px 0 0;
+  color: #26332c;
+  font-size: 15px;
+}
+
+.service-runtime-panel dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.service-runtime-panel dl > div {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.service-runtime-panel dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.service-runtime-panel dd {
+  margin-top: 8px;
+}
+
+@media (max-width: 760px) {
+  .service-status-grid,
+  .service-runtime-panel dl {
+    grid-template-columns: 1fr;
+  }
+
+  .service-status-summary {
+    align-items: flex-start;
+    padding: 18px;
+  }
+
+  .service-status-summary-badge {
+    align-self: center;
+  }
+}

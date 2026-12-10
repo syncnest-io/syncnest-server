@@ -13,6 +13,7 @@ export const router = createRouter({
         { path: 'overview', name: 'overview', component: () => import('../views/OverviewView.vue') },
         { path: 'directory', name: 'directory', component: () => import('../views/UsersView.vue') },
         { path: 'transfers', name: 'transfers', component: () => import('../views/TransfersView.vue') },
+        { path: 'service-status', name: 'service-status', component: () => import('../views/ServiceStatusView.vue') },
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: { name: 'overview' } },

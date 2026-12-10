@@ -414,6 +414,7 @@ func (s *Service) PrepareUpload(ctx context.Context, request *desktopv1.PrepareU
 		UploadId:  strconv.FormatInt(session.ID, 10),
 		UploadUrl: "/files/uploads/" + strconv.FormatInt(session.ID, 10),
 		ExpiresAt: timestamppb.New(session.ExpiresAt),
+		UploadSkipped: session.Status == drivemodel.UploadStatusCompleting && session.TemporaryKey != "" && !session.StorageCreated,
 	}, nil
 }
 

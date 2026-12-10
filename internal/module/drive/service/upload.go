@@ -39,6 +39,11 @@ func (s *Service) PrepareUpload(ctx context.Context, params model.PrepareUploadP
 		return model.UploadSession{}, err
 	}
 
+	reusable, err := s.findReusableBlob(ctx, params.ExpectedChecksum, params.ExpectedSize)
+	if err != nil {
+		return model.UploadSession{}, err
+	}
+
 	session := model.UploadSession{
 		OwnerID:             params.OwnerID,
 		FolderID:            params.FolderID,
@@ -55,6 +60,16 @@ func (s *Service) PrepareUpload(ctx context.Context, params model.PrepareUploadP
 		Status:              model.UploadStatusInitiated,
 		ExpiresAt:           time.Now().Add(uploadSessionTTL),
 	}
+	if reusable != nil {
+		// Keep the normal completion path so entry creation/update and revision
+		// checks remain identical, but point it at the existing object without
+		// requiring a data-plane upload.
+		session.ReceivedSize = reusable.Size
+		session.StorageUploadID = reusable.ETag
+		session.TemporaryKey = reusable.StorageKey
+		session.StorageCreated = false
+		session.Status = model.UploadStatusCompleting
+	}
 	if !params.ClientUpdatedAt.IsZero() {
 		session.ClientUpdatedAt = sql.NullTime{Time: params.ClientUpdatedAt, Valid: true}
 	}
@@ -62,6 +77,24 @@ func (s *Service) PrepareUpload(ctx context.Context, params model.PrepareUploadP
 		return model.UploadSession{}, fmt.Errorf("create upload session: %w", err)
 	}
 	return session, nil
+}
+
+func (s *Service) findReusableBlob(ctx context.Context, checksum string, size uint64) (*model.Blob, error) {
+	blob, err := s.blobs.FindOne(ctx, &model.BlobFilter{
+		ChecksumAlgorithm: db.Eq("sha256"),
+		Checksum:          db.Eq(checksum),
+		Size:              db.Eq(size),
+	})
+	if db.IsRecordNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find reusable uploaded blob: %w", err)
+	}
+	if blob.State != model.BlobStateReady || blob.StorageKey == "" {
+		return nil, nil
+	}
+	return blob, nil
 }
 
 func (s *Service) UploadContent(ctx context.Context, ownerID, uploadID int64, content io.Reader) error {
@@ -104,6 +137,22 @@ func (s *Service) UploadContent(ctx context.Context, ownerID, uploadID int64, co
 		}, map[string]any{"status": model.UploadStatusFailed})
 		return drive.ErrChecksumMismatch
 	}
+	// Register the object before publishing its key on the session. The Blob row
+	// is the durable reservation that prevents an abort from deleting a reused
+	// content-addressed object while another upload is still completing.
+	blob, _, err := s.findOrCreateBlob(ctx, stored)
+	if err != nil {
+		if stored.Created {
+			_ = s.storage.Delete(context.WithoutCancel(ctx), stored.Key)
+		}
+		_, _ = s.uploadSessions.Update(ctx, &model.UploadSessionFilter{
+			ID: db.Eq(session.ID), OwnerID: db.Eq(ownerID), Status: db.Eq(model.UploadStatusUploading),
+		}, map[string]any{"status": model.UploadStatusFailed})
+		return fmt.Errorf("record uploaded object: %w", err)
+	}
+	if stored.Created && (blob.StorageBackend != "local" || blob.StorageKey != stored.Key) {
+		_ = s.storage.Delete(context.WithoutCancel(ctx), stored.Key)
+	}
 	updated, err = s.uploadSessions.Update(ctx, &model.UploadSessionFilter{
 		ID: db.Eq(session.ID), OwnerID: db.Eq(ownerID), Status: db.Eq(model.UploadStatusUploading),
 	}, map[string]any{
@@ -114,7 +163,7 @@ func (s *Service) UploadContent(ctx context.Context, ownerID, uploadID int64, co
 		"status":            model.UploadStatusCompleting,
 	})
 	if err != nil || updated == 0 {
-		if stored.Created {
+		if err != nil && stored.Created && (blob.StorageBackend != "local" || blob.StorageKey != stored.Key) {
 			_ = s.storage.Delete(context.WithoutCancel(ctx), stored.Key)
 		}
 		if err != nil {
@@ -251,12 +300,44 @@ func (s *Service) cleanupAbortedUpload(ctx context.Context, session *model.Uploa
 			return fmt.Errorf("check aborted upload object: %w", err)
 		}
 		if db.IsRecordNotFound(err) {
+			referenced, findErr := s.hasActiveUploadReference(ctx, session)
+			if findErr != nil {
+				return findErr
+			}
+			if referenced {
+				return nil
+			}
 			if err := s.storage.Delete(ctx, session.TemporaryKey); err != nil {
 				return fmt.Errorf("delete aborted upload: %w", err)
 			}
 		}
 	}
 	return nil
+}
+
+// hasActiveUploadReference covers the interval before a reused object has a
+// Blob row. Matching the expected digest also protects a session that has been
+// prepared but has not yet recorded its storage key.
+func (s *Service) hasActiveUploadReference(ctx context.Context, session *model.UploadSession) (bool, error) {
+	activeStatuses := []model.UploadStatus{
+		model.UploadStatusInitiated,
+		model.UploadStatusUploading,
+		model.UploadStatusCompleting,
+		model.UploadStatusCommitting,
+	}
+	references, err := s.uploadSessions.Find(ctx, nil, db.WithWhere(
+		`id <> ? AND status IN ? AND (
+			(storage_backend = ? AND temporary_key = ?) OR
+			(checksum_algorithm = ? AND expected_checksum = ? AND expected_size = ?)
+		)`,
+		session.ID, activeStatuses,
+		session.StorageBackend, session.TemporaryKey,
+		session.ChecksumAlgorithm, session.ExpectedChecksum, session.ExpectedSize,
+	))
+	if err != nil {
+		return false, fmt.Errorf("check active upload references: %w", err)
+	}
+	return len(references) > 0, nil
 }
 
 func (s *Service) commitUploadEntry(ctx context.Context, params model.PrepareUploadParams, existing *model.Entry, blob *model.Blob, stored storage.StoredObject) (model.Entry, error) {
