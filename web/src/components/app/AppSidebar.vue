@@ -28,7 +28,7 @@ async function logout() {
       <RouterLink class="nav-item" active-class="nav-item-active" :to="{ name: 'transfers' }"><Activity :size="18" />传输活动<span v-if="navigation.metrics.activeTransfers" class="nav-count">{{ navigation.metrics.activeTransfers }}</span></RouterLink>
       <span class="nav-label nav-label-spaced">系统</span>
       <RouterLink class="nav-item" active-class="nav-item-active" :to="{ name: 'service-status' }"><Gauge :size="18" />服务状态</RouterLink>
-      <a class="nav-item" href="#" @click.prevent><Settings :size="18" />设置</a>
+      <RouterLink class="nav-item" active-class="nav-item-active" :to="{ name: 'settings' }"><Settings :size="18" />设置</RouterLink>
     </nav>
     <div class="sidebar-user">
       <span class="avatar avatar-admin">{{ initials }}</span>

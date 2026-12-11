@@ -24,5 +24,12 @@ type Service interface {
 	Refresh(ctx context.Context, refreshToken string) (model.TokenPair, error)
 	Current(ctx context.Context, accessToken string) (model.User, error)
 	ChangePassword(ctx context.Context, accessToken, currentPassword, newPassword string) (model.User, model.TokenPair, error)
+	ListSessions(ctx context.Context, accessToken string) ([]model.SessionInfo, error)
+	RevokeSession(ctx context.Context, accessToken, sessionID string) error
+	RevokeOtherSessions(ctx context.Context, accessToken string) (model.TokenPair, error)
 	Logout(ctx context.Context, refreshToken string) error
+	GetPolicy(ctx context.Context, userID int64) (model.UserPolicy, error)
+	UpdatePolicy(ctx context.Context, params model.UserPolicyParams) (model.UserPolicy, error)
+	GetDefaultPolicy(ctx context.Context) (model.UserPolicy, error)
+	UpdateDefaultPolicy(ctx context.Context, params model.UserPolicyParams) (model.UserPolicy, error)
 }

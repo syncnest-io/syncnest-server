@@ -81,6 +81,36 @@ func (mr *MockServiceMockRecorder) Current(ctx, accessToken interface{}) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Current", reflect.TypeOf((*MockService)(nil).Current), ctx, accessToken)
 }
 
+// GetDefaultPolicy mocks base method.
+func (m *MockService) GetDefaultPolicy(ctx context.Context) (model.UserPolicy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetDefaultPolicy", ctx)
+	ret0, _ := ret[0].(model.UserPolicy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetDefaultPolicy indicates an expected call of GetDefaultPolicy.
+func (mr *MockServiceMockRecorder) GetDefaultPolicy(ctx interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetDefaultPolicy", reflect.TypeOf((*MockService)(nil).GetDefaultPolicy), ctx)
+}
+
+// GetPolicy mocks base method.
+func (m *MockService) GetPolicy(ctx context.Context, userID int64) (model.UserPolicy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetPolicy", ctx, userID)
+	ret0, _ := ret[0].(model.UserPolicy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetPolicy indicates an expected call of GetPolicy.
+func (mr *MockServiceMockRecorder) GetPolicy(ctx, userID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPolicy", reflect.TypeOf((*MockService)(nil).GetPolicy), ctx, userID)
+}
+
 // List mocks base method.
 func (m *MockService) List(ctx context.Context) ([]model.User, error) {
 	m.ctrl.T.Helper()
@@ -94,6 +124,21 @@ func (m *MockService) List(ctx context.Context) ([]model.User, error) {
 func (mr *MockServiceMockRecorder) List(ctx interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockService)(nil).List), ctx)
+}
+
+// ListSessions mocks base method.
+func (m *MockService) ListSessions(ctx context.Context, accessToken string) ([]model.SessionInfo, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListSessions", ctx, accessToken)
+	ret0, _ := ret[0].([]model.SessionInfo)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListSessions indicates an expected call of ListSessions.
+func (mr *MockServiceMockRecorder) ListSessions(ctx, accessToken interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListSessions", reflect.TypeOf((*MockService)(nil).ListSessions), ctx, accessToken)
 }
 
 // Login mocks base method.
@@ -141,6 +186,35 @@ func (mr *MockServiceMockRecorder) Refresh(ctx, refreshToken interface{}) *gomoc
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Refresh", reflect.TypeOf((*MockService)(nil).Refresh), ctx, refreshToken)
 }
 
+// RevokeOtherSessions mocks base method.
+func (m *MockService) RevokeOtherSessions(ctx context.Context, accessToken string) (model.TokenPair, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RevokeOtherSessions", ctx, accessToken)
+	ret0, _ := ret[0].(model.TokenPair)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RevokeOtherSessions indicates an expected call of RevokeOtherSessions.
+func (mr *MockServiceMockRecorder) RevokeOtherSessions(ctx, accessToken interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeOtherSessions", reflect.TypeOf((*MockService)(nil).RevokeOtherSessions), ctx, accessToken)
+}
+
+// RevokeSession mocks base method.
+func (m *MockService) RevokeSession(ctx context.Context, accessToken, sessionID string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RevokeSession", ctx, accessToken, sessionID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RevokeSession indicates an expected call of RevokeSession.
+func (mr *MockServiceMockRecorder) RevokeSession(ctx, accessToken, sessionID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeSession", reflect.TypeOf((*MockService)(nil).RevokeSession), ctx, accessToken, sessionID)
+}
+
 // Update mocks base method.
 func (m *MockService) Update(ctx context.Context, params model.UpdateUserParams) (model.User, error) {
 	m.ctrl.T.Helper()
@@ -154,4 +228,34 @@ func (m *MockService) Update(ctx context.Context, params model.UpdateUserParams)
 func (mr *MockServiceMockRecorder) Update(ctx, params interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockService)(nil).Update), ctx, params)
+}
+
+// UpdateDefaultPolicy mocks base method.
+func (m *MockService) UpdateDefaultPolicy(ctx context.Context, params model.UserPolicyParams) (model.UserPolicy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateDefaultPolicy", ctx, params)
+	ret0, _ := ret[0].(model.UserPolicy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateDefaultPolicy indicates an expected call of UpdateDefaultPolicy.
+func (mr *MockServiceMockRecorder) UpdateDefaultPolicy(ctx, params interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateDefaultPolicy", reflect.TypeOf((*MockService)(nil).UpdateDefaultPolicy), ctx, params)
+}
+
+// UpdatePolicy mocks base method.
+func (m *MockService) UpdatePolicy(ctx context.Context, params model.UserPolicyParams) (model.UserPolicy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdatePolicy", ctx, params)
+	ret0, _ := ret[0].(model.UserPolicy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdatePolicy indicates an expected call of UpdatePolicy.
+func (mr *MockServiceMockRecorder) UpdatePolicy(ctx, params interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdatePolicy", reflect.TypeOf((*MockService)(nil).UpdatePolicy), ctx, params)
 }

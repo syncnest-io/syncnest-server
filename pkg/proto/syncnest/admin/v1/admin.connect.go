@@ -36,12 +36,33 @@ const (
 	// AdminServiceGetCurrentUserProcedure is the procedure name of the AdminService's GetCurrentUser
 	// RPC.
 	AdminServiceGetCurrentUserProcedure = "/syncnest.admin.v1.AdminService/GetCurrentUser"
+	// AdminServiceChangePasswordProcedure is the procedure name of the AdminService's ChangePassword
+	// RPC.
+	AdminServiceChangePasswordProcedure = "/syncnest.admin.v1.AdminService/ChangePassword"
+	// AdminServiceListSessionsProcedure is the procedure name of the AdminService's ListSessions RPC.
+	AdminServiceListSessionsProcedure = "/syncnest.admin.v1.AdminService/ListSessions"
+	// AdminServiceRevokeSessionProcedure is the procedure name of the AdminService's RevokeSession RPC.
+	AdminServiceRevokeSessionProcedure = "/syncnest.admin.v1.AdminService/RevokeSession"
+	// AdminServiceRevokeOtherSessionsProcedure is the procedure name of the AdminService's
+	// RevokeOtherSessions RPC.
+	AdminServiceRevokeOtherSessionsProcedure = "/syncnest.admin.v1.AdminService/RevokeOtherSessions"
 	// AdminServiceListUsersProcedure is the procedure name of the AdminService's ListUsers RPC.
 	AdminServiceListUsersProcedure = "/syncnest.admin.v1.AdminService/ListUsers"
 	// AdminServiceCreateUserProcedure is the procedure name of the AdminService's CreateUser RPC.
 	AdminServiceCreateUserProcedure = "/syncnest.admin.v1.AdminService/CreateUser"
 	// AdminServiceUpdateUserProcedure is the procedure name of the AdminService's UpdateUser RPC.
 	AdminServiceUpdateUserProcedure = "/syncnest.admin.v1.AdminService/UpdateUser"
+	// AdminServiceGetUserPolicyProcedure is the procedure name of the AdminService's GetUserPolicy RPC.
+	AdminServiceGetUserPolicyProcedure = "/syncnest.admin.v1.AdminService/GetUserPolicy"
+	// AdminServiceUpdateUserPolicyProcedure is the procedure name of the AdminService's
+	// UpdateUserPolicy RPC.
+	AdminServiceUpdateUserPolicyProcedure = "/syncnest.admin.v1.AdminService/UpdateUserPolicy"
+	// AdminServiceGetDefaultUserPolicyProcedure is the procedure name of the AdminService's
+	// GetDefaultUserPolicy RPC.
+	AdminServiceGetDefaultUserPolicyProcedure = "/syncnest.admin.v1.AdminService/GetDefaultUserPolicy"
+	// AdminServiceUpdateDefaultUserPolicyProcedure is the procedure name of the AdminService's
+	// UpdateDefaultUserPolicy RPC.
+	AdminServiceUpdateDefaultUserPolicyProcedure = "/syncnest.admin.v1.AdminService/UpdateDefaultUserPolicy"
 	// AdminServiceListUserFoldersProcedure is the procedure name of the AdminService's ListUserFolders
 	// RPC.
 	AdminServiceListUserFoldersProcedure = "/syncnest.admin.v1.AdminService/ListUserFolders"
@@ -88,6 +109,34 @@ var (
 			Procedure:  AdminServiceGetCurrentUserProcedure,
 		}
 	})
+	adminServiceChangePasswordSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_admin_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("ChangePassword"),
+			Procedure:  AdminServiceChangePasswordProcedure,
+		}
+	})
+	adminServiceListSessionsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_admin_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("ListSessions"),
+			Procedure:  AdminServiceListSessionsProcedure,
+		}
+	})
+	adminServiceRevokeSessionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_admin_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("RevokeSession"),
+			Procedure:  AdminServiceRevokeSessionProcedure,
+		}
+	})
+	adminServiceRevokeOtherSessionsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_admin_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("RevokeOtherSessions"),
+			Procedure:  AdminServiceRevokeOtherSessionsProcedure,
+		}
+	})
 	adminServiceListUsersSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -107,6 +156,34 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     File_admin_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("UpdateUser"),
 			Procedure:  AdminServiceUpdateUserProcedure,
+		}
+	})
+	adminServiceGetUserPolicySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_admin_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("GetUserPolicy"),
+			Procedure:  AdminServiceGetUserPolicyProcedure,
+		}
+	})
+	adminServiceUpdateUserPolicySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_admin_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("UpdateUserPolicy"),
+			Procedure:  AdminServiceUpdateUserPolicyProcedure,
+		}
+	})
+	adminServiceGetDefaultUserPolicySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_admin_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("GetDefaultUserPolicy"),
+			Procedure:  AdminServiceGetDefaultUserPolicyProcedure,
+		}
+	})
+	adminServiceUpdateDefaultUserPolicySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     File_admin_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("UpdateDefaultUserPolicy"),
+			Procedure:  AdminServiceUpdateDefaultUserPolicyProcedure,
 		}
 	})
 	adminServiceListUserFoldersSpec = sync.OnceValue(func() connect.Spec {
@@ -139,9 +216,17 @@ type AdminServiceClient interface {
 	Login(context.Context, *LoginRequest) (*LoginResponse, error)
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
 	GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error)
+	ChangePassword(context.Context, *ChangePasswordRequest) (*ChangePasswordResponse, error)
+	ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error)
+	RevokeSession(context.Context, *RevokeSessionRequest) (*RevokeSessionResponse, error)
+	RevokeOtherSessions(context.Context, *RevokeOtherSessionsRequest) (*RevokeOtherSessionsResponse, error)
 	ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error)
 	CreateUser(context.Context, *CreateUserRequest) (*CreateUserResponse, error)
 	UpdateUser(context.Context, *UpdateUserRequest) (*UpdateUserResponse, error)
+	GetUserPolicy(context.Context, *GetUserPolicyRequest) (*GetUserPolicyResponse, error)
+	UpdateUserPolicy(context.Context, *UpdateUserPolicyRequest) (*UpdateUserPolicyResponse, error)
+	GetDefaultUserPolicy(context.Context, *GetDefaultUserPolicyRequest) (*GetDefaultUserPolicyResponse, error)
+	UpdateDefaultUserPolicy(context.Context, *UpdateDefaultUserPolicyRequest) (*UpdateDefaultUserPolicyResponse, error)
 	ListUserFolders(context.Context, *ListUserFoldersRequest) (*ListUserFoldersResponse, error)
 	ListTransferActivities(context.Context, *ListTransferActivitiesRequest) (*ListTransferActivitiesResponse, error)
 	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
@@ -160,9 +245,17 @@ type AdminServiceHandler interface {
 	Login(context.Context, *LoginRequest) (*LoginResponse, error)
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
 	GetCurrentUser(context.Context, *GetCurrentUserRequest) (*GetCurrentUserResponse, error)
+	ChangePassword(context.Context, *ChangePasswordRequest) (*ChangePasswordResponse, error)
+	ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error)
+	RevokeSession(context.Context, *RevokeSessionRequest) (*RevokeSessionResponse, error)
+	RevokeOtherSessions(context.Context, *RevokeOtherSessionsRequest) (*RevokeOtherSessionsResponse, error)
 	ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error)
 	CreateUser(context.Context, *CreateUserRequest) (*CreateUserResponse, error)
 	UpdateUser(context.Context, *UpdateUserRequest) (*UpdateUserResponse, error)
+	GetUserPolicy(context.Context, *GetUserPolicyRequest) (*GetUserPolicyResponse, error)
+	UpdateUserPolicy(context.Context, *UpdateUserPolicyRequest) (*UpdateUserPolicyResponse, error)
+	GetDefaultUserPolicy(context.Context, *GetDefaultUserPolicyRequest) (*GetDefaultUserPolicyResponse, error)
+	UpdateDefaultUserPolicy(context.Context, *UpdateDefaultUserPolicyRequest) (*UpdateDefaultUserPolicyResponse, error)
 	ListUserFolders(context.Context, *ListUserFoldersRequest) (*ListUserFoldersResponse, error)
 	ListTransferActivities(context.Context, *ListTransferActivitiesRequest) (*ListTransferActivitiesResponse, error)
 	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
@@ -178,9 +271,17 @@ func RegisterAdminServiceHandler(server *connect.Server, svc AdminServiceHandler
 		connect.Method{Spec: adminServiceLoginSpec(), Handler: adapter.login},
 		connect.Method{Spec: adminServiceRefreshTokenSpec(), Handler: adapter.refreshToken},
 		connect.Method{Spec: adminServiceGetCurrentUserSpec(), Handler: adapter.getCurrentUser},
+		connect.Method{Spec: adminServiceChangePasswordSpec(), Handler: adapter.changePassword},
+		connect.Method{Spec: adminServiceListSessionsSpec(), Handler: adapter.listSessions},
+		connect.Method{Spec: adminServiceRevokeSessionSpec(), Handler: adapter.revokeSession},
+		connect.Method{Spec: adminServiceRevokeOtherSessionsSpec(), Handler: adapter.revokeOtherSessions},
 		connect.Method{Spec: adminServiceListUsersSpec(), Handler: adapter.listUsers},
 		connect.Method{Spec: adminServiceCreateUserSpec(), Handler: adapter.createUser},
 		connect.Method{Spec: adminServiceUpdateUserSpec(), Handler: adapter.updateUser},
+		connect.Method{Spec: adminServiceGetUserPolicySpec(), Handler: adapter.getUserPolicy},
+		connect.Method{Spec: adminServiceUpdateUserPolicySpec(), Handler: adapter.updateUserPolicy},
+		connect.Method{Spec: adminServiceGetDefaultUserPolicySpec(), Handler: adapter.getDefaultUserPolicy},
+		connect.Method{Spec: adminServiceUpdateDefaultUserPolicySpec(), Handler: adapter.updateDefaultUserPolicy},
 		connect.Method{Spec: adminServiceListUserFoldersSpec(), Handler: adapter.listUserFolders},
 		connect.Method{Spec: adminServiceListTransferActivitiesSpec(), Handler: adapter.listTransferActivities},
 		connect.Method{Spec: adminServiceLogoutSpec(), Handler: adapter.logout},
@@ -210,6 +311,22 @@ func (UnimplementedAdminServiceHandler) GetCurrentUser(context.Context, *GetCurr
 	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.admin.v1.AdminService.GetCurrentUser is not implemented")
 }
 
+func (UnimplementedAdminServiceHandler) ChangePassword(context.Context, *ChangePasswordRequest) (*ChangePasswordResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.admin.v1.AdminService.ChangePassword is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.admin.v1.AdminService.ListSessions is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) RevokeSession(context.Context, *RevokeSessionRequest) (*RevokeSessionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.admin.v1.AdminService.RevokeSession is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) RevokeOtherSessions(context.Context, *RevokeOtherSessionsRequest) (*RevokeOtherSessionsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.admin.v1.AdminService.RevokeOtherSessions is not implemented")
+}
+
 func (UnimplementedAdminServiceHandler) ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.admin.v1.AdminService.ListUsers is not implemented")
 }
@@ -220,6 +337,22 @@ func (UnimplementedAdminServiceHandler) CreateUser(context.Context, *CreateUserR
 
 func (UnimplementedAdminServiceHandler) UpdateUser(context.Context, *UpdateUserRequest) (*UpdateUserResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.admin.v1.AdminService.UpdateUser is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) GetUserPolicy(context.Context, *GetUserPolicyRequest) (*GetUserPolicyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.admin.v1.AdminService.GetUserPolicy is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) UpdateUserPolicy(context.Context, *UpdateUserPolicyRequest) (*UpdateUserPolicyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.admin.v1.AdminService.UpdateUserPolicy is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) GetDefaultUserPolicy(context.Context, *GetDefaultUserPolicyRequest) (*GetDefaultUserPolicyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.admin.v1.AdminService.GetDefaultUserPolicy is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) UpdateDefaultUserPolicy(context.Context, *UpdateDefaultUserPolicyRequest) (*UpdateDefaultUserPolicyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "syncnest.admin.v1.AdminService.UpdateDefaultUserPolicy is not implemented")
 }
 
 func (UnimplementedAdminServiceHandler) ListUserFolders(context.Context, *ListUserFoldersRequest) (*ListUserFoldersResponse, error) {
@@ -278,6 +411,38 @@ func (c *adminServiceClient) GetCurrentUser(ctx context.Context, req *GetCurrent
 	return &res, nil
 }
 
+func (c *adminServiceClient) ChangePassword(ctx context.Context, req *ChangePasswordRequest) (*ChangePasswordResponse, error) {
+	var res ChangePasswordResponse
+	if err := c.client.CallUnary(ctx, adminServiceChangePasswordSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) ListSessions(ctx context.Context, req *ListSessionsRequest) (*ListSessionsResponse, error) {
+	var res ListSessionsResponse
+	if err := c.client.CallUnary(ctx, adminServiceListSessionsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) RevokeSession(ctx context.Context, req *RevokeSessionRequest) (*RevokeSessionResponse, error) {
+	var res RevokeSessionResponse
+	if err := c.client.CallUnary(ctx, adminServiceRevokeSessionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) RevokeOtherSessions(ctx context.Context, req *RevokeOtherSessionsRequest) (*RevokeOtherSessionsResponse, error) {
+	var res RevokeOtherSessionsResponse
+	if err := c.client.CallUnary(ctx, adminServiceRevokeOtherSessionsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
 func (c *adminServiceClient) ListUsers(ctx context.Context, req *ListUsersRequest) (*ListUsersResponse, error) {
 	var res ListUsersResponse
 	if err := c.client.CallUnary(ctx, adminServiceListUsersSpec(), req, &res); err != nil {
@@ -297,6 +462,38 @@ func (c *adminServiceClient) CreateUser(ctx context.Context, req *CreateUserRequ
 func (c *adminServiceClient) UpdateUser(ctx context.Context, req *UpdateUserRequest) (*UpdateUserResponse, error) {
 	var res UpdateUserResponse
 	if err := c.client.CallUnary(ctx, adminServiceUpdateUserSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) GetUserPolicy(ctx context.Context, req *GetUserPolicyRequest) (*GetUserPolicyResponse, error) {
+	var res GetUserPolicyResponse
+	if err := c.client.CallUnary(ctx, adminServiceGetUserPolicySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) UpdateUserPolicy(ctx context.Context, req *UpdateUserPolicyRequest) (*UpdateUserPolicyResponse, error) {
+	var res UpdateUserPolicyResponse
+	if err := c.client.CallUnary(ctx, adminServiceUpdateUserPolicySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) GetDefaultUserPolicy(ctx context.Context, req *GetDefaultUserPolicyRequest) (*GetDefaultUserPolicyResponse, error) {
+	var res GetDefaultUserPolicyResponse
+	if err := c.client.CallUnary(ctx, adminServiceGetDefaultUserPolicySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) UpdateDefaultUserPolicy(ctx context.Context, req *UpdateDefaultUserPolicyRequest) (*UpdateDefaultUserPolicyResponse, error) {
+	var res UpdateDefaultUserPolicyResponse
+	if err := c.client.CallUnary(ctx, adminServiceUpdateDefaultUserPolicySpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -388,6 +585,54 @@ func (h adminServiceHandler) getCurrentUser(ctx context.Context, _ connect.Spec,
 	return stream.Send(res)
 }
 
+func (h adminServiceHandler) changePassword(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req ChangePasswordRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ChangePassword(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) listSessions(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req ListSessionsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListSessions(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) revokeSession(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req RevokeSessionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RevokeSession(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) revokeOtherSessions(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req RevokeOtherSessionsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RevokeOtherSessions(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
 func (h adminServiceHandler) listUsers(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
 	var req ListUsersRequest
 	if err := stream.Receive(&req); err != nil {
@@ -418,6 +663,54 @@ func (h adminServiceHandler) updateUser(ctx context.Context, _ connect.Spec, str
 		return err
 	}
 	res, err := h.svc.UpdateUser(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) getUserPolicy(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req GetUserPolicyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetUserPolicy(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) updateUserPolicy(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req UpdateUserPolicyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateUserPolicy(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) getDefaultUserPolicy(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req GetDefaultUserPolicyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetDefaultUserPolicy(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) updateDefaultUserPolicy(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req UpdateDefaultUserPolicyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateDefaultUserPolicy(ctx, &req)
 	if err != nil {
 		return err
 	}

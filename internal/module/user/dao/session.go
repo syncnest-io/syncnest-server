@@ -15,6 +15,11 @@ type SessionDao struct {
 
 func NewSessionDao(i do.Injector) (user.SessionDAO, error) {
 	dbConn := do.MustInvoke[*gorm.DB](i)
+	// Some unit-test injectors provide an empty GORM value. In that mode the
+	// cache-backed session implementation remains the source of truth.
+	if dbConn == nil || dbConn.Statement == nil {
+		return nil, nil
+	}
 	return &SessionDao{
 		BaseDAO: db.NewBaseDAO[model.Session, model.SessionFilter](dbConn),
 	}, nil

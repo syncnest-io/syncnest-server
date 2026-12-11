@@ -7,14 +7,16 @@ import (
 	"github.com/syncnest-io/syncnest-server/pkg/db"
 )
 
-// Session stores only a hash of the browser token so a database leak cannot
-// be used to impersonate an active user.
+// Session stores the opaque session identifier needed to revoke a cache entry,
+// while refresh token material remains hashed.
 type Session struct {
 	db.Model
-	UserID    int64        `gorm:"type:bigint unsigned;not null;index:idx_user_sessions_user_expires,priority:1" json:"user_id,string"`
-	TokenHash string       `gorm:"type:char(64);not null;uniqueIndex:uk_user_sessions_token_hash" json:"-"`
-	ExpiresAt time.Time    `gorm:"type:datetime(3);not null;index:idx_user_sessions_user_expires,priority:2;index:idx_user_sessions_expires" json:"expires_at"`
-	RevokedAt sql.NullTime `gorm:"type:datetime(3);index:idx_user_sessions_revoked" json:"revoked_at"`
+	UserID     int64        `gorm:"type:bigint unsigned;not null;index:idx_user_sessions_user_expires,priority:1" json:"user_id,string"`
+	SessionID  string       `gorm:"type:char(43);not null;uniqueIndex:uk_user_sessions_session_id" json:"-"`
+	TokenHash  string       `gorm:"type:char(64);not null;uniqueIndex:uk_user_sessions_token_hash" json:"-"`
+	ExpiresAt  time.Time    `gorm:"type:datetime(3);not null;index:idx_user_sessions_user_expires,priority:2;index:idx_user_sessions_expires" json:"expires_at"`
+	LastSeenAt time.Time    `gorm:"type:datetime(3);not null;index:idx_user_sessions_last_seen" json:"last_seen_at"`
+	RevokedAt  sql.NullTime `gorm:"type:datetime(3);index:idx_user_sessions_revoked" json:"revoked_at"`
 }
 
 func (Session) TableName() string {
@@ -24,7 +26,17 @@ func (Session) TableName() string {
 type SessionFilter struct {
 	ID        db.F[int64]
 	UserID    db.F[int64]
+	SessionID db.F[string]
 	TokenHash db.F[string]
 	ExpiresAt db.F[time.Time]
 	RevokedAt db.F[sql.NullTime]
+}
+
+type SessionInfo struct {
+	ID         string
+	Label      string
+	CreatedAt  time.Time
+	ExpiresAt  time.Time
+	LastSeenAt time.Time
+	Current    bool
 }

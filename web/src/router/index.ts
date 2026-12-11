@@ -14,6 +14,7 @@ export const router = createRouter({
         { path: 'directory', name: 'directory', component: () => import('../views/UsersView.vue') },
         { path: 'transfers', name: 'transfers', component: () => import('../views/TransfersView.vue') },
         { path: 'service-status', name: 'service-status', component: () => import('../views/ServiceStatusView.vue') },
+        { path: 'settings', name: 'settings', component: () => import('../views/SettingsView.vue') },
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: { name: 'overview' } },

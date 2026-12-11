@@ -66,6 +66,7 @@ func migrateTables(ctx context.Context, configPath string) (err error) {
 func migrationModels() []any {
 	return []any{
 		&usermodel.User{},
+		&usermodel.UserPolicy{},
 		&usermodel.Session{},
 		&drivemodel.Blob{},
 		&drivemodel.BlobVariant{},

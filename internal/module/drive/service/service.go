@@ -1,10 +1,14 @@
 package service
 
 import (
+	"context"
+
 	"github.com/samber/do/v2"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	drivedao "github.com/syncnest-io/syncnest-server/internal/module/drive/dao"
+	"github.com/syncnest-io/syncnest-server/internal/module/user"
+	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	"github.com/syncnest-io/syncnest-server/pkg/storage"
 )
 
@@ -18,6 +22,7 @@ type Service struct {
 	uploadParts    drive.UploadPartDAO
 	summaries      drive.SummaryDAO
 	storage        storage.ObjectStorage
+	policies       user.Service
 }
 
 var _ drive.Service = (*Service)(nil)
@@ -64,6 +69,10 @@ func New(i do.Injector) (drive.Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	policies, err := do.Invoke[user.Service](i)
+	if err != nil {
+		return nil, err
+	}
 	return &Service{
 		blobs:          blobs,
 		blobVariants:   blobVariants,
@@ -74,5 +83,13 @@ func New(i do.Injector) (drive.Service, error) {
 		uploadParts:    uploadParts,
 		summaries:      summaries,
 		storage:        storage,
+		policies:       policies,
 	}, nil
+}
+
+func (s *Service) policy(ctx context.Context, ownerID int64) (usermodel.UserPolicy, error) {
+	if s.policies == nil {
+		return usermodel.UserPolicy{}, nil
+	}
+	return s.policies.GetPolicy(ctx, ownerID)
 }

@@ -13,9 +13,17 @@ service AdminService {
   rpc Login(LoginRequest) returns (LoginResponse);
   rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
   rpc GetCurrentUser(GetCurrentUserRequest) returns (GetCurrentUserResponse);
+  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
+  rpc RevokeSession(RevokeSessionRequest) returns (RevokeSessionResponse);
+  rpc RevokeOtherSessions(RevokeOtherSessionsRequest) returns (RevokeOtherSessionsResponse);
   rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
   rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
   rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse);
+  rpc GetUserPolicy(GetUserPolicyRequest) returns (GetUserPolicyResponse);
+  rpc UpdateUserPolicy(UpdateUserPolicyRequest) returns (UpdateUserPolicyResponse);
+  rpc GetDefaultUserPolicy(GetDefaultUserPolicyRequest) returns (GetDefaultUserPolicyResponse);
+  rpc UpdateDefaultUserPolicy(UpdateDefaultUserPolicyRequest) returns (UpdateDefaultUserPolicyResponse);
   rpc ListUserFolders(ListUserFoldersRequest) returns (ListUserFoldersResponse);
   rpc ListTransferActivities(ListTransferActivitiesRequest) returns (ListTransferActivitiesResponse);
   rpc Logout(LogoutRequest) returns (LogoutResponse);
@@ -113,6 +121,49 @@ message GetCurrentUserResponse {
   User user = 1;
 }
 
+message ChangePasswordRequest {
+  string current_password = 1;
+  string new_password = 2;
+}
+
+message ChangePasswordResponse {
+  User user = 1;
+  string access_token = 2;
+  string refresh_token = 3;
+  google.protobuf.Timestamp access_token_expires_at = 4;
+  google.protobuf.Timestamp refresh_token_expires_at = 5;
+}
+
+message ListSessionsRequest {}
+
+message Session {
+  string id = 1;
+  string label = 2;
+  google.protobuf.Timestamp created_at = 3;
+  google.protobuf.Timestamp expires_at = 4;
+  google.protobuf.Timestamp last_seen_at = 5;
+  bool current = 6;
+}
+
+message ListSessionsResponse {
+  repeated Session sessions = 1;
+}
+
+message RevokeSessionRequest {
+  string session_id = 1;
+}
+
+message RevokeSessionResponse {}
+
+message RevokeOtherSessionsRequest {}
+
+message RevokeOtherSessionsResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  google.protobuf.Timestamp access_token_expires_at = 3;
+  google.protobuf.Timestamp refresh_token_expires_at = 4;
+}
+
 message ListUsersRequest {}
 
 message UserSummary {
@@ -151,6 +202,46 @@ message UpdateUserRequest {
 
 message UpdateUserResponse {
   User user = 1;
+}
+
+message UserPolicy {
+  // A zero quota or upload counter means unlimited.
+  uint64 quota_bytes = 1;
+  uint64 max_file_size_bytes = 2;
+  uint32 max_concurrent_uploads = 3;
+  uint64 daily_upload_bytes = 4;
+  uint32 daily_upload_count = 5;
+}
+
+message GetUserPolicyRequest {
+  string user_id = 1;
+}
+
+message GetUserPolicyResponse {
+  UserPolicy policy = 1;
+}
+
+message UpdateUserPolicyRequest {
+  string user_id = 1;
+  UserPolicy policy = 2;
+}
+
+message UpdateUserPolicyResponse {
+  UserPolicy policy = 1;
+}
+
+message GetDefaultUserPolicyRequest {}
+
+message GetDefaultUserPolicyResponse {
+  UserPolicy policy = 1;
+}
+
+message UpdateDefaultUserPolicyRequest {
+  UserPolicy policy = 1;
+}
+
+message UpdateDefaultUserPolicyResponse {
+  UserPolicy policy = 1;
 }
 
 message ListUserFoldersRequest {

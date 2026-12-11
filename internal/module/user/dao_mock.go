@@ -189,6 +189,97 @@ func (mr *MockUserDAOMockRecorder) UpdateOne(ctx, m, update interface{}) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOne", reflect.TypeOf((*MockUserDAO)(nil).UpdateOne), ctx, m, update)
 }
 
+// MockUserPolicyDAO is a mock of UserPolicyDAO interface.
+type MockUserPolicyDAO struct {
+	ctrl     *gomock.Controller
+	recorder *MockUserPolicyDAOMockRecorder
+}
+
+// MockUserPolicyDAOMockRecorder is the mock recorder for MockUserPolicyDAO.
+type MockUserPolicyDAOMockRecorder struct {
+	mock *MockUserPolicyDAO
+}
+
+// NewMockUserPolicyDAO creates a new mock instance.
+func NewMockUserPolicyDAO(ctrl *gomock.Controller) *MockUserPolicyDAO {
+	mock := &MockUserPolicyDAO{ctrl: ctrl}
+	mock.recorder = &MockUserPolicyDAOMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockUserPolicyDAO) EXPECT() *MockUserPolicyDAOMockRecorder {
+	return m.recorder
+}
+
+// Create mocks base method.
+func (m_2 *MockUserPolicyDAO) Create(ctx context.Context, m *model.UserPolicy, opts ...db.Option) error {
+	m_2.ctrl.T.Helper()
+	varargs := []interface{}{ctx, m}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m_2.ctrl.Call(m_2, "Create", varargs...)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Create indicates an expected call of Create.
+func (mr *MockUserPolicyDAOMockRecorder) Create(ctx, m interface{}, opts ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{ctx, m}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockUserPolicyDAO)(nil).Create), varargs...)
+}
+
+// FindOne mocks base method.
+func (m *MockUserPolicyDAO) FindOne(ctx context.Context, filter *model.UserPolicyFilter, opts ...db.Option) (*model.UserPolicy, error) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{ctx, filter}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "FindOne", varargs...)
+	ret0, _ := ret[0].(*model.UserPolicy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindOne indicates an expected call of FindOne.
+func (mr *MockUserPolicyDAOMockRecorder) FindOne(ctx, filter interface{}, opts ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{ctx, filter}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindOne", reflect.TypeOf((*MockUserPolicyDAO)(nil).FindOne), varargs...)
+}
+
+// Update mocks base method.
+func (m *MockUserPolicyDAO) Update(ctx context.Context, filter *model.UserPolicyFilter, update map[string]any) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Update", ctx, filter, update)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Update indicates an expected call of Update.
+func (mr *MockUserPolicyDAOMockRecorder) Update(ctx, filter, update interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockUserPolicyDAO)(nil).Update), ctx, filter, update)
+}
+
+// UpdateOne mocks base method.
+func (m_2 *MockUserPolicyDAO) UpdateOne(ctx context.Context, m *model.UserPolicy, update map[string]any) error {
+	m_2.ctrl.T.Helper()
+	ret := m_2.ctrl.Call(m_2, "UpdateOne", ctx, m, update)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpdateOne indicates an expected call of UpdateOne.
+func (mr *MockUserPolicyDAOMockRecorder) UpdateOne(ctx, m, update interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOne", reflect.TypeOf((*MockUserPolicyDAO)(nil).UpdateOne), ctx, m, update)
+}
+
 // MockSessionDAO is a mock of SessionDAO interface.
 type MockSessionDAO struct {
 	ctrl     *gomock.Controller

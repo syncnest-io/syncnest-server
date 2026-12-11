@@ -13,7 +13,9 @@ import (
 
 type Service struct {
 	sessions    user.SessionCacheDAO
+	sessionDAO  user.SessionDAO
 	users       user.UserDAO
+	policies    user.UserPolicyDAO
 	jwtSecret   []byte
 	currentTime func() time.Time
 }
@@ -38,10 +40,27 @@ func New(i do.Injector) (user.Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return NewWithDependencies(users, sessions, cfg.Auth.JWTSecret)
+	policies, err := do.Invoke[user.UserPolicyDAO](i)
+	if err != nil {
+		return nil, err
+	}
+	sessionDAO, err := do.Invoke[user.SessionDAO](i)
+	if err != nil {
+		return nil, err
+	}
+	service, err := NewWithDependenciesAndSessionDAO(users, sessions, sessionDAO, cfg.Auth.JWTSecret)
+	if err != nil {
+		return nil, err
+	}
+	service.policies = policies
+	return service, nil
 }
 
 func NewWithDependencies(users user.UserDAO, sessions user.SessionCacheDAO, jwtSecret string) (*Service, error) {
+	return NewWithDependenciesAndSessionDAO(users, sessions, nil, jwtSecret)
+}
+
+func NewWithDependenciesAndSessionDAO(users user.UserDAO, sessions user.SessionCacheDAO, sessionDAO user.SessionDAO, jwtSecret string) (*Service, error) {
 	service, err := NewWithUserDAO(users)
 	if err != nil {
 		return nil, err
@@ -53,6 +72,7 @@ func NewWithDependencies(users user.UserDAO, sessions user.SessionCacheDAO, jwtS
 		return nil, errors.New("a JWT secret of at least 32 bytes is required")
 	}
 	service.sessions = sessions
+	service.sessionDAO = sessionDAO
 	service.jwtSecret = []byte(jwtSecret)
 	return service, nil
 }

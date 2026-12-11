@@ -50,6 +50,17 @@ func (s *Service) Create(ctx context.Context, params model.CreateUserParams) (mo
 	if err := s.users.Create(ctx, &created); err != nil {
 		return model.User{}, fmt.Errorf("create user: %w", err)
 	}
+	if s.policies != nil {
+		defaults, defaultErr := s.GetDefaultPolicy(ctx)
+		if defaultErr != nil {
+			return model.User{}, fmt.Errorf("load default user policy: %w", defaultErr)
+		}
+		defaults.ID = 0
+		defaults.UserID = created.ID
+		if err := s.policies.Create(ctx, &defaults); err != nil {
+			return model.User{}, fmt.Errorf("create user policy: %w", err)
+		}
+	}
 	return created, nil
 }
 

@@ -29,6 +29,54 @@ func (s *Service) PrepareUpload(ctx context.Context, params model.PrepareUploadP
 	if err := validatePrepareUpload(params); err != nil {
 		return model.UploadSession{}, err
 	}
+	policy, err := s.policy(ctx, params.OwnerID)
+	if err != nil {
+		return model.UploadSession{}, fmt.Errorf("load user upload policy: %w", err)
+	}
+	if policy.MaxFileSizeBytes > 0 && params.ExpectedSize > policy.MaxFileSizeBytes {
+		return model.UploadSession{}, fmt.Errorf("%w: file exceeds user policy maximum", drive.ErrInvalidUpload)
+	}
+	if policy.QuotaBytes > 0 {
+		summary, summaryErr := s.GetOwnerSummary(ctx, params.OwnerID)
+		if summaryErr != nil {
+			return model.UploadSession{}, fmt.Errorf("load user quota: %w", summaryErr)
+		}
+		if params.ExpectedSize > policy.QuotaBytes || summary.StorageBytes > policy.QuotaBytes-params.ExpectedSize {
+			return model.UploadSession{}, fmt.Errorf("%w: user storage quota exceeded", drive.ErrInvalidUpload)
+		}
+	}
+	if policy.MaxConcurrentUploads > 0 {
+		active, countErr := s.uploadSessions.Count(ctx, &model.UploadSessionFilter{OwnerID: db.Eq(params.OwnerID)}, db.WithWhere("status IN ?", []model.UploadStatus{
+			model.UploadStatusInitiated, model.UploadStatusUploading, model.UploadStatusCompleting, model.UploadStatusCommitting,
+		}))
+		if countErr != nil {
+			return model.UploadSession{}, fmt.Errorf("load active upload limit: %w", countErr)
+		}
+		if active >= int64(policy.MaxConcurrentUploads) {
+			return model.UploadSession{}, fmt.Errorf("%w: concurrent upload limit reached", drive.ErrInvalidUpload)
+		}
+	}
+	if policy.DailyUploadBytes > 0 || policy.DailyUploadCount > 0 {
+		now := time.Now()
+		startOfDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+		today, findErr := s.uploadSessions.Find(ctx, &model.UploadSessionFilter{OwnerID: db.Eq(params.OwnerID)}, db.WithWhere("created_at >= ?", startOfDay))
+		if findErr != nil {
+			return model.UploadSession{}, fmt.Errorf("load daily upload limit: %w", findErr)
+		}
+		var dailyBytes uint64
+		var dailyCount uint32
+		for _, session := range today {
+			if session == nil || !countsTowardDailyLimit(session.Status) {
+				continue
+			}
+			dailyBytes += session.ExpectedSize
+			dailyCount++
+		}
+		if (policy.DailyUploadBytes > 0 && (params.ExpectedSize > policy.DailyUploadBytes || dailyBytes > policy.DailyUploadBytes-params.ExpectedSize)) ||
+			(policy.DailyUploadCount > 0 && dailyCount >= policy.DailyUploadCount) {
+			return model.UploadSession{}, fmt.Errorf("%w: daily upload limit reached", drive.ErrInvalidUpload)
+		}
+	}
 	if _, err := s.validateFolder(ctx, params.OwnerID, params.FolderID, drive.ErrInvalidUpload); err != nil {
 		return model.UploadSession{}, err
 	}
@@ -77,6 +125,16 @@ func (s *Service) PrepareUpload(ctx context.Context, params model.PrepareUploadP
 		return model.UploadSession{}, fmt.Errorf("create upload session: %w", err)
 	}
 	return session, nil
+}
+
+func countsTowardDailyLimit(status model.UploadStatus) bool {
+	switch status {
+	case model.UploadStatusInitiated, model.UploadStatusUploading, model.UploadStatusCompleting,
+		model.UploadStatusCommitting, model.UploadStatusCompleted:
+		return true
+	default:
+		return false
+	}
 }
 
 func (s *Service) findReusableBlob(ctx context.Context, checksum string, size uint64) (*model.Blob, error) {

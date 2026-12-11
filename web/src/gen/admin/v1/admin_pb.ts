@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file admin/v1/admin.proto.
  */
 export const file_admin_v1_admin: GenFile = /*@__PURE__*/
-  fileDesc("ChRhZG1pbi92MS9hZG1pbi5wcm90bxIRc3luY25lc3QuYWRtaW4udjEiFgoUR2V0U3lzdGVtSW5mb1JlcXVlc3QibgoVR2V0U3lzdGVtSW5mb1Jlc3BvbnNlEhQKDHNlcnZpY2VfbmFtZRgBIAEoCRIPCgd2ZXJzaW9uGAIgASgJEi4KCnN0YXJ0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIhQKEkdldE92ZXJ2aWV3UmVxdWVzdCJsChFPdmVydmlld1VzZXJTdGF0cxITCgt0b3RhbF9jb3VudBgBIAEoBBIVCg1lbmFibGVkX2NvdW50GAIgASgEEhYKDmRpc2FibGVkX2NvdW50GAMgASgEEhMKC2FkbWluX2NvdW50GAQgASgEIoMCChRPdmVydmlld0NvbnRlbnRTdGF0cxIUCgxmb2xkZXJfY291bnQYASABKAQSEgoKZmlsZV9jb3VudBgCIAEoBBIdChVsb2dpY2FsX3N0b3JhZ2VfYnl0ZXMYAyABKAQSEgoKYmxvYl9jb3VudBgEIAEoBBIeChZwaHlzaWNhbF9zdG9yYWdlX2J5dGVzGAUgASgEEhoKEmRlZHVwbGljYXRlZF9ieXRlcxgGIAEoBBIaChJwZW5kaW5nX2Jsb2JfY291bnQYByABKAQSGQoRZmFpbGVkX2Jsb2JfY291bnQYCCABKAQSGwoTZGVsZXRpbmdfYmxvYl9jb3VudBgJIAEoBCKYAQoTT3ZlcnZpZXdVcGxvYWRTdGF0cxIUCgxhY3RpdmVfY291bnQYASABKAQSGwoTY29tcGxldGVkXzI0aF9jb3VudBgCIAEoBBIYChBmYWlsZWRfMjRoX2NvdW50GAMgASgEEhkKEWV4cGlyZWRfMjRoX2NvdW50GAQgASgEEhkKEWFib3J0ZWRfMjRoX2NvdW50GAUgASgEIn0KFE92ZXJ2aWV3U3lzdGVtU3RhdHVzEhQKDHNlcnZpY2VfbmFtZRgBIAEoCRIPCgd2ZXJzaW9uGAIgASgJEi4KCnN0YXJ0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBnN0YXR1cxgEIAEoCSKoAgoTR2V0T3ZlcnZpZXdSZXNwb25zZRIzCgV1c2VycxgBIAEoCzIkLnN5bmNuZXN0LmFkbWluLnYxLk92ZXJ2aWV3VXNlclN0YXRzEjgKB2NvbnRlbnQYAiABKAsyJy5zeW5jbmVzdC5hZG1pbi52MS5PdmVydmlld0NvbnRlbnRTdGF0cxI3Cgd1cGxvYWRzGAMgASgLMiYuc3luY25lc3QuYWRtaW4udjEuT3ZlcnZpZXdVcGxvYWRTdGF0cxI3CgZzeXN0ZW0YBCABKAsyJy5zeW5jbmVzdC5hZG1pbi52MS5PdmVydmlld1N5c3RlbVN0YXR1cxIwCgxnZW5lcmF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIlgKBFVzZXISCgoCaWQYASABKAkSEAoIdXNlcm5hbWUYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEgwKBHJvbGUYBCABKAkSDgoGc3RhdHVzGAUgASgJIjIKDExvZ2luUmVxdWVzdBIQCgh1c2VybmFtZRgBIAEoCRIQCghwYXNzd29yZBgCIAEoCSLeAQoNTG9naW5SZXNwb25zZRIlCgR1c2VyGAEgASgLMhcuc3luY25lc3QuYWRtaW4udjEuVXNlchIUCgxhY2Nlc3NfdG9rZW4YAiABKAkSFQoNcmVmcmVzaF90b2tlbhgDIAEoCRI7ChdhY2Nlc3NfdG9rZW5fZXhwaXJlc19hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASPAoYcmVmcmVzaF90b2tlbl9leHBpcmVzX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIsChNSZWZyZXNoVG9rZW5SZXF1ZXN0EhUKDXJlZnJlc2hfdG9rZW4YASABKAkivgEKFFJlZnJlc2hUb2tlblJlc3BvbnNlEhQKDGFjY2Vzc190b2tlbhgBIAEoCRIVCg1yZWZyZXNoX3Rva2VuGAIgASgJEjsKF2FjY2Vzc190b2tlbl9leHBpcmVzX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI8ChhyZWZyZXNoX3Rva2VuX2V4cGlyZXNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIhcKFUdldEN1cnJlbnRVc2VyUmVxdWVzdCI/ChZHZXRDdXJyZW50VXNlclJlc3BvbnNlEiUKBHVzZXIYASABKAsyFy5zeW5jbmVzdC5hZG1pbi52MS5Vc2VyIhIKEExpc3RVc2Vyc1JlcXVlc3QikgIKC1VzZXJTdW1tYXJ5EiUKBHVzZXIYASABKAsyFy5zeW5jbmVzdC5hZG1pbi52MS5Vc2VyEhQKDGZvbGRlcl9jb3VudBgCIAEoBBISCgpmaWxlX2NvdW50GAMgASgEEhUKDXN0b3JhZ2VfYnl0ZXMYBCABKAQSLgoKY3JlYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASOwoXbGFzdF9jb250ZW50X3VwZGF0ZWRfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkIKEUxpc3RVc2Vyc1Jlc3BvbnNlEi0KBXVzZXJzGAEgAygLMh4uc3luY25lc3QuYWRtaW4udjEuVXNlclN1bW1hcnkiWwoRQ3JlYXRlVXNlclJlcXVlc3QSEAoIdXNlcm5hbWUYASABKAkSEAoIcGFzc3dvcmQYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEgwKBHJvbGUYBCABKAkiOwoSQ3JlYXRlVXNlclJlc3BvbnNlEiUKBHVzZXIYASABKAsyFy5zeW5jbmVzdC5hZG1pbi52MS5Vc2VyImoKEVVwZGF0ZVVzZXJSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkSFAoMZGlzcGxheV9uYW1lGAIgASgJEgwKBHJvbGUYAyABKAkSDgoGc3RhdHVzGAQgASgJEhAKCHBhc3N3b3JkGAUgASgJIjsKElVwZGF0ZVVzZXJSZXNwb25zZRIlCgR1c2VyGAEgASgLMhcuc3luY25lc3QuYWRtaW4udjEuVXNlciIpChZMaXN0VXNlckZvbGRlcnNSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkiygEKClVzZXJGb2xkZXISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRISCgpmaWxlX2NvdW50GAMgASgEEhUKDXN0b3JhZ2VfYnl0ZXMYBCABKAQSEAoIcmV2aXNpb24YBSABKAQSNQoRY2xpZW50X3VwZGF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkkKF0xpc3RVc2VyRm9sZGVyc1Jlc3BvbnNlEi4KB2ZvbGRlcnMYASADKAsyHS5zeW5jbmVzdC5hZG1pbi52MS5Vc2VyRm9sZGVyIi4KHUxpc3RUcmFuc2ZlckFjdGl2aXRpZXNSZXF1ZXN0Eg0KBWxpbWl0GAEgASgNIoYDChBUcmFuc2ZlckFjdGl2aXR5EgoKAmlkGAEgASgJEhEKCWRpcmVjdGlvbhgCIAEoCRIQCghvd25lcl9pZBgDIAEoCRIWCg5vd25lcl91c2VybmFtZRgEIAEoCRIaChJvd25lcl9kaXNwbGF5X25hbWUYBSABKAkSEQoJZm9sZGVyX2lkGAYgASgJEhEKCWZpbGVfbmFtZRgHIAEoCRISCgptZWRpYV90eXBlGAggASgJEhYKDmV4cGVjdGVkX2J5dGVzGAkgASgEEhkKEXRyYW5zZmVycmVkX2J5dGVzGAogASgEEg4KBnN0YXR1cxgLIAEoCRIuCgpjcmVhdGVkX2F0GAwgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpleHBpcmVzX2F0GA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIwCgxjb21wbGV0ZWRfYXQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIlkKHkxpc3RUcmFuc2ZlckFjdGl2aXRpZXNSZXNwb25zZRI3CgphY3Rpdml0aWVzGAEgAygLMiMuc3luY25lc3QuYWRtaW4udjEuVHJhbnNmZXJBY3Rpdml0eSImCg1Mb2dvdXRSZXF1ZXN0EhUKDXJlZnJlc2hfdG9rZW4YASABKAkiEAoOTG9nb3V0UmVzcG9uc2UyqggKDEFkbWluU2VydmljZRJiCg1HZXRTeXN0ZW1JbmZvEicuc3luY25lc3QuYWRtaW4udjEuR2V0U3lzdGVtSW5mb1JlcXVlc3QaKC5zeW5jbmVzdC5hZG1pbi52MS5HZXRTeXN0ZW1JbmZvUmVzcG9uc2USXAoLR2V0T3ZlcnZpZXcSJS5zeW5jbmVzdC5hZG1pbi52MS5HZXRPdmVydmlld1JlcXVlc3QaJi5zeW5jbmVzdC5hZG1pbi52MS5HZXRPdmVydmlld1Jlc3BvbnNlEkoKBUxvZ2luEh8uc3luY25lc3QuYWRtaW4udjEuTG9naW5SZXF1ZXN0GiAuc3luY25lc3QuYWRtaW4udjEuTG9naW5SZXNwb25zZRJfCgxSZWZyZXNoVG9rZW4SJi5zeW5jbmVzdC5hZG1pbi52MS5SZWZyZXNoVG9rZW5SZXF1ZXN0Gicuc3luY25lc3QuYWRtaW4udjEuUmVmcmVzaFRva2VuUmVzcG9uc2USZQoOR2V0Q3VycmVudFVzZXISKC5zeW5jbmVzdC5hZG1pbi52MS5HZXRDdXJyZW50VXNlclJlcXVlc3QaKS5zeW5jbmVzdC5hZG1pbi52MS5HZXRDdXJyZW50VXNlclJlc3BvbnNlElYKCUxpc3RVc2VycxIjLnN5bmNuZXN0LmFkbWluLnYxLkxpc3RVc2Vyc1JlcXVlc3QaJC5zeW5jbmVzdC5hZG1pbi52MS5MaXN0VXNlcnNSZXNwb25zZRJZCgpDcmVhdGVVc2VyEiQuc3luY25lc3QuYWRtaW4udjEuQ3JlYXRlVXNlclJlcXVlc3QaJS5zeW5jbmVzdC5hZG1pbi52MS5DcmVhdGVVc2VyUmVzcG9uc2USWQoKVXBkYXRlVXNlchIkLnN5bmNuZXN0LmFkbWluLnYxLlVwZGF0ZVVzZXJSZXF1ZXN0GiUuc3luY25lc3QuYWRtaW4udjEuVXBkYXRlVXNlclJlc3BvbnNlEmgKD0xpc3RVc2VyRm9sZGVycxIpLnN5bmNuZXN0LmFkbWluLnYxLkxpc3RVc2VyRm9sZGVyc1JlcXVlc3QaKi5zeW5jbmVzdC5hZG1pbi52MS5MaXN0VXNlckZvbGRlcnNSZXNwb25zZRJ9ChZMaXN0VHJhbnNmZXJBY3Rpdml0aWVzEjAuc3luY25lc3QuYWRtaW4udjEuTGlzdFRyYW5zZmVyQWN0aXZpdGllc1JlcXVlc3QaMS5zeW5jbmVzdC5hZG1pbi52MS5MaXN0VHJhbnNmZXJBY3Rpdml0aWVzUmVzcG9uc2USTQoGTG9nb3V0EiAuc3luY25lc3QuYWRtaW4udjEuTG9nb3V0UmVxdWVzdBohLnN5bmNuZXN0LmFkbWluLnYxLkxvZ291dFJlc3BvbnNlYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("ChRhZG1pbi92MS9hZG1pbi5wcm90bxIRc3luY25lc3QuYWRtaW4udjEiFgoUR2V0U3lzdGVtSW5mb1JlcXVlc3QibgoVR2V0U3lzdGVtSW5mb1Jlc3BvbnNlEhQKDHNlcnZpY2VfbmFtZRgBIAEoCRIPCgd2ZXJzaW9uGAIgASgJEi4KCnN0YXJ0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIhQKEkdldE92ZXJ2aWV3UmVxdWVzdCJsChFPdmVydmlld1VzZXJTdGF0cxITCgt0b3RhbF9jb3VudBgBIAEoBBIVCg1lbmFibGVkX2NvdW50GAIgASgEEhYKDmRpc2FibGVkX2NvdW50GAMgASgEEhMKC2FkbWluX2NvdW50GAQgASgEIoMCChRPdmVydmlld0NvbnRlbnRTdGF0cxIUCgxmb2xkZXJfY291bnQYASABKAQSEgoKZmlsZV9jb3VudBgCIAEoBBIdChVsb2dpY2FsX3N0b3JhZ2VfYnl0ZXMYAyABKAQSEgoKYmxvYl9jb3VudBgEIAEoBBIeChZwaHlzaWNhbF9zdG9yYWdlX2J5dGVzGAUgASgEEhoKEmRlZHVwbGljYXRlZF9ieXRlcxgGIAEoBBIaChJwZW5kaW5nX2Jsb2JfY291bnQYByABKAQSGQoRZmFpbGVkX2Jsb2JfY291bnQYCCABKAQSGwoTZGVsZXRpbmdfYmxvYl9jb3VudBgJIAEoBCKYAQoTT3ZlcnZpZXdVcGxvYWRTdGF0cxIUCgxhY3RpdmVfY291bnQYASABKAQSGwoTY29tcGxldGVkXzI0aF9jb3VudBgCIAEoBBIYChBmYWlsZWRfMjRoX2NvdW50GAMgASgEEhkKEWV4cGlyZWRfMjRoX2NvdW50GAQgASgEEhkKEWFib3J0ZWRfMjRoX2NvdW50GAUgASgEIn0KFE92ZXJ2aWV3U3lzdGVtU3RhdHVzEhQKDHNlcnZpY2VfbmFtZRgBIAEoCRIPCgd2ZXJzaW9uGAIgASgJEi4KCnN0YXJ0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBnN0YXR1cxgEIAEoCSKoAgoTR2V0T3ZlcnZpZXdSZXNwb25zZRIzCgV1c2VycxgBIAEoCzIkLnN5bmNuZXN0LmFkbWluLnYxLk92ZXJ2aWV3VXNlclN0YXRzEjgKB2NvbnRlbnQYAiABKAsyJy5zeW5jbmVzdC5hZG1pbi52MS5PdmVydmlld0NvbnRlbnRTdGF0cxI3Cgd1cGxvYWRzGAMgASgLMiYuc3luY25lc3QuYWRtaW4udjEuT3ZlcnZpZXdVcGxvYWRTdGF0cxI3CgZzeXN0ZW0YBCABKAsyJy5zeW5jbmVzdC5hZG1pbi52MS5PdmVydmlld1N5c3RlbVN0YXR1cxIwCgxnZW5lcmF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIlgKBFVzZXISCgoCaWQYASABKAkSEAoIdXNlcm5hbWUYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEgwKBHJvbGUYBCABKAkSDgoGc3RhdHVzGAUgASgJIjIKDExvZ2luUmVxdWVzdBIQCgh1c2VybmFtZRgBIAEoCRIQCghwYXNzd29yZBgCIAEoCSLeAQoNTG9naW5SZXNwb25zZRIlCgR1c2VyGAEgASgLMhcuc3luY25lc3QuYWRtaW4udjEuVXNlchIUCgxhY2Nlc3NfdG9rZW4YAiABKAkSFQoNcmVmcmVzaF90b2tlbhgDIAEoCRI7ChdhY2Nlc3NfdG9rZW5fZXhwaXJlc19hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASPAoYcmVmcmVzaF90b2tlbl9leHBpcmVzX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIsChNSZWZyZXNoVG9rZW5SZXF1ZXN0EhUKDXJlZnJlc2hfdG9rZW4YASABKAkivgEKFFJlZnJlc2hUb2tlblJlc3BvbnNlEhQKDGFjY2Vzc190b2tlbhgBIAEoCRIVCg1yZWZyZXNoX3Rva2VuGAIgASgJEjsKF2FjY2Vzc190b2tlbl9leHBpcmVzX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI8ChhyZWZyZXNoX3Rva2VuX2V4cGlyZXNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIhcKFUdldEN1cnJlbnRVc2VyUmVxdWVzdCI/ChZHZXRDdXJyZW50VXNlclJlc3BvbnNlEiUKBHVzZXIYASABKAsyFy5zeW5jbmVzdC5hZG1pbi52MS5Vc2VyIkcKFUNoYW5nZVBhc3N3b3JkUmVxdWVzdBIYChBjdXJyZW50X3Bhc3N3b3JkGAEgASgJEhQKDG5ld19wYXNzd29yZBgCIAEoCSLnAQoWQ2hhbmdlUGFzc3dvcmRSZXNwb25zZRIlCgR1c2VyGAEgASgLMhcuc3luY25lc3QuYWRtaW4udjEuVXNlchIUCgxhY2Nlc3NfdG9rZW4YAiABKAkSFQoNcmVmcmVzaF90b2tlbhgDIAEoCRI7ChdhY2Nlc3NfdG9rZW5fZXhwaXJlc19hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASPAoYcmVmcmVzaF90b2tlbl9leHBpcmVzX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIVChNMaXN0U2Vzc2lvbnNSZXF1ZXN0IscBCgdTZXNzaW9uEgoKAmlkGAEgASgJEg0KBWxhYmVsGAIgASgJEi4KCmNyZWF0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmV4cGlyZXNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDGxhc3Rfc2Vlbl9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHY3VycmVudBgGIAEoCCJEChRMaXN0U2Vzc2lvbnNSZXNwb25zZRIsCghzZXNzaW9ucxgBIAMoCzIaLnN5bmNuZXN0LmFkbWluLnYxLlNlc3Npb24iKgoUUmV2b2tlU2Vzc2lvblJlcXVlc3QSEgoKc2Vzc2lvbl9pZBgBIAEoCSIXChVSZXZva2VTZXNzaW9uUmVzcG9uc2UiHAoaUmV2b2tlT3RoZXJTZXNzaW9uc1JlcXVlc3QixQEKG1Jldm9rZU90aGVyU2Vzc2lvbnNSZXNwb25zZRIUCgxhY2Nlc3NfdG9rZW4YASABKAkSFQoNcmVmcmVzaF90b2tlbhgCIAEoCRI7ChdhY2Nlc3NfdG9rZW5fZXhwaXJlc19hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASPAoYcmVmcmVzaF90b2tlbl9leHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCISChBMaXN0VXNlcnNSZXF1ZXN0IpICCgtVc2VyU3VtbWFyeRIlCgR1c2VyGAEgASgLMhcuc3luY25lc3QuYWRtaW4udjEuVXNlchIUCgxmb2xkZXJfY291bnQYAiABKAQSEgoKZmlsZV9jb3VudBgDIAEoBBIVCg1zdG9yYWdlX2J5dGVzGAQgASgEEi4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjsKF2xhc3RfY29udGVudF91cGRhdGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJCChFMaXN0VXNlcnNSZXNwb25zZRItCgV1c2VycxgBIAMoCzIeLnN5bmNuZXN0LmFkbWluLnYxLlVzZXJTdW1tYXJ5IlsKEUNyZWF0ZVVzZXJSZXF1ZXN0EhAKCHVzZXJuYW1lGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJEhQKDGRpc3BsYXlfbmFtZRgDIAEoCRIMCgRyb2xlGAQgASgJIjsKEkNyZWF0ZVVzZXJSZXNwb25zZRIlCgR1c2VyGAEgASgLMhcuc3luY25lc3QuYWRtaW4udjEuVXNlciJqChFVcGRhdGVVc2VyUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgJEhQKDGRpc3BsYXlfbmFtZRgCIAEoCRIMCgRyb2xlGAMgASgJEg4KBnN0YXR1cxgEIAEoCRIQCghwYXNzd29yZBgFIAEoCSI7ChJVcGRhdGVVc2VyUmVzcG9uc2USJQoEdXNlchgBIAEoCzIXLnN5bmNuZXN0LmFkbWluLnYxLlVzZXIilgEKClVzZXJQb2xpY3kSEwoLcXVvdGFfYnl0ZXMYASABKAQSGwoTbWF4X2ZpbGVfc2l6ZV9ieXRlcxgCIAEoBBIeChZtYXhfY29uY3VycmVudF91cGxvYWRzGAMgASgNEhoKEmRhaWx5X3VwbG9hZF9ieXRlcxgEIAEoBBIaChJkYWlseV91cGxvYWRfY291bnQYBSABKA0iJwoUR2V0VXNlclBvbGljeVJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCSJGChVHZXRVc2VyUG9saWN5UmVzcG9uc2USLQoGcG9saWN5GAEgASgLMh0uc3luY25lc3QuYWRtaW4udjEuVXNlclBvbGljeSJZChdVcGRhdGVVc2VyUG9saWN5UmVxdWVzdBIPCgd1c2VyX2lkGAEgASgJEi0KBnBvbGljeRgCIAEoCzIdLnN5bmNuZXN0LmFkbWluLnYxLlVzZXJQb2xpY3kiSQoYVXBkYXRlVXNlclBvbGljeVJlc3BvbnNlEi0KBnBvbGljeRgBIAEoCzIdLnN5bmNuZXN0LmFkbWluLnYxLlVzZXJQb2xpY3kiHQobR2V0RGVmYXVsdFVzZXJQb2xpY3lSZXF1ZXN0Ik0KHEdldERlZmF1bHRVc2VyUG9saWN5UmVzcG9uc2USLQoGcG9saWN5GAEgASgLMh0uc3luY25lc3QuYWRtaW4udjEuVXNlclBvbGljeSJPCh5VcGRhdGVEZWZhdWx0VXNlclBvbGljeVJlcXVlc3QSLQoGcG9saWN5GAEgASgLMh0uc3luY25lc3QuYWRtaW4udjEuVXNlclBvbGljeSJQCh9VcGRhdGVEZWZhdWx0VXNlclBvbGljeVJlc3BvbnNlEi0KBnBvbGljeRgBIAEoCzIdLnN5bmNuZXN0LmFkbWluLnYxLlVzZXJQb2xpY3kiKQoWTGlzdFVzZXJGb2xkZXJzUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgJIsoBCgpVc2VyRm9sZGVyEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEgoKZmlsZV9jb3VudBgDIAEoBBIVCg1zdG9yYWdlX2J5dGVzGAQgASgEEhAKCHJldmlzaW9uGAUgASgEEjUKEWNsaWVudF91cGRhdGVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJJChdMaXN0VXNlckZvbGRlcnNSZXNwb25zZRIuCgdmb2xkZXJzGAEgAygLMh0uc3luY25lc3QuYWRtaW4udjEuVXNlckZvbGRlciIuCh1MaXN0VHJhbnNmZXJBY3Rpdml0aWVzUmVxdWVzdBINCgVsaW1pdBgBIAEoDSKGAwoQVHJhbnNmZXJBY3Rpdml0eRIKCgJpZBgBIAEoCRIRCglkaXJlY3Rpb24YAiABKAkSEAoIb3duZXJfaWQYAyABKAkSFgoOb3duZXJfdXNlcm5hbWUYBCABKAkSGgoSb3duZXJfZGlzcGxheV9uYW1lGAUgASgJEhEKCWZvbGRlcl9pZBgGIAEoCRIRCglmaWxlX25hbWUYByABKAkSEgoKbWVkaWFfdHlwZRgIIAEoCRIWCg5leHBlY3RlZF9ieXRlcxgJIAEoBBIZChF0cmFuc2ZlcnJlZF9ieXRlcxgKIAEoBBIOCgZzdGF0dXMYCyABKAkSLgoKY3JlYXRlZF9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKZXhwaXJlc19hdBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMAoMY29tcGxldGVkX2F0GA4gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJZCh5MaXN0VHJhbnNmZXJBY3Rpdml0aWVzUmVzcG9uc2USNwoKYWN0aXZpdGllcxgBIAMoCzIjLnN5bmNuZXN0LmFkbWluLnYxLlRyYW5zZmVyQWN0aXZpdHkiJgoNTG9nb3V0UmVxdWVzdBIVCg1yZWZyZXNoX3Rva2VuGAEgASgJIhAKDkxvZ291dFJlc3BvbnNlMpkPCgxBZG1pblNlcnZpY2USYgoNR2V0U3lzdGVtSW5mbxInLnN5bmNuZXN0LmFkbWluLnYxLkdldFN5c3RlbUluZm9SZXF1ZXN0Giguc3luY25lc3QuYWRtaW4udjEuR2V0U3lzdGVtSW5mb1Jlc3BvbnNlElwKC0dldE92ZXJ2aWV3EiUuc3luY25lc3QuYWRtaW4udjEuR2V0T3ZlcnZpZXdSZXF1ZXN0GiYuc3luY25lc3QuYWRtaW4udjEuR2V0T3ZlcnZpZXdSZXNwb25zZRJKCgVMb2dpbhIfLnN5bmNuZXN0LmFkbWluLnYxLkxvZ2luUmVxdWVzdBogLnN5bmNuZXN0LmFkbWluLnYxLkxvZ2luUmVzcG9uc2USXwoMUmVmcmVzaFRva2VuEiYuc3luY25lc3QuYWRtaW4udjEuUmVmcmVzaFRva2VuUmVxdWVzdBonLnN5bmNuZXN0LmFkbWluLnYxLlJlZnJlc2hUb2tlblJlc3BvbnNlEmUKDkdldEN1cnJlbnRVc2VyEiguc3luY25lc3QuYWRtaW4udjEuR2V0Q3VycmVudFVzZXJSZXF1ZXN0Gikuc3luY25lc3QuYWRtaW4udjEuR2V0Q3VycmVudFVzZXJSZXNwb25zZRJlCg5DaGFuZ2VQYXNzd29yZBIoLnN5bmNuZXN0LmFkbWluLnYxLkNoYW5nZVBhc3N3b3JkUmVxdWVzdBopLnN5bmNuZXN0LmFkbWluLnYxLkNoYW5nZVBhc3N3b3JkUmVzcG9uc2USXwoMTGlzdFNlc3Npb25zEiYuc3luY25lc3QuYWRtaW4udjEuTGlzdFNlc3Npb25zUmVxdWVzdBonLnN5bmNuZXN0LmFkbWluLnYxLkxpc3RTZXNzaW9uc1Jlc3BvbnNlEmIKDVJldm9rZVNlc3Npb24SJy5zeW5jbmVzdC5hZG1pbi52MS5SZXZva2VTZXNzaW9uUmVxdWVzdBooLnN5bmNuZXN0LmFkbWluLnYxLlJldm9rZVNlc3Npb25SZXNwb25zZRJ0ChNSZXZva2VPdGhlclNlc3Npb25zEi0uc3luY25lc3QuYWRtaW4udjEuUmV2b2tlT3RoZXJTZXNzaW9uc1JlcXVlc3QaLi5zeW5jbmVzdC5hZG1pbi52MS5SZXZva2VPdGhlclNlc3Npb25zUmVzcG9uc2USVgoJTGlzdFVzZXJzEiMuc3luY25lc3QuYWRtaW4udjEuTGlzdFVzZXJzUmVxdWVzdBokLnN5bmNuZXN0LmFkbWluLnYxLkxpc3RVc2Vyc1Jlc3BvbnNlElkKCkNyZWF0ZVVzZXISJC5zeW5jbmVzdC5hZG1pbi52MS5DcmVhdGVVc2VyUmVxdWVzdBolLnN5bmNuZXN0LmFkbWluLnYxLkNyZWF0ZVVzZXJSZXNwb25zZRJZCgpVcGRhdGVVc2VyEiQuc3luY25lc3QuYWRtaW4udjEuVXBkYXRlVXNlclJlcXVlc3QaJS5zeW5jbmVzdC5hZG1pbi52MS5VcGRhdGVVc2VyUmVzcG9uc2USYgoNR2V0VXNlclBvbGljeRInLnN5bmNuZXN0LmFkbWluLnYxLkdldFVzZXJQb2xpY3lSZXF1ZXN0Giguc3luY25lc3QuYWRtaW4udjEuR2V0VXNlclBvbGljeVJlc3BvbnNlEmsKEFVwZGF0ZVVzZXJQb2xpY3kSKi5zeW5jbmVzdC5hZG1pbi52MS5VcGRhdGVVc2VyUG9saWN5UmVxdWVzdBorLnN5bmNuZXN0LmFkbWluLnYxLlVwZGF0ZVVzZXJQb2xpY3lSZXNwb25zZRJ3ChRHZXREZWZhdWx0VXNlclBvbGljeRIuLnN5bmNuZXN0LmFkbWluLnYxLkdldERlZmF1bHRVc2VyUG9saWN5UmVxdWVzdBovLnN5bmNuZXN0LmFkbWluLnYxLkdldERlZmF1bHRVc2VyUG9saWN5UmVzcG9uc2USgAEKF1VwZGF0ZURlZmF1bHRVc2VyUG9saWN5EjEuc3luY25lc3QuYWRtaW4udjEuVXBkYXRlRGVmYXVsdFVzZXJQb2xpY3lSZXF1ZXN0GjIuc3luY25lc3QuYWRtaW4udjEuVXBkYXRlRGVmYXVsdFVzZXJQb2xpY3lSZXNwb25zZRJoCg9MaXN0VXNlckZvbGRlcnMSKS5zeW5jbmVzdC5hZG1pbi52MS5MaXN0VXNlckZvbGRlcnNSZXF1ZXN0Giouc3luY25lc3QuYWRtaW4udjEuTGlzdFVzZXJGb2xkZXJzUmVzcG9uc2USfQoWTGlzdFRyYW5zZmVyQWN0aXZpdGllcxIwLnN5bmNuZXN0LmFkbWluLnYxLkxpc3RUcmFuc2ZlckFjdGl2aXRpZXNSZXF1ZXN0GjEuc3luY25lc3QuYWRtaW4udjEuTGlzdFRyYW5zZmVyQWN0aXZpdGllc1Jlc3BvbnNlEk0KBkxvZ291dBIgLnN5bmNuZXN0LmFkbWluLnYxLkxvZ291dFJlcXVlc3QaIS5zeW5jbmVzdC5hZG1pbi52MS5Mb2dvdXRSZXNwb25zZWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message syncnest.admin.v1.GetSystemInfoRequest
@@ -444,6 +444,212 @@ export const GetCurrentUserResponseSchema: GenMessage<GetCurrentUserResponse> = 
   messageDesc(file_admin_v1_admin, 14);
 
 /**
+ * @generated from message syncnest.admin.v1.ChangePasswordRequest
+ */
+export type ChangePasswordRequest = Message<"syncnest.admin.v1.ChangePasswordRequest"> & {
+  /**
+   * @generated from field: string current_password = 1;
+   */
+  currentPassword: string;
+
+  /**
+   * @generated from field: string new_password = 2;
+   */
+  newPassword: string;
+};
+
+/**
+ * Describes the message syncnest.admin.v1.ChangePasswordRequest.
+ * Use `create(ChangePasswordRequestSchema)` to create a new message.
+ */
+export const ChangePasswordRequestSchema: GenMessage<ChangePasswordRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 15);
+
+/**
+ * @generated from message syncnest.admin.v1.ChangePasswordResponse
+ */
+export type ChangePasswordResponse = Message<"syncnest.admin.v1.ChangePasswordResponse"> & {
+  /**
+   * @generated from field: syncnest.admin.v1.User user = 1;
+   */
+  user?: User | undefined;
+
+  /**
+   * @generated from field: string access_token = 2;
+   */
+  accessToken: string;
+
+  /**
+   * @generated from field: string refresh_token = 3;
+   */
+  refreshToken: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp access_token_expires_at = 4;
+   */
+  accessTokenExpiresAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp refresh_token_expires_at = 5;
+   */
+  refreshTokenExpiresAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message syncnest.admin.v1.ChangePasswordResponse.
+ * Use `create(ChangePasswordResponseSchema)` to create a new message.
+ */
+export const ChangePasswordResponseSchema: GenMessage<ChangePasswordResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 16);
+
+/**
+ * @generated from message syncnest.admin.v1.ListSessionsRequest
+ */
+export type ListSessionsRequest = Message<"syncnest.admin.v1.ListSessionsRequest"> & {
+};
+
+/**
+ * Describes the message syncnest.admin.v1.ListSessionsRequest.
+ * Use `create(ListSessionsRequestSchema)` to create a new message.
+ */
+export const ListSessionsRequestSchema: GenMessage<ListSessionsRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 17);
+
+/**
+ * @generated from message syncnest.admin.v1.Session
+ */
+export type Session = Message<"syncnest.admin.v1.Session"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 3;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 4;
+   */
+  expiresAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp last_seen_at = 5;
+   */
+  lastSeenAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: bool current = 6;
+   */
+  current: boolean;
+};
+
+/**
+ * Describes the message syncnest.admin.v1.Session.
+ * Use `create(SessionSchema)` to create a new message.
+ */
+export const SessionSchema: GenMessage<Session> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 18);
+
+/**
+ * @generated from message syncnest.admin.v1.ListSessionsResponse
+ */
+export type ListSessionsResponse = Message<"syncnest.admin.v1.ListSessionsResponse"> & {
+  /**
+   * @generated from field: repeated syncnest.admin.v1.Session sessions = 1;
+   */
+  sessions: Session[];
+};
+
+/**
+ * Describes the message syncnest.admin.v1.ListSessionsResponse.
+ * Use `create(ListSessionsResponseSchema)` to create a new message.
+ */
+export const ListSessionsResponseSchema: GenMessage<ListSessionsResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 19);
+
+/**
+ * @generated from message syncnest.admin.v1.RevokeSessionRequest
+ */
+export type RevokeSessionRequest = Message<"syncnest.admin.v1.RevokeSessionRequest"> & {
+  /**
+   * @generated from field: string session_id = 1;
+   */
+  sessionId: string;
+};
+
+/**
+ * Describes the message syncnest.admin.v1.RevokeSessionRequest.
+ * Use `create(RevokeSessionRequestSchema)` to create a new message.
+ */
+export const RevokeSessionRequestSchema: GenMessage<RevokeSessionRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 20);
+
+/**
+ * @generated from message syncnest.admin.v1.RevokeSessionResponse
+ */
+export type RevokeSessionResponse = Message<"syncnest.admin.v1.RevokeSessionResponse"> & {
+};
+
+/**
+ * Describes the message syncnest.admin.v1.RevokeSessionResponse.
+ * Use `create(RevokeSessionResponseSchema)` to create a new message.
+ */
+export const RevokeSessionResponseSchema: GenMessage<RevokeSessionResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 21);
+
+/**
+ * @generated from message syncnest.admin.v1.RevokeOtherSessionsRequest
+ */
+export type RevokeOtherSessionsRequest = Message<"syncnest.admin.v1.RevokeOtherSessionsRequest"> & {
+};
+
+/**
+ * Describes the message syncnest.admin.v1.RevokeOtherSessionsRequest.
+ * Use `create(RevokeOtherSessionsRequestSchema)` to create a new message.
+ */
+export const RevokeOtherSessionsRequestSchema: GenMessage<RevokeOtherSessionsRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 22);
+
+/**
+ * @generated from message syncnest.admin.v1.RevokeOtherSessionsResponse
+ */
+export type RevokeOtherSessionsResponse = Message<"syncnest.admin.v1.RevokeOtherSessionsResponse"> & {
+  /**
+   * @generated from field: string access_token = 1;
+   */
+  accessToken: string;
+
+  /**
+   * @generated from field: string refresh_token = 2;
+   */
+  refreshToken: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp access_token_expires_at = 3;
+   */
+  accessTokenExpiresAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp refresh_token_expires_at = 4;
+   */
+  refreshTokenExpiresAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message syncnest.admin.v1.RevokeOtherSessionsResponse.
+ * Use `create(RevokeOtherSessionsResponseSchema)` to create a new message.
+ */
+export const RevokeOtherSessionsResponseSchema: GenMessage<RevokeOtherSessionsResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 23);
+
+/**
  * @generated from message syncnest.admin.v1.ListUsersRequest
  */
 export type ListUsersRequest = Message<"syncnest.admin.v1.ListUsersRequest"> & {
@@ -454,7 +660,7 @@ export type ListUsersRequest = Message<"syncnest.admin.v1.ListUsersRequest"> & {
  * Use `create(ListUsersRequestSchema)` to create a new message.
  */
 export const ListUsersRequestSchema: GenMessage<ListUsersRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 15);
+  messageDesc(file_admin_v1_admin, 24);
 
 /**
  * @generated from message syncnest.admin.v1.UserSummary
@@ -501,7 +707,7 @@ export type UserSummary = Message<"syncnest.admin.v1.UserSummary"> & {
  * Use `create(UserSummarySchema)` to create a new message.
  */
 export const UserSummarySchema: GenMessage<UserSummary> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 16);
+  messageDesc(file_admin_v1_admin, 25);
 
 /**
  * @generated from message syncnest.admin.v1.ListUsersResponse
@@ -518,7 +724,7 @@ export type ListUsersResponse = Message<"syncnest.admin.v1.ListUsersResponse"> &
  * Use `create(ListUsersResponseSchema)` to create a new message.
  */
 export const ListUsersResponseSchema: GenMessage<ListUsersResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 17);
+  messageDesc(file_admin_v1_admin, 26);
 
 /**
  * @generated from message syncnest.admin.v1.CreateUserRequest
@@ -550,7 +756,7 @@ export type CreateUserRequest = Message<"syncnest.admin.v1.CreateUserRequest"> &
  * Use `create(CreateUserRequestSchema)` to create a new message.
  */
 export const CreateUserRequestSchema: GenMessage<CreateUserRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 18);
+  messageDesc(file_admin_v1_admin, 27);
 
 /**
  * @generated from message syncnest.admin.v1.CreateUserResponse
@@ -567,7 +773,7 @@ export type CreateUserResponse = Message<"syncnest.admin.v1.CreateUserResponse">
  * Use `create(CreateUserResponseSchema)` to create a new message.
  */
 export const CreateUserResponseSchema: GenMessage<CreateUserResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 19);
+  messageDesc(file_admin_v1_admin, 28);
 
 /**
  * @generated from message syncnest.admin.v1.UpdateUserRequest
@@ -606,7 +812,7 @@ export type UpdateUserRequest = Message<"syncnest.admin.v1.UpdateUserRequest"> &
  * Use `create(UpdateUserRequestSchema)` to create a new message.
  */
 export const UpdateUserRequestSchema: GenMessage<UpdateUserRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 20);
+  messageDesc(file_admin_v1_admin, 29);
 
 /**
  * @generated from message syncnest.admin.v1.UpdateUserResponse
@@ -623,7 +829,183 @@ export type UpdateUserResponse = Message<"syncnest.admin.v1.UpdateUserResponse">
  * Use `create(UpdateUserResponseSchema)` to create a new message.
  */
 export const UpdateUserResponseSchema: GenMessage<UpdateUserResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 21);
+  messageDesc(file_admin_v1_admin, 30);
+
+/**
+ * @generated from message syncnest.admin.v1.UserPolicy
+ */
+export type UserPolicy = Message<"syncnest.admin.v1.UserPolicy"> & {
+  /**
+   * A zero quota or upload counter means unlimited.
+   *
+   * @generated from field: uint64 quota_bytes = 1;
+   */
+  quotaBytes: bigint;
+
+  /**
+   * @generated from field: uint64 max_file_size_bytes = 2;
+   */
+  maxFileSizeBytes: bigint;
+
+  /**
+   * @generated from field: uint32 max_concurrent_uploads = 3;
+   */
+  maxConcurrentUploads: number;
+
+  /**
+   * @generated from field: uint64 daily_upload_bytes = 4;
+   */
+  dailyUploadBytes: bigint;
+
+  /**
+   * @generated from field: uint32 daily_upload_count = 5;
+   */
+  dailyUploadCount: number;
+};
+
+/**
+ * Describes the message syncnest.admin.v1.UserPolicy.
+ * Use `create(UserPolicySchema)` to create a new message.
+ */
+export const UserPolicySchema: GenMessage<UserPolicy> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 31);
+
+/**
+ * @generated from message syncnest.admin.v1.GetUserPolicyRequest
+ */
+export type GetUserPolicyRequest = Message<"syncnest.admin.v1.GetUserPolicyRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+};
+
+/**
+ * Describes the message syncnest.admin.v1.GetUserPolicyRequest.
+ * Use `create(GetUserPolicyRequestSchema)` to create a new message.
+ */
+export const GetUserPolicyRequestSchema: GenMessage<GetUserPolicyRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 32);
+
+/**
+ * @generated from message syncnest.admin.v1.GetUserPolicyResponse
+ */
+export type GetUserPolicyResponse = Message<"syncnest.admin.v1.GetUserPolicyResponse"> & {
+  /**
+   * @generated from field: syncnest.admin.v1.UserPolicy policy = 1;
+   */
+  policy?: UserPolicy | undefined;
+};
+
+/**
+ * Describes the message syncnest.admin.v1.GetUserPolicyResponse.
+ * Use `create(GetUserPolicyResponseSchema)` to create a new message.
+ */
+export const GetUserPolicyResponseSchema: GenMessage<GetUserPolicyResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 33);
+
+/**
+ * @generated from message syncnest.admin.v1.UpdateUserPolicyRequest
+ */
+export type UpdateUserPolicyRequest = Message<"syncnest.admin.v1.UpdateUserPolicyRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: syncnest.admin.v1.UserPolicy policy = 2;
+   */
+  policy?: UserPolicy | undefined;
+};
+
+/**
+ * Describes the message syncnest.admin.v1.UpdateUserPolicyRequest.
+ * Use `create(UpdateUserPolicyRequestSchema)` to create a new message.
+ */
+export const UpdateUserPolicyRequestSchema: GenMessage<UpdateUserPolicyRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 34);
+
+/**
+ * @generated from message syncnest.admin.v1.UpdateUserPolicyResponse
+ */
+export type UpdateUserPolicyResponse = Message<"syncnest.admin.v1.UpdateUserPolicyResponse"> & {
+  /**
+   * @generated from field: syncnest.admin.v1.UserPolicy policy = 1;
+   */
+  policy?: UserPolicy | undefined;
+};
+
+/**
+ * Describes the message syncnest.admin.v1.UpdateUserPolicyResponse.
+ * Use `create(UpdateUserPolicyResponseSchema)` to create a new message.
+ */
+export const UpdateUserPolicyResponseSchema: GenMessage<UpdateUserPolicyResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 35);
+
+/**
+ * @generated from message syncnest.admin.v1.GetDefaultUserPolicyRequest
+ */
+export type GetDefaultUserPolicyRequest = Message<"syncnest.admin.v1.GetDefaultUserPolicyRequest"> & {
+};
+
+/**
+ * Describes the message syncnest.admin.v1.GetDefaultUserPolicyRequest.
+ * Use `create(GetDefaultUserPolicyRequestSchema)` to create a new message.
+ */
+export const GetDefaultUserPolicyRequestSchema: GenMessage<GetDefaultUserPolicyRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 36);
+
+/**
+ * @generated from message syncnest.admin.v1.GetDefaultUserPolicyResponse
+ */
+export type GetDefaultUserPolicyResponse = Message<"syncnest.admin.v1.GetDefaultUserPolicyResponse"> & {
+  /**
+   * @generated from field: syncnest.admin.v1.UserPolicy policy = 1;
+   */
+  policy?: UserPolicy | undefined;
+};
+
+/**
+ * Describes the message syncnest.admin.v1.GetDefaultUserPolicyResponse.
+ * Use `create(GetDefaultUserPolicyResponseSchema)` to create a new message.
+ */
+export const GetDefaultUserPolicyResponseSchema: GenMessage<GetDefaultUserPolicyResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 37);
+
+/**
+ * @generated from message syncnest.admin.v1.UpdateDefaultUserPolicyRequest
+ */
+export type UpdateDefaultUserPolicyRequest = Message<"syncnest.admin.v1.UpdateDefaultUserPolicyRequest"> & {
+  /**
+   * @generated from field: syncnest.admin.v1.UserPolicy policy = 1;
+   */
+  policy?: UserPolicy | undefined;
+};
+
+/**
+ * Describes the message syncnest.admin.v1.UpdateDefaultUserPolicyRequest.
+ * Use `create(UpdateDefaultUserPolicyRequestSchema)` to create a new message.
+ */
+export const UpdateDefaultUserPolicyRequestSchema: GenMessage<UpdateDefaultUserPolicyRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 38);
+
+/**
+ * @generated from message syncnest.admin.v1.UpdateDefaultUserPolicyResponse
+ */
+export type UpdateDefaultUserPolicyResponse = Message<"syncnest.admin.v1.UpdateDefaultUserPolicyResponse"> & {
+  /**
+   * @generated from field: syncnest.admin.v1.UserPolicy policy = 1;
+   */
+  policy?: UserPolicy | undefined;
+};
+
+/**
+ * Describes the message syncnest.admin.v1.UpdateDefaultUserPolicyResponse.
+ * Use `create(UpdateDefaultUserPolicyResponseSchema)` to create a new message.
+ */
+export const UpdateDefaultUserPolicyResponseSchema: GenMessage<UpdateDefaultUserPolicyResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 39);
 
 /**
  * @generated from message syncnest.admin.v1.ListUserFoldersRequest
@@ -640,7 +1022,7 @@ export type ListUserFoldersRequest = Message<"syncnest.admin.v1.ListUserFoldersR
  * Use `create(ListUserFoldersRequestSchema)` to create a new message.
  */
 export const ListUserFoldersRequestSchema: GenMessage<ListUserFoldersRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 22);
+  messageDesc(file_admin_v1_admin, 40);
 
 /**
  * @generated from message syncnest.admin.v1.UserFolder
@@ -687,7 +1069,7 @@ export type UserFolder = Message<"syncnest.admin.v1.UserFolder"> & {
  * Use `create(UserFolderSchema)` to create a new message.
  */
 export const UserFolderSchema: GenMessage<UserFolder> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 23);
+  messageDesc(file_admin_v1_admin, 41);
 
 /**
  * @generated from message syncnest.admin.v1.ListUserFoldersResponse
@@ -704,7 +1086,7 @@ export type ListUserFoldersResponse = Message<"syncnest.admin.v1.ListUserFolders
  * Use `create(ListUserFoldersResponseSchema)` to create a new message.
  */
 export const ListUserFoldersResponseSchema: GenMessage<ListUserFoldersResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 24);
+  messageDesc(file_admin_v1_admin, 42);
 
 /**
  * @generated from message syncnest.admin.v1.ListTransferActivitiesRequest
@@ -724,7 +1106,7 @@ export type ListTransferActivitiesRequest = Message<"syncnest.admin.v1.ListTrans
  * Use `create(ListTransferActivitiesRequestSchema)` to create a new message.
  */
 export const ListTransferActivitiesRequestSchema: GenMessage<ListTransferActivitiesRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 25);
+  messageDesc(file_admin_v1_admin, 43);
 
 /**
  * @generated from message syncnest.admin.v1.TransferActivity
@@ -809,7 +1191,7 @@ export type TransferActivity = Message<"syncnest.admin.v1.TransferActivity"> & {
  * Use `create(TransferActivitySchema)` to create a new message.
  */
 export const TransferActivitySchema: GenMessage<TransferActivity> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 26);
+  messageDesc(file_admin_v1_admin, 44);
 
 /**
  * @generated from message syncnest.admin.v1.ListTransferActivitiesResponse
@@ -826,7 +1208,7 @@ export type ListTransferActivitiesResponse = Message<"syncnest.admin.v1.ListTran
  * Use `create(ListTransferActivitiesResponseSchema)` to create a new message.
  */
 export const ListTransferActivitiesResponseSchema: GenMessage<ListTransferActivitiesResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 27);
+  messageDesc(file_admin_v1_admin, 45);
 
 /**
  * @generated from message syncnest.admin.v1.LogoutRequest
@@ -843,7 +1225,7 @@ export type LogoutRequest = Message<"syncnest.admin.v1.LogoutRequest"> & {
  * Use `create(LogoutRequestSchema)` to create a new message.
  */
 export const LogoutRequestSchema: GenMessage<LogoutRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 28);
+  messageDesc(file_admin_v1_admin, 46);
 
 /**
  * @generated from message syncnest.admin.v1.LogoutResponse
@@ -856,7 +1238,7 @@ export type LogoutResponse = Message<"syncnest.admin.v1.LogoutResponse"> & {
  * Use `create(LogoutResponseSchema)` to create a new message.
  */
 export const LogoutResponseSchema: GenMessage<LogoutResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 29);
+  messageDesc(file_admin_v1_admin, 47);
 
 /**
  * AdminService contains operations used by the web administration console.
@@ -905,6 +1287,38 @@ export const AdminService: GenService<{
     output: typeof GetCurrentUserResponseSchema;
   },
   /**
+   * @generated from rpc syncnest.admin.v1.AdminService.ChangePassword
+   */
+  changePassword: {
+    methodKind: "unary";
+    input: typeof ChangePasswordRequestSchema;
+    output: typeof ChangePasswordResponseSchema;
+  },
+  /**
+   * @generated from rpc syncnest.admin.v1.AdminService.ListSessions
+   */
+  listSessions: {
+    methodKind: "unary";
+    input: typeof ListSessionsRequestSchema;
+    output: typeof ListSessionsResponseSchema;
+  },
+  /**
+   * @generated from rpc syncnest.admin.v1.AdminService.RevokeSession
+   */
+  revokeSession: {
+    methodKind: "unary";
+    input: typeof RevokeSessionRequestSchema;
+    output: typeof RevokeSessionResponseSchema;
+  },
+  /**
+   * @generated from rpc syncnest.admin.v1.AdminService.RevokeOtherSessions
+   */
+  revokeOtherSessions: {
+    methodKind: "unary";
+    input: typeof RevokeOtherSessionsRequestSchema;
+    output: typeof RevokeOtherSessionsResponseSchema;
+  },
+  /**
    * @generated from rpc syncnest.admin.v1.AdminService.ListUsers
    */
   listUsers: {
@@ -927,6 +1341,38 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof UpdateUserRequestSchema;
     output: typeof UpdateUserResponseSchema;
+  },
+  /**
+   * @generated from rpc syncnest.admin.v1.AdminService.GetUserPolicy
+   */
+  getUserPolicy: {
+    methodKind: "unary";
+    input: typeof GetUserPolicyRequestSchema;
+    output: typeof GetUserPolicyResponseSchema;
+  },
+  /**
+   * @generated from rpc syncnest.admin.v1.AdminService.UpdateUserPolicy
+   */
+  updateUserPolicy: {
+    methodKind: "unary";
+    input: typeof UpdateUserPolicyRequestSchema;
+    output: typeof UpdateUserPolicyResponseSchema;
+  },
+  /**
+   * @generated from rpc syncnest.admin.v1.AdminService.GetDefaultUserPolicy
+   */
+  getDefaultUserPolicy: {
+    methodKind: "unary";
+    input: typeof GetDefaultUserPolicyRequestSchema;
+    output: typeof GetDefaultUserPolicyResponseSchema;
+  },
+  /**
+   * @generated from rpc syncnest.admin.v1.AdminService.UpdateDefaultUserPolicy
+   */
+  updateDefaultUserPolicy: {
+    methodKind: "unary";
+    input: typeof UpdateDefaultUserPolicyRequestSchema;
+    output: typeof UpdateDefaultUserPolicyResponseSchema;
   },
   /**
    * @generated from rpc syncnest.admin.v1.AdminService.ListUserFolders

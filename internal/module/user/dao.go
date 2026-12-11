@@ -21,6 +21,13 @@ type UserDAO interface {
 	DeleteOne(ctx context.Context, m *model.User) error
 }
 
+type UserPolicyDAO interface {
+	Create(ctx context.Context, m *model.UserPolicy, opts ...db.Option) error
+	Update(ctx context.Context, filter *model.UserPolicyFilter, update map[string]any) (int64, error)
+	UpdateOne(ctx context.Context, m *model.UserPolicy, update map[string]any) error
+	FindOne(ctx context.Context, filter *model.UserPolicyFilter, opts ...db.Option) (*model.UserPolicy, error)
+}
+
 type SessionDAO interface {
 	Create(ctx context.Context, m *model.Session, opts ...db.Option) error
 	Update(ctx context.Context, filter *model.SessionFilter, update map[string]any) (int64, error)
