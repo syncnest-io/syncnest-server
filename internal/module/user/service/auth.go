@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -19,6 +20,10 @@ import (
 )
 
 func (s *Service) Login(ctx context.Context, username, password string) (model.User, model.TokenPair, error) {
+	return s.LoginWithDevice(ctx, username, password, model.SessionDevice{})
+}
+
+func (s *Service) LoginWithDevice(ctx context.Context, username, password string, device model.SessionDevice) (model.User, model.TokenPair, error) {
 	if err := ctx.Err(); err != nil {
 		return model.User{}, model.TokenPair{}, err
 	}
@@ -45,15 +50,19 @@ func (s *Service) Login(ctx context.Context, username, password string) (model.U
 	if err != nil {
 		return model.User{}, model.TokenPair{}, err
 	}
+	device = normalizeSessionDevice(device)
 	state := model.SessionCache{
 		Username:       stored.Username,
 		RefreshTokenID: refreshTokenID,
 		SessionVersion: effectiveSessionVersion(stored.SessionVersion),
+		DeviceName:     device.Name,
+		Platform:       device.Platform,
+		AppVersion:     device.AppVersion,
 	}
 	if err := s.sessions.Create(ctx, sessionID, state, refreshTokenTTL); err != nil {
 		return model.User{}, model.TokenPair{}, fmt.Errorf("store session: %w", err)
 	}
-	if err := s.persistSession(ctx, stored.ID, sessionID, refreshTokenID, s.currentTime()); err != nil {
+	if err := s.persistSession(ctx, stored.ID, sessionID, refreshTokenID, device, s.currentTime()); err != nil {
 		_ = s.sessions.Delete(ctx, sessionID)
 		return model.User{}, model.TokenPair{}, fmt.Errorf("persist session: %w", err)
 	}
@@ -87,6 +96,9 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (model.Token
 		Username:       state.Username,
 		RefreshTokenID: refreshTokenID,
 		SessionVersion: state.SessionVersion,
+		DeviceName:     state.DeviceName,
+		Platform:       state.Platform,
+		AppVersion:     state.AppVersion,
 	}
 	rotated, err := s.sessions.Rotate(ctx, claims.SessionID, state, nextState, refreshTokenTTL)
 	if err != nil {
@@ -128,7 +140,7 @@ func (s *Service) ChangePassword(ctx context.Context, accessToken, currentPasswo
 	if err != nil {
 		return model.User{}, model.TokenPair{}, user.ErrInvalidSession
 	}
-	stored, err := s.loadSessionUser(ctx, claims)
+	state, stored, err := s.loadSessionStateUser(ctx, claims)
 	if err != nil {
 		return model.User{}, model.TokenPair{}, err
 	}
@@ -153,6 +165,9 @@ func (s *Service) ChangePassword(ctx context.Context, accessToken, currentPasswo
 		Username:       stored.Username,
 		RefreshTokenID: refreshTokenID,
 		SessionVersion: nextSessionVersion,
+		DeviceName:     state.DeviceName,
+		Platform:       state.Platform,
+		AppVersion:     state.AppVersion,
 	}
 	if err := s.sessions.Create(ctx, sessionID, nextSession, refreshTokenTTL); err != nil {
 		return model.User{}, model.TokenPair{}, fmt.Errorf("store replacement session: %w", err)
@@ -167,7 +182,7 @@ func (s *Service) ChangePassword(ctx context.Context, accessToken, currentPasswo
 	stored.PasswordHash = passwordHash
 	stored.SessionVersion = nextSessionVersion
 	s.revokePersistedSessions(ctx, stored.ID, s.currentTime())
-	if err := s.persistSession(ctx, stored.ID, sessionID, refreshTokenID, s.currentTime()); err != nil {
+	if err := s.persistSession(ctx, stored.ID, sessionID, refreshTokenID, sessionDeviceFromState(state), s.currentTime()); err != nil {
 		_ = s.sessions.Delete(ctx, sessionID)
 		return model.User{}, model.TokenPair{}, fmt.Errorf("persist replacement session: %w", err)
 	}
@@ -179,12 +194,17 @@ func (s *Service) ListSessions(ctx context.Context, accessToken string) ([]model
 	if err != nil {
 		return nil, user.ErrInvalidSession
 	}
-	stored, err := s.loadSessionUser(ctx, claims)
+	state, stored, err := s.loadSessionStateUser(ctx, claims)
 	if err != nil {
 		return nil, err
 	}
+	current := model.SessionInfo{
+		ID: claims.SessionID, Label: sessionLabel(sessionDeviceFromState(state)),
+		DeviceName: state.DeviceName, Platform: state.Platform, AppVersion: state.AppVersion,
+		CreatedAt: s.currentTime(), ExpiresAt: s.currentTime().Add(refreshTokenTTL), LastSeenAt: s.currentTime(), Current: true,
+	}
 	if s.sessionDAO == nil {
-		return []model.SessionInfo{{ID: claims.SessionID, Label: "当前浏览器", CreatedAt: s.currentTime(), ExpiresAt: s.currentTime().Add(refreshTokenTTL), LastSeenAt: s.currentTime(), Current: true}}, nil
+		return []model.SessionInfo{current}, nil
 	}
 	rows, err := s.sessionDAO.Find(ctx, &model.SessionFilter{UserID: db.Eq(stored.ID)}, db.WithWhere("revoked_at IS NULL AND expires_at > ?", s.currentTime()), db.WithOrder("-created_at", []string{"created_at"}))
 	if err != nil {
@@ -195,13 +215,19 @@ func (s *Service) ListSessions(ctx context.Context, accessToken string) ([]model
 		if row == nil {
 			continue
 		}
+		device := model.SessionDevice{Name: row.DeviceName, Platform: row.Platform, AppVersion: row.AppVersion}
+		if row.SessionID == claims.SessionID {
+			device = sessionDeviceFromState(state)
+		}
 		items = append(items, model.SessionInfo{
-			ID: strconv.FormatInt(row.ID, 10), Label: "管理后台浏览器", CreatedAt: row.CreatedAt,
-			ExpiresAt: row.ExpiresAt, LastSeenAt: row.LastSeenAt, Current: row.SessionID == claims.SessionID,
+			ID: strconv.FormatInt(row.ID, 10), Label: sessionLabel(device),
+			DeviceName: device.Name, Platform: device.Platform, AppVersion: device.AppVersion,
+			CreatedAt: row.CreatedAt, ExpiresAt: row.ExpiresAt, LastSeenAt: row.LastSeenAt,
+			Current: row.SessionID == claims.SessionID,
 		})
 	}
 	if !slices.ContainsFunc(items, func(item model.SessionInfo) bool { return item.Current }) {
-		items = append(items, model.SessionInfo{ID: claims.SessionID, Label: "当前浏览器", CreatedAt: s.currentTime(), ExpiresAt: s.currentTime().Add(refreshTokenTTL), LastSeenAt: s.currentTime(), Current: true})
+		items = append(items, current)
 	}
 	return items, nil
 }
@@ -253,7 +279,7 @@ func (s *Service) RevokeOtherSessions(ctx context.Context, accessToken string) (
 	if err != nil {
 		return model.TokenPair{}, user.ErrInvalidSession
 	}
-	stored, err := s.loadSessionUser(ctx, claims)
+	state, stored, err := s.loadSessionStateUser(ctx, claims)
 	if err != nil {
 		return model.TokenPair{}, err
 	}
@@ -266,8 +292,11 @@ func (s *Service) RevokeOtherSessions(ctx context.Context, accessToken string) (
 	if err != nil {
 		return model.TokenPair{}, err
 	}
-	state := model.SessionCache{Username: stored.Username, RefreshTokenID: refreshTokenID, SessionVersion: nextVersion}
-	if err := s.sessions.Create(ctx, newSessionID, state, refreshTokenTTL); err != nil {
+	nextState := model.SessionCache{
+		Username: stored.Username, RefreshTokenID: refreshTokenID, SessionVersion: nextVersion,
+		DeviceName: state.DeviceName, Platform: state.Platform, AppVersion: state.AppVersion,
+	}
+	if err := s.sessions.Create(ctx, newSessionID, nextState, refreshTokenTTL); err != nil {
 		return model.TokenPair{}, fmt.Errorf("store replacement session: %w", err)
 	}
 	if err := s.users.UpdateOne(ctx, &stored, map[string]any{"session_version": nextVersion}); err != nil {
@@ -275,7 +304,7 @@ func (s *Service) RevokeOtherSessions(ctx context.Context, accessToken string) (
 		return model.TokenPair{}, fmt.Errorf("revoke other sessions: %w", err)
 	}
 	s.revokePersistedSessions(ctx, stored.ID, s.currentTime())
-	if err := s.persistSession(ctx, stored.ID, newSessionID, refreshTokenID, s.currentTime()); err != nil {
+	if err := s.persistSession(ctx, stored.ID, newSessionID, refreshTokenID, sessionDeviceFromState(state), s.currentTime()); err != nil {
 		_ = s.sessions.Delete(ctx, newSessionID)
 		return model.TokenPair{}, fmt.Errorf("persist replacement session: %w", err)
 	}
@@ -283,19 +312,24 @@ func (s *Service) RevokeOtherSessions(ctx context.Context, accessToken string) (
 }
 
 func (s *Service) loadSessionUser(ctx context.Context, claims *tokenClaims) (model.User, error) {
+	_, stored, err := s.loadSessionStateUser(ctx, claims)
+	return stored, err
+}
+
+func (s *Service) loadSessionStateUser(ctx context.Context, claims *tokenClaims) (model.SessionCache, model.User, error) {
 	state, err := s.loadSession(ctx, claims)
 	if err != nil {
-		return model.User{}, err
+		return model.SessionCache{}, model.User{}, err
 	}
 	stored, err := s.validateSessionUser(ctx, state)
 	if errors.Is(err, user.ErrInvalidCredentials) {
 		_ = s.sessions.Delete(ctx, claims.SessionID)
-		return model.User{}, user.ErrInvalidSession
+		return model.SessionCache{}, model.User{}, user.ErrInvalidSession
 	}
 	if err != nil {
-		return model.User{}, err
+		return model.SessionCache{}, model.User{}, err
 	}
-	return *stored, nil
+	return state, *stored, nil
 }
 
 func (s *Service) validateSessionUser(ctx context.Context, state model.SessionCache) (*model.User, error) {
@@ -346,12 +380,14 @@ func (s *Service) Logout(ctx context.Context, refreshToken string) error {
 	return nil
 }
 
-func (s *Service) persistSession(ctx context.Context, userID int64, sessionID, refreshTokenID string, now time.Time) error {
+func (s *Service) persistSession(ctx context.Context, userID int64, sessionID, refreshTokenID string, device model.SessionDevice, now time.Time) error {
 	if s.sessionDAO == nil {
 		return nil
 	}
+	device = normalizeSessionDevice(device)
 	return s.sessionDAO.Create(ctx, &model.Session{
 		UserID: userID, SessionID: sessionID, TokenHash: hashSessionValue(refreshTokenID),
+		DeviceName: device.Name, Platform: device.Platform, AppVersion: device.AppVersion,
 		ExpiresAt: now.Add(refreshTokenTTL), LastSeenAt: now,
 	})
 }
@@ -376,6 +412,37 @@ func (s *Service) revokeCacheSession(ctx context.Context, sessionID string) erro
 		return user.ErrInvalidSession
 	}
 	return nil
+}
+
+func sessionDeviceFromState(state model.SessionCache) model.SessionDevice {
+	return model.SessionDevice{Name: state.DeviceName, Platform: state.Platform, AppVersion: state.AppVersion}
+}
+
+func normalizeSessionDevice(device model.SessionDevice) model.SessionDevice {
+	return model.SessionDevice{
+		Name:       truncateSessionValue(device.Name, 120),
+		Platform:   truncateSessionValue(device.Platform, 40),
+		AppVersion: truncateSessionValue(device.AppVersion, 40),
+	}
+}
+
+func truncateSessionValue(value string, limit int) string {
+	value = strings.TrimSpace(value)
+	runes := []rune(value)
+	if len(runes) > limit {
+		value = strings.TrimSpace(string(runes[:limit]))
+	}
+	return value
+}
+
+func sessionLabel(device model.SessionDevice) string {
+	if device.Name != "" {
+		return device.Name
+	}
+	if device.Platform != "" {
+		return device.Platform + " 设备"
+	}
+	return "网页浏览器"
 }
 
 func hashSessionValue(value string) string {

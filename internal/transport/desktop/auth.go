@@ -27,7 +27,11 @@ func NewAuth(i do.Injector) (desktopv1.DesktopAuthServiceHandler, error) {
 }
 
 func (s *AuthService) Login(ctx context.Context, request *desktopv1.DesktopAuthServiceLoginRequest) (*desktopv1.DesktopAuthServiceLoginResponse, error) {
-	currentUser, tokens, err := s.users.Login(ctx, request.GetUsername(), request.GetPassword())
+	currentUser, tokens, err := s.users.LoginWithDevice(ctx, request.GetUsername(), request.GetPassword(), usermodel.SessionDevice{
+		Name:       request.GetDeviceName(),
+		Platform:   request.GetPlatform(),
+		AppVersion: request.GetAppVersion(),
+	})
 	if errors.Is(err, user.ErrInvalidCredentials) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid credentials")
 	}
@@ -98,6 +102,64 @@ func (s *AuthService) Logout(ctx context.Context, request *desktopv1.DesktopAuth
 		return nil, connect.NewError(connect.CodeInternal, "logout failed")
 	}
 	return &desktopv1.DesktopAuthServiceLogoutResponse{}, nil
+}
+
+func (s *AuthService) ListSessions(ctx context.Context, _ *desktopv1.DesktopAuthServiceListSessionsRequest) (*desktopv1.DesktopAuthServiceListSessionsResponse, error) {
+	sessions, err := s.users.ListSessions(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "session list failed")
+	}
+	items := make([]*desktopv1.DesktopSession, 0, len(sessions))
+	for _, session := range sessions {
+		items = append(items, desktopSessionToProto(session))
+	}
+	return &desktopv1.DesktopAuthServiceListSessionsResponse{Sessions: items}, nil
+}
+
+func (s *AuthService) RevokeSession(ctx context.Context, request *desktopv1.DesktopAuthServiceRevokeSessionRequest) (*desktopv1.DesktopAuthServiceRevokeSessionResponse, error) {
+	if request.GetSessionId() == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "session id is required")
+	}
+	err := s.users.RevokeSession(ctx, bearerToken(ctx), request.GetSessionId())
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "session not found or authentication expired")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "session revoke failed")
+	}
+	return &desktopv1.DesktopAuthServiceRevokeSessionResponse{}, nil
+}
+
+func (s *AuthService) RevokeOtherSessions(ctx context.Context, _ *desktopv1.DesktopAuthServiceRevokeOtherSessionsRequest) (*desktopv1.DesktopAuthServiceRevokeOtherSessionsResponse, error) {
+	tokens, err := s.users.RevokeOtherSessions(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "revoke other sessions failed")
+	}
+	return &desktopv1.DesktopAuthServiceRevokeOtherSessionsResponse{
+		AccessToken:           tokens.AccessToken,
+		RefreshToken:          tokens.RefreshToken,
+		AccessTokenExpiresAt:  timestamppb.New(tokens.AccessTokenExpiresAt),
+		RefreshTokenExpiresAt: timestamppb.New(tokens.RefreshTokenExpiresAt),
+	}, nil
+}
+
+func desktopSessionToProto(session usermodel.SessionInfo) *desktopv1.DesktopSession {
+	return &desktopv1.DesktopSession{
+		Id:         session.ID,
+		DeviceName: session.DeviceName,
+		Platform:   session.Platform,
+		AppVersion: session.AppVersion,
+		CreatedAt:  timestamppb.New(session.CreatedAt),
+		LastSeenAt: timestamppb.New(session.LastSeenAt),
+		ExpiresAt:  timestamppb.New(session.ExpiresAt),
+		Current:    session.Current,
+	}
 }
 
 func desktopUserToProto(currentUser usermodel.User) *desktopv1.DesktopUser {

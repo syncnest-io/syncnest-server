@@ -55,6 +55,73 @@ func TestServiceLoginLifecycle(t *testing.T) {
 	}
 }
 
+func TestServiceTracksDeviceMetadataForSessions(t *testing.T) {
+	service := newTestService(t)
+	now := time.Unix(1_700_000_000, 0)
+	service.currentTime = func() time.Time { return now }
+
+	_, tokens, err := service.LoginWithDevice(context.Background(), "admin", "secret", model.SessionDevice{
+		Name: "Studio Mac", Platform: "darwin", AppVersion: "1.2.3",
+	})
+	if err != nil {
+		t.Fatalf("LoginWithDevice() error = %v", err)
+	}
+	sessions, err := service.ListSessions(context.Background(), tokens.AccessToken)
+	if err != nil {
+		t.Fatalf("ListSessions() error = %v", err)
+	}
+	if len(sessions) != 1 || !sessions[0].Current || sessions[0].DeviceName != "Studio Mac" ||
+		sessions[0].Platform != "darwin" || sessions[0].AppVersion != "1.2.3" {
+		t.Fatalf("ListSessions() = %#v", sessions)
+	}
+
+	refreshed, err := service.Refresh(context.Background(), tokens.RefreshToken)
+	if err != nil {
+		t.Fatalf("Refresh() error = %v", err)
+	}
+	sessions, err = service.ListSessions(context.Background(), refreshed.AccessToken)
+	if err != nil {
+		t.Fatalf("ListSessions(refreshed) error = %v", err)
+	}
+	if len(sessions) != 1 || sessions[0].DeviceName != "Studio Mac" || sessions[0].Platform != "darwin" ||
+		sessions[0].AppVersion != "1.2.3" {
+		t.Fatalf("ListSessions(refreshed) = %#v", sessions)
+	}
+}
+
+func TestServiceRevokeOtherSessionsRotatesCurrentSession(t *testing.T) {
+	service := newTestService(t)
+	now := time.Unix(1_700_000_000, 0)
+	service.currentTime = func() time.Time { return now }
+
+	_, tokens, err := service.LoginWithDevice(context.Background(), "admin", "secret", model.SessionDevice{
+		Name: "Studio Mac", Platform: "darwin", AppVersion: "1.2.3",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rotated, err := service.RevokeOtherSessions(context.Background(), tokens.AccessToken)
+	if err != nil {
+		t.Fatalf("RevokeOtherSessions() error = %v", err)
+	}
+	if rotated.AccessToken == "" || rotated.RefreshToken == "" {
+		t.Fatalf("RevokeOtherSessions() tokens = %#v", rotated)
+	}
+	if _, err := service.Current(context.Background(), tokens.AccessToken); !errors.Is(err, user.ErrInvalidSession) {
+		t.Fatalf("Current(old access token) error = %v, want ErrInvalidSession", err)
+	}
+	if _, err := service.Current(context.Background(), rotated.AccessToken); err != nil {
+		t.Fatalf("Current(rotated access token) error = %v", err)
+	}
+	sessions, err := service.ListSessions(context.Background(), rotated.AccessToken)
+	if err != nil {
+		t.Fatalf("ListSessions() error = %v", err)
+	}
+	if len(sessions) != 1 || sessions[0].DeviceName != "Studio Mac" {
+		t.Fatalf("ListSessions() = %#v", sessions)
+	}
+}
+
 func TestServiceRefreshesExpiredAccessToken(t *testing.T) {
 	service := newTestService(t)
 	now := time.Unix(1_700_000_000, 0)

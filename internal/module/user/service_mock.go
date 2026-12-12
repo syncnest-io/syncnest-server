@@ -157,6 +157,22 @@ func (mr *MockServiceMockRecorder) Login(ctx, username, password interface{}) *g
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Login", reflect.TypeOf((*MockService)(nil).Login), ctx, username, password)
 }
 
+// LoginWithDevice mocks base method.
+func (m *MockService) LoginWithDevice(ctx context.Context, username, password string, device model.SessionDevice) (model.User, model.TokenPair, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LoginWithDevice", ctx, username, password, device)
+	ret0, _ := ret[0].(model.User)
+	ret1, _ := ret[1].(model.TokenPair)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// LoginWithDevice indicates an expected call of LoginWithDevice.
+func (mr *MockServiceMockRecorder) LoginWithDevice(ctx, username, password, device interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LoginWithDevice", reflect.TypeOf((*MockService)(nil).LoginWithDevice), ctx, username, password, device)
+}
+
 // Logout mocks base method.
 func (m *MockService) Logout(ctx context.Context, refreshToken string) error {
 	m.ctrl.T.Helper()

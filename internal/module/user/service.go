@@ -21,6 +21,7 @@ type Service interface {
 	Update(ctx context.Context, params model.UpdateUserParams) (model.User, error)
 	List(ctx context.Context) ([]model.User, error)
 	Login(ctx context.Context, username, password string) (model.User, model.TokenPair, error)
+	LoginWithDevice(ctx context.Context, username, password string, device model.SessionDevice) (model.User, model.TokenPair, error)
 	Refresh(ctx context.Context, refreshToken string) (model.TokenPair, error)
 	Current(ctx context.Context, accessToken string) (model.User, error)
 	ChangePassword(ctx context.Context, accessToken, currentPassword, newPassword string) (model.User, model.TokenPair, error)

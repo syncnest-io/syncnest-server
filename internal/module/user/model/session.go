@@ -14,6 +14,9 @@ type Session struct {
 	UserID     int64        `gorm:"type:bigint unsigned;not null;index:idx_user_sessions_user_expires,priority:1" json:"user_id,string"`
 	SessionID  string       `gorm:"type:char(43);not null;uniqueIndex:uk_user_sessions_session_id" json:"-"`
 	TokenHash  string       `gorm:"type:char(64);not null;uniqueIndex:uk_user_sessions_token_hash" json:"-"`
+	DeviceName string       `gorm:"type:varchar(120);not null;default:''" json:"device_name"`
+	Platform   string       `gorm:"type:varchar(40);not null;default:''" json:"platform"`
+	AppVersion string       `gorm:"type:varchar(40);not null;default:''" json:"app_version"`
 	ExpiresAt  time.Time    `gorm:"type:datetime(3);not null;index:idx_user_sessions_user_expires,priority:2;index:idx_user_sessions_expires" json:"expires_at"`
 	LastSeenAt time.Time    `gorm:"type:datetime(3);not null;index:idx_user_sessions_last_seen" json:"last_seen_at"`
 	RevokedAt  sql.NullTime `gorm:"type:datetime(3);index:idx_user_sessions_revoked" json:"revoked_at"`
@@ -32,9 +35,19 @@ type SessionFilter struct {
 	RevokedAt db.F[sql.NullTime]
 }
 
+// SessionDevice identifies the client that created a session.
+type SessionDevice struct {
+	Name       string
+	Platform   string
+	AppVersion string
+}
+
 type SessionInfo struct {
 	ID         string
 	Label      string
+	DeviceName string
+	Platform   string
+	AppVersion string
 	CreatedAt  time.Time
 	ExpiresAt  time.Time
 	LastSeenAt time.Time
