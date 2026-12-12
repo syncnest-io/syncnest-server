@@ -1,10 +1,4 @@
 /* Overview visual hierarchy and automatic refresh controls. */
-.overview-workspace {
-  width: 100%;
-  max-width: 1380px;
-  box-sizing: border-box;
-}
-
 .overview-topbar {
   min-height: 82px;
   margin-bottom: 26px;

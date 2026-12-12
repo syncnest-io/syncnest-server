@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
-	"database/sql"
 	"errors"
+	"reflect"
 	"testing"
 	"time"
 
@@ -42,80 +42,83 @@ func TestGetSystemSummaryWrapsDAOError(t *testing.T) {
 	}
 }
 
-func TestGetOwnerSummaryCountsRootFoldersAndFiles(t *testing.T) {
+func TestGetOwnerSummaryUsesAggregate(t *testing.T) {
 	controller := gomock.NewController(t)
-	entries := drive.NewMockEntryDAO(controller)
-	folderDAO := drive.NewMockFolderDAO(controller)
-	service := &Service{entries: entries, folders: folderDAO}
-	stored := summaryTestEntries()
-	folderDAO.EXPECT().Find(gomock.Any(), gomock.Any()).Return(summaryTestFolders(), nil)
-	entries.EXPECT().Find(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, filter *model.EntryFilter, _ ...db.Option) ([]*model.Entry, error) {
-			if len(filter.OwnerID.Args) != 1 || filter.OwnerID.Args[0] != int64(7) {
-				t.Fatalf("owner filter = %#v", filter.OwnerID)
-			}
-			return stored, nil
-		},
-	)
+	summaries := drive.NewMockSummaryDAO(controller)
+	want := model.OwnerSummary{
+		FolderCount:          2,
+		FileCount:            4,
+		StorageBytes:         185,
+		LastContentUpdatedAt: time.Date(2026, 12, 2, 11, 0, 0, 0, time.UTC),
+	}
+	summaries.EXPECT().GetOwnerSummary(gomock.Any(), int64(7)).Return(want, nil)
 
-	summary, err := service.GetOwnerSummary(context.Background(), 7)
+	got, err := (&Service{summaries: summaries}).GetOwnerSummary(context.Background(), 7)
 	if err != nil {
 		t.Fatalf("GetOwnerSummary() error = %v", err)
 	}
-	if summary.FolderCount != 2 || summary.FileCount != 4 || summary.StorageBytes != 185 {
-		t.Fatalf("GetOwnerSummary() = %#v", summary)
-	}
-	wantUpdatedAt := time.Date(2026, 12, 2, 11, 0, 0, 0, time.UTC)
-	if !summary.LastContentUpdatedAt.Equal(wantUpdatedAt) {
-		t.Fatalf("LastContentUpdatedAt = %v, want %v", summary.LastContentUpdatedAt, wantUpdatedAt)
+	if got != want {
+		t.Fatalf("GetOwnerSummary() = %#v, want %#v", got, want)
 	}
 }
 
-func TestListRootFoldersAggregatesDescendantFiles(t *testing.T) {
-	controller := gomock.NewController(t)
-	entries := drive.NewMockEntryDAO(controller)
-	folderDAO := drive.NewMockFolderDAO(controller)
-	service := &Service{entries: entries, folders: folderDAO}
-	folderDAO.EXPECT().Find(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, filter *model.FolderFilter, _ ...db.Option) ([]*model.Folder, error) {
-			if len(filter.OwnerID.Args) != 1 || filter.OwnerID.Args[0] != int64(7) {
-				t.Fatalf("owner filter = %#v", filter.OwnerID)
-			}
-			return summaryTestFolders(), nil
-		},
-	)
-	entries.EXPECT().Find(gomock.Any(), gomock.Any()).Return(summaryTestEntries(), nil)
+func TestGetOwnerSummaryRequiresOwner(t *testing.T) {
+	_, err := (&Service{}).GetOwnerSummary(context.Background(), 0)
+	if !errors.Is(err, drive.ErrInvalidFolder) {
+		t.Fatalf("GetOwnerSummary() error = %v, want %v", err, drive.ErrInvalidFolder)
+	}
+}
 
-	folders, err := service.ListRootFolders(context.Background(), 7)
+func TestGetOwnerSummaryWrapsDAOError(t *testing.T) {
+	controller := gomock.NewController(t)
+	summaries := drive.NewMockSummaryDAO(controller)
+	wantErr := errors.New("database unavailable")
+	summaries.EXPECT().GetOwnerSummary(gomock.Any(), int64(7)).Return(model.OwnerSummary{}, wantErr)
+
+	_, err := (&Service{summaries: summaries}).GetOwnerSummary(context.Background(), 7)
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("GetOwnerSummary() error = %v, want wrapped %v", err, wantErr)
+	}
+}
+
+func TestListRootFoldersUsesAggregate(t *testing.T) {
+	controller := gomock.NewController(t)
+	summaries := drive.NewMockSummaryDAO(controller)
+	updatedAt := time.Date(2026, 12, 2, 11, 0, 0, 0, time.UTC)
+	want := []model.FolderSummary{
+		{
+			Folder:       model.Folder{Model: db.Model{ID: 10}, OwnerID: 7, Name: "Work", Revision: 1},
+			FileCount:    2,
+			StorageBytes: 150,
+			UpdatedAt:    updatedAt,
+		},
+	}
+	summaries.EXPECT().ListRootFolders(gomock.Any(), int64(7)).Return(want, nil)
+
+	got, err := (&Service{summaries: summaries}).ListRootFolders(context.Background(), 7)
 	if err != nil {
 		t.Fatalf("ListRootFolders() error = %v", err)
 	}
-	if len(folders) != 2 {
-		t.Fatalf("ListRootFolders() length = %d, want 2", len(folders))
-	}
-	if folders[0].Folder.ID != 10 || folders[0].FileCount != 2 || folders[0].StorageBytes != 150 {
-		t.Fatalf("first folder = %#v", folders[0])
-	}
-	if folders[1].Folder.ID != 20 || folders[1].FileCount != 2 || folders[1].StorageBytes != 35 {
-		t.Fatalf("second folder = %#v", folders[1])
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("ListRootFolders() = %#v, want %#v", got, want)
 	}
 }
 
-func summaryTestFolders() []*model.Folder {
-	return []*model.Folder{
-		{Model: db.Model{ID: 10}, OwnerID: 7, Name: "Work", Revision: 1},
-		{Model: db.Model{ID: 20}, OwnerID: 7, Name: "Archive", Revision: 1},
+func TestListRootFoldersRequiresOwner(t *testing.T) {
+	_, err := (&Service{}).ListRootFolders(context.Background(), 0)
+	if !errors.Is(err, drive.ErrInvalidFolder) {
+		t.Fatalf("ListRootFolders() error = %v, want %v", err, drive.ErrInvalidFolder)
 	}
 }
 
-func summaryTestEntries() []*model.Entry {
-	baseTime := time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)
-	latestTime := time.Date(2026, 12, 2, 11, 0, 0, 0, time.UTC)
-	return []*model.Entry{
-		{Model: db.Model{ID: 11, UpdatedAt: baseTime}, OwnerID: 7, FolderID: 10, Name: "Design", Kind: model.EntryKindDirectory},
-		{Model: db.Model{ID: 12, UpdatedAt: baseTime}, OwnerID: 7, FolderID: 10, ParentID: 11, Name: "plan.pdf", Kind: model.EntryKindFile, Size: 100, ClientUpdatedAt: sql.NullTime{Time: latestTime, Valid: true}},
-		{Model: db.Model{ID: 13, UpdatedAt: baseTime}, OwnerID: 7, FolderID: 10, Name: "notes.txt", Kind: model.EntryKindFile, Size: 50},
-		{Model: db.Model{ID: 30, UpdatedAt: baseTime}, OwnerID: 7, FolderID: 20, Name: "root.txt", Kind: model.EntryKindFile, Size: 25},
-		{Model: db.Model{ID: 40, UpdatedAt: baseTime}, OwnerID: 7, FolderID: 20, Name: "archive.txt", Kind: model.EntryKindFile, Size: 10},
+func TestListRootFoldersWrapsDAOError(t *testing.T) {
+	controller := gomock.NewController(t)
+	summaries := drive.NewMockSummaryDAO(controller)
+	wantErr := errors.New("database unavailable")
+	summaries.EXPECT().ListRootFolders(gomock.Any(), int64(7)).Return(nil, wantErr)
+
+	_, err := (&Service{summaries: summaries}).ListRootFolders(context.Background(), 7)
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("ListRootFolders() error = %v, want wrapped %v", err, wantErr)
 	}
 }

@@ -11,6 +11,8 @@ import (
 
 type SummaryDAO interface {
 	GetSystemSummary(ctx context.Context, since time.Time) (model.SystemSummary, error)
+	GetOwnerSummary(ctx context.Context, ownerID int64) (model.OwnerSummary, error)
+	ListRootFolders(ctx context.Context, ownerID int64) ([]model.FolderSummary, error)
 }
 
 type BlobDAO interface {

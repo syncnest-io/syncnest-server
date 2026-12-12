@@ -37,6 +37,21 @@ func (m *MockSummaryDAO) EXPECT() *MockSummaryDAOMockRecorder {
 	return m.recorder
 }
 
+// GetOwnerSummary mocks base method.
+func (m *MockSummaryDAO) GetOwnerSummary(ctx context.Context, ownerID int64) (model.OwnerSummary, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOwnerSummary", ctx, ownerID)
+	ret0, _ := ret[0].(model.OwnerSummary)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOwnerSummary indicates an expected call of GetOwnerSummary.
+func (mr *MockSummaryDAOMockRecorder) GetOwnerSummary(ctx, ownerID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOwnerSummary", reflect.TypeOf((*MockSummaryDAO)(nil).GetOwnerSummary), ctx, ownerID)
+}
+
 // GetSystemSummary mocks base method.
 func (m *MockSummaryDAO) GetSystemSummary(ctx context.Context, since time.Time) (model.SystemSummary, error) {
 	m.ctrl.T.Helper()
@@ -50,6 +65,21 @@ func (m *MockSummaryDAO) GetSystemSummary(ctx context.Context, since time.Time) 
 func (mr *MockSummaryDAOMockRecorder) GetSystemSummary(ctx, since interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSystemSummary", reflect.TypeOf((*MockSummaryDAO)(nil).GetSystemSummary), ctx, since)
+}
+
+// ListRootFolders mocks base method.
+func (m *MockSummaryDAO) ListRootFolders(ctx context.Context, ownerID int64) ([]model.FolderSummary, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListRootFolders", ctx, ownerID)
+	ret0, _ := ret[0].([]model.FolderSummary)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListRootFolders indicates an expected call of ListRootFolders.
+func (mr *MockSummaryDAOMockRecorder) ListRootFolders(ctx, ownerID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRootFolders", reflect.TypeOf((*MockSummaryDAO)(nil).ListRootFolders), ctx, ownerID)
 }
 
 // MockBlobDAO is a mock of BlobDAO interface.
