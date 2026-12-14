@@ -597,6 +597,40 @@ func TestPrepareUploadResumesMatchingSession(t *testing.T) {
 	}
 }
 
+func TestPrepareUploadResumesSessionStoredAtMillisecondPrecision(t *testing.T) {
+	controller := gomock.NewController(t)
+	entries := drive.NewMockEntryDAO(controller)
+	folders := drive.NewMockFolderDAO(controller)
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	objectStorage := &fakeStorage{partials: map[string][]byte{"7/99": []byte("notes")}}
+	service := &Service{entries: entries, folders: folders, uploadSessions: sessions, storage: objectStorage}
+	checksum := checksumOf("notes")
+	modifiedAt := time.Date(2026, 12, 14, 8, 46, 46, 123456789, time.UTC)
+	session := &model.UploadSession{
+		Model: db.Model{ID: 99}, OwnerID: 7, FolderID: 50, ParentID: 12, Name: "notes.txt",
+		ExpectedSize: 5, ExpectedChecksum: checksum, Status: model.UploadStatusInitiated,
+		ExpiresAt: time.Now().Add(time.Hour),
+		// MySQL stores client_updated_at as datetime(3), so the value read back
+		// is the client timestamp rounded to milliseconds.
+		ClientUpdatedAt: sql.NullTime{Time: modifiedAt.Truncate(time.Millisecond), Valid: true},
+	}
+	sessions.EXPECT().Find(gomock.Any(), gomock.Any(), gomock.Any()).Return([]*model.UploadSession{session}, nil)
+	folders.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Folder{ID: 50}, nil).AnyTimes()
+	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound).AnyTimes()
+	sessions.EXPECT().Create(gomock.Any(), gomock.Any()).Times(0)
+
+	resumed, err := service.PrepareUpload(context.Background(), model.PrepareUploadParams{
+		OwnerID: 7, FolderID: 50, ParentID: 12, Name: "notes.txt", ExpectedSize: 5, ExpectedChecksum: checksum,
+		ClientUpdatedAt: modifiedAt,
+	})
+	if err != nil {
+		t.Fatalf("PrepareUpload() error = %v", err)
+	}
+	if resumed.ID != 99 || resumed.ReceivedSize != 5 {
+		t.Fatalf("resumed session = %#v", resumed)
+	}
+}
+
 func TestAbortUploadDeletesResumableBuffer(t *testing.T) {
 	controller := gomock.NewController(t)
 	sessions := drive.NewMockUploadSessionDAO(controller)

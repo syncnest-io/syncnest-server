@@ -826,11 +826,22 @@ func (s *Service) markUploadCompleted(ctx context.Context, session *model.Upload
 	return nil
 }
 
+// clientUpdatedAtTolerance absorbs the precision loss of the persisted column.
+// client_updated_at is datetime(3), so MySQL rounds the nanosecond file
+// timestamps sent by clients to milliseconds. Comparing the rounded value with
+// the original one exactly never matches, which made every resume prepare a
+// fresh session and restart the upload from zero.
+const clientUpdatedAtTolerance = time.Millisecond
+
 func sameClientUpdatedAt(left, right sql.NullTime) bool {
 	if left.Valid != right.Valid {
 		return false
 	}
-	return !left.Valid || left.Time.Equal(right.Time)
+	if !left.Valid {
+		return true
+	}
+	delta := left.Time.Sub(right.Time)
+	return delta > -clientUpdatedAtTolerance && delta < clientUpdatedAtTolerance
 }
 
 func (s *Service) findOrCreateBlob(ctx context.Context, stored storage.StoredObject) (*model.Blob, bool, error) {
