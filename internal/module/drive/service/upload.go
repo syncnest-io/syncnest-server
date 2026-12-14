@@ -305,7 +305,7 @@ func (s *Service) resumableUploadSession(ctx context.Context, params model.Prepa
 		 expected_entry_id = ? AND expected_revision = ? AND expected_content_hash = ? AND status IN ?`,
 		params.FolderID, params.ParentID, params.Name, params.ExpectedSize, params.ExpectedChecksum,
 		params.ExpectedEntryID, params.ExpectedRevision, params.ExpectedContentHash, resumableUploadSessionStatuses,
-	), db.WithOrder("id DESC", nil))
+	), db.WithOrder("-id", nil))
 	if err != nil {
 		return nil, false, fmt.Errorf("find resumable upload session: %w", err)
 	}
