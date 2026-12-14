@@ -6,6 +6,8 @@ import (
 	"errors"
 	"mime"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
@@ -34,7 +36,12 @@ func (s *Service) uploadContent(w http.ResponseWriter, r *http.Request) {
 		writeFileError(w, http.StatusBadRequest, "invalid upload ID")
 		return
 	}
-	if err := s.drive.UploadContent(r.Context(), currentUser.ID, uploadID, r.Body); err != nil {
+	offset, err := parseContentRangeOffset(r.Header.Get("Content-Range"))
+	if err != nil {
+		writeFileError(w, http.StatusBadRequest, "invalid Content-Range header")
+		return
+	}
+	if err := s.drive.UploadContent(r.Context(), currentUser.ID, uploadID, offset, r.Body); err != nil {
 		switch {
 		case errors.Is(err, drive.ErrUploadNotFound):
 			writeFileError(w, http.StatusNotFound, "upload session not found")
@@ -42,6 +49,13 @@ func (s *Service) uploadContent(w http.ResponseWriter, r *http.Request) {
 			writeFileError(w, http.StatusGone, "upload session expired")
 		case errors.Is(err, drive.ErrChecksumMismatch), errors.Is(err, drive.ErrInvalidUpload):
 			writeFileError(w, http.StatusUnprocessableEntity, "uploaded content did not match its metadata")
+		case errors.Is(err, drive.ErrUploadOffset):
+			writeFileError(w, http.StatusConflict, "upload offset does not match the server progress")
+		case errors.Is(err, drive.ErrUploadIncomplete):
+			// The partial buffer is kept and the session stays resumable, so this
+			// is reported as a retryable conflict rather than a fatal 422 that
+			// would make clients abort the upload session.
+			writeFileError(w, http.StatusConflict, "upload content was not fully received")
 		case errors.Is(err, drive.ErrUploadState):
 			writeFileError(w, http.StatusConflict, "upload session is not writable")
 		default:
@@ -117,4 +131,30 @@ func writeFileError(w http.ResponseWriter, status int, message string) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	http.Error(w, message, status)
+}
+
+// parseContentRangeOffset extracts the first byte of a PUT Content-Range such as
+// "bytes 1048576-2097151/2097152". An empty header is treated as a fresh
+// full-content upload starting at offset zero.
+func parseContentRangeOffset(header string) (uint64, error) {
+	header = strings.TrimSpace(header)
+	if header == "" {
+		return 0, nil
+	}
+	spec, ok := strings.CutPrefix(header, "bytes ")
+	if !ok {
+		return 0, errors.New("content range must start with bytes")
+	}
+	rangePart, _, ok := strings.Cut(spec, "/")
+	if !ok {
+		return 0, errors.New("content range is missing the complete length")
+	}
+	start, end, ok := strings.Cut(rangePart, "-")
+	if !ok {
+		return 0, errors.New("content range is missing the byte range")
+	}
+	if _, err := strconv.ParseUint(end, 10, 64); err != nil {
+		return 0, err
+	}
+	return strconv.ParseUint(start, 10, 64)
 }

@@ -24,6 +24,8 @@ var (
 	ErrUploadNotFound      = errors.New("upload session not found")
 	ErrUploadExpired       = errors.New("upload session expired")
 	ErrUploadState         = errors.New("invalid upload session state")
+	ErrUploadOffset        = errors.New("upload offset is not resumable")
+	ErrUploadIncomplete    = errors.New("upload content is incomplete")
 )
 
 type ReadSeekCloser interface {
@@ -49,7 +51,9 @@ type Service interface {
 	ListUploadSessions(ctx context.Context, limit int) ([]model.UploadSession, error)
 	GetSystemSummary(ctx context.Context, since time.Time) (model.SystemSummary, error)
 	PrepareUpload(ctx context.Context, params model.PrepareUploadParams) (model.UploadSession, error)
-	UploadContent(ctx context.Context, ownerID, uploadID int64, content io.Reader) error
+	// UploadContent appends content to a resumable upload session starting at
+	// offset. The stored bytes survive cancellation so the next call continues.
+	UploadContent(ctx context.Context, ownerID, uploadID int64, offset uint64, content io.Reader) error
 	CompleteUpload(ctx context.Context, ownerID, uploadID int64) (model.Entry, error)
 	AbortUpload(ctx context.Context, ownerID, uploadID int64) error
 }

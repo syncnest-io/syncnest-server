@@ -43,27 +43,11 @@ func (s *Local) Put(ctx context.Context, content io.Reader) (StoredObject, error
 	if closeErr != nil {
 		return StoredObject{}, fmt.Errorf("close temporary object: %w", closeErr)
 	}
-
-	checksum := hex.EncodeToString(hash.Sum(nil))
-	key := filepath.Join(checksum[:2], checksum)
-	objectPath := filepath.Join(s.root, key)
-	if err := os.MkdirAll(filepath.Dir(objectPath), 0o700); err != nil {
-		return StoredObject{}, fmt.Errorf("create object directory: %w", err)
+	stored, _, err := s.publish(temporaryPath, hex.EncodeToString(hash.Sum(nil)), uint64(size))
+	if err != nil {
+		return StoredObject{}, err
 	}
-	created := true
-	if err := os.Link(temporaryPath, objectPath); err != nil {
-		if !errors.Is(err, os.ErrExist) {
-			return StoredObject{}, fmt.Errorf("commit object: %w", err)
-		}
-		created = false
-	}
-	return StoredObject{
-		Key:      filepath.ToSlash(key),
-		ETag:     checksum,
-		Checksum: checksum,
-		Size:     uint64(size),
-		Created:  created,
-	}, nil
+	return stored, nil
 }
 
 func (s *Local) Delete(ctx context.Context, key string) error {
@@ -95,7 +79,139 @@ func (s *Local) Open(ctx context.Context, key string) (ReadSeekCloser, error) {
 	return file, nil
 }
 
+func (s *Local) PartialSize(ctx context.Context, key string) (uint64, error) {
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	partialPath, err := s.partialPath(key)
+	if err != nil {
+		return 0, err
+	}
+	info, err := os.Stat(partialPath)
+	if errors.Is(err, os.ErrNotExist) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("stat upload buffer: %w", err)
+	}
+	return uint64(info.Size()), nil
+}
+
+func (s *Local) OpenPartial(ctx context.Context, key string, offset uint64) (PartialWriter, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	partialPath, err := s.partialPath(key)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(filepath.Dir(partialPath), 0o700); err != nil {
+		return nil, fmt.Errorf("create upload buffer directory: %w", err)
+	}
+	file, err := os.OpenFile(partialPath, os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return nil, fmt.Errorf("open upload buffer: %w", err)
+	}
+	info, err := file.Stat()
+	if err != nil {
+		_ = file.Close()
+		return nil, fmt.Errorf("stat upload buffer: %w", err)
+	}
+	if int64(offset) > info.Size() {
+		_ = file.Close()
+		return nil, fmt.Errorf("%w: buffer holds %d bytes, requested offset %d", ErrPartialOffset, info.Size(), offset)
+	}
+	if int64(offset) < info.Size() {
+		if err := file.Truncate(int64(offset)); err != nil {
+			_ = file.Close()
+			return nil, fmt.Errorf("truncate upload buffer: %w", err)
+		}
+	}
+	if _, err := file.Seek(int64(offset), io.SeekStart); err != nil {
+		_ = file.Close()
+		return nil, fmt.Errorf("seek upload buffer: %w", err)
+	}
+	return file, nil
+}
+
+func (s *Local) CommitPartial(ctx context.Context, key string) (StoredObject, error) {
+	partialPath, err := s.partialPath(key)
+	if err != nil {
+		return StoredObject{}, err
+	}
+	file, err := os.Open(partialPath)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return StoredObject{}, fmt.Errorf("%w: upload buffer %s", ErrPartialNotFound, key)
+		}
+		return StoredObject{}, fmt.Errorf("open upload buffer: %w", err)
+	}
+	hash := sha256.New()
+	size, copyErr := copyWithContext(ctx, hash, file)
+	closeErr := file.Close()
+	if copyErr != nil {
+		return StoredObject{}, fmt.Errorf("hash upload buffer: %w", copyErr)
+	}
+	if closeErr != nil {
+		return StoredObject{}, fmt.Errorf("close upload buffer: %w", closeErr)
+	}
+	stored, _, err := s.publish(partialPath, hex.EncodeToString(hash.Sum(nil)), uint64(size))
+	if err != nil {
+		return StoredObject{}, err
+	}
+	// The buffer is consumed once its bytes live under the object key.
+	if err := os.Remove(partialPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return StoredObject{}, fmt.Errorf("remove committed upload buffer: %w", err)
+	}
+	return stored, nil
+}
+
+func (s *Local) DeletePartial(ctx context.Context, key string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	partialPath, err := s.partialPath(key)
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(partialPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("delete upload buffer: %w", err)
+	}
+	return nil
+}
+
+// publish links sourcePath into the content-addressed object tree.
+func (s *Local) publish(sourcePath, checksum string, size uint64) (StoredObject, bool, error) {
+	key := filepath.Join(checksum[:2], checksum)
+	objectPath := filepath.Join(s.root, key)
+	if err := os.MkdirAll(filepath.Dir(objectPath), 0o700); err != nil {
+		return StoredObject{}, false, fmt.Errorf("create object directory: %w", err)
+	}
+	created := true
+	if err := os.Link(sourcePath, objectPath); err != nil {
+		if !errors.Is(err, os.ErrExist) {
+			return StoredObject{}, false, fmt.Errorf("commit object: %w", err)
+		}
+		created = false
+	}
+	return StoredObject{
+		Key:      filepath.ToSlash(key),
+		ETag:     checksum,
+		Checksum: checksum,
+		Size:     size,
+		Created:  created,
+	}, created, nil
+}
+
 func (s *Local) objectPath(key string) (string, error) {
+	return s.keyPath(key)
+}
+
+func (s *Local) partialPath(key string) (string, error) {
+	return s.keyPath(filepath.Join(".partials", key))
+}
+
+func (s *Local) keyPath(key string) (string, error) {
 	cleanKey := filepath.Clean(filepath.FromSlash(key))
 	if cleanKey == "." || filepath.IsAbs(cleanKey) || cleanKey == ".." {
 		return "", errors.New("invalid object key")

@@ -43,6 +43,7 @@ func TestUploadLifecycleCreatesBlobAndEntry(t *testing.T) {
 		return nil
 	})
 
+	sessions.EXPECT().Find(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
 	session, err := service.PrepareUpload(context.Background(), model.PrepareUploadParams{
 		OwnerID: 7, FolderID: 50, ParentID: 12, Name: "notes.txt", MediaType: "text/plain",
 		ExpectedSize: uint64(len(content)), ExpectedChecksum: checksum, ClientUpdatedAt: modifiedAt,
@@ -63,7 +64,7 @@ func TestUploadLifecycleCreatesBlobAndEntry(t *testing.T) {
 		return nil
 	})
 	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
-	if err := service.UploadContent(context.Background(), 7, session.ID, strings.NewReader(content)); err != nil {
+	if err := service.UploadContent(context.Background(), 7, session.ID, 0, strings.NewReader(content)); err != nil {
 		t.Fatalf("UploadContent() error = %v", err)
 	}
 
@@ -130,6 +131,7 @@ func TestPrepareUploadReusesReadyBlob(t *testing.T) {
 		}),
 	)
 
+	sessions.EXPECT().Find(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
 	session, err := service.PrepareUpload(context.Background(), model.PrepareUploadParams{
 		OwnerID: 7, FolderID: 50, ParentID: 12, Name: "notes.txt", ExpectedSize: uint64(len(content)),
 		ExpectedChecksum: checksum,
@@ -156,7 +158,7 @@ func TestUploadContentRejectsChecksumMismatchAndDeletesNewObject(t *testing.T) {
 	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
 	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
 
-	err := service.UploadContent(context.Background(), 7, 99, strings.NewReader("notes"))
+	err := service.UploadContent(context.Background(), 7, 99, 0, strings.NewReader("notes"))
 	if !errors.Is(err, drive.ErrChecksumMismatch) {
 		t.Fatalf("UploadContent() error = %v", err)
 	}
@@ -197,7 +199,7 @@ func TestUploadContentRegistersBlobBeforeSessionReference(t *testing.T) {
 		),
 	)
 
-	if err := service.UploadContent(context.Background(), 7, 99, strings.NewReader(content)); err != nil {
+	if err := service.UploadContent(context.Background(), 7, 99, 0, strings.NewReader(content)); err != nil {
 		t.Fatalf("UploadContent() error = %v", err)
 	}
 	if objectStorage.deleted != "" {
@@ -270,8 +272,10 @@ func TestPrepareUploadRejectsStaleRevisionBeforeCreatingSession(t *testing.T) {
 	controller := gomock.NewController(t)
 	entries := drive.NewMockEntryDAO(controller)
 	folders := drive.NewMockFolderDAO(controller)
-	service := &Service{entries: entries, folders: folders}
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	service := &Service{entries: entries, folders: folders, uploadSessions: sessions}
 
+	sessions.EXPECT().Find(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
 	folders.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Folder{}, nil)
 	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Entry{
 		Model: db.Model{ID: 22}, OwnerID: 7, FolderID: 50, Name: "notes.txt",
@@ -437,9 +441,174 @@ func TestAbortUploadStopsWhenCompleteClaimsSession(t *testing.T) {
 	}
 }
 
+func TestUploadContentResumesFromStoredOffset(t *testing.T) {
+	controller := gomock.NewController(t)
+	blobs := drive.NewMockBlobDAO(controller)
+	entries := drive.NewMockEntryDAO(controller)
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	objectStorage := &fakeStorage{}
+	service := &Service{blobs: blobs, entries: entries, uploadSessions: sessions, storage: objectStorage}
+	content := "resumable upload"
+	half := len(content) / 2
+	checksum := checksumOf(content)
+	session := &model.UploadSession{
+		Model: db.Model{ID: 99}, OwnerID: 7, ExpectedSize: uint64(len(content)),
+		ExpectedChecksum: checksum, Status: model.UploadStatusInitiated,
+		ExpiresAt: time.Now().Add(time.Hour),
+	}
+
+	// The first attempt delivers only the first half before the request ends.
+	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil)
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+	if err := service.UploadContent(context.Background(), 7, 99, 0, strings.NewReader(content[:half])); !errors.Is(err, drive.ErrUploadIncomplete) {
+		t.Fatalf("first UploadContent() error = %v", err)
+	}
+	if got := string(objectStorage.partials["7/99"]); got != content[:half] {
+		t.Fatalf("stored buffer after first attempt = %q", got)
+	}
+
+	// The resumed attempt starts at the stored offset and appends the rest.
+	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil)
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+	blobs.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
+	blobs.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, blob *model.Blob, _ ...db.Option) error {
+		blob.ID = 10
+		return nil
+	})
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+	if err := service.UploadContent(context.Background(), 7, 99, uint64(half), strings.NewReader(content[half:])); err != nil {
+		t.Fatalf("resumed UploadContent() error = %v", err)
+	}
+	if objectStorage.contents != content {
+		t.Fatalf("committed content = %q", objectStorage.contents)
+	}
+	if _, ok := objectStorage.partials["7/99"]; ok {
+		t.Fatal("resumable buffer was not consumed after commit")
+	}
+}
+
+func TestUploadContentCommitsCompleteBufferWithEmptyBody(t *testing.T) {
+	controller := gomock.NewController(t)
+	blobs := drive.NewMockBlobDAO(controller)
+	entries := drive.NewMockEntryDAO(controller)
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	objectStorage := &fakeStorage{partials: map[string][]byte{"7/99": []byte("notes")}}
+	service := &Service{blobs: blobs, entries: entries, uploadSessions: sessions, storage: objectStorage}
+	checksum := checksumOf("notes")
+	session := &model.UploadSession{
+		Model: db.Model{ID: 99}, OwnerID: 7, ExpectedSize: 5,
+		ExpectedChecksum: checksum, Status: model.UploadStatusInitiated,
+		ExpiresAt: time.Now().Add(time.Hour),
+	}
+
+	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil)
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+	blobs.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
+	blobs.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, blob *model.Blob, _ ...db.Option) error {
+		blob.ID = 10
+		return nil
+	})
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+	if err := service.UploadContent(context.Background(), 7, 99, 5, strings.NewReader("")); err != nil {
+		t.Fatalf("UploadContent() error = %v", err)
+	}
+	if objectStorage.contents != "notes" {
+		t.Fatalf("committed content = %q", objectStorage.contents)
+	}
+}
+
+func TestUploadContentRejectsOffsetAheadOfBuffer(t *testing.T) {
+	controller := gomock.NewController(t)
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	service := &Service{uploadSessions: sessions, storage: &fakeStorage{}}
+	session := &model.UploadSession{
+		Model: db.Model{ID: 99}, OwnerID: 7, ExpectedSize: 10,
+		ExpectedChecksum: checksumOf("0123456789"), Status: model.UploadStatusInitiated,
+		ExpiresAt: time.Now().Add(time.Hour),
+	}
+	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil)
+	err := service.UploadContent(context.Background(), 7, 99, 5, strings.NewReader("ignored"))
+	if !errors.Is(err, drive.ErrUploadOffset) {
+		t.Fatalf("UploadContent() error = %v", err)
+	}
+}
+
+func TestPrepareUploadResumesMatchingSession(t *testing.T) {
+	controller := gomock.NewController(t)
+	entries := drive.NewMockEntryDAO(controller)
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	objectStorage := &fakeStorage{partials: map[string][]byte{"7/99": []byte("notes")}}
+	service := &Service{entries: entries, uploadSessions: sessions, storage: objectStorage}
+	checksum := checksumOf("notes")
+	session := &model.UploadSession{
+		Model: db.Model{ID: 99}, OwnerID: 7, FolderID: 50, ParentID: 12, Name: "notes.txt",
+		ExpectedSize: 5, ExpectedChecksum: checksum, Status: model.UploadStatusInitiated,
+		ExpiresAt: time.Now().Add(time.Hour),
+	}
+	sessions.EXPECT().Find(gomock.Any(), gomock.Any(), gomock.Any()).Return([]*model.UploadSession{session}, nil)
+	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
+
+	resumed, err := service.PrepareUpload(context.Background(), model.PrepareUploadParams{
+		OwnerID: 7, FolderID: 50, ParentID: 12, Name: "notes.txt", ExpectedSize: 5, ExpectedChecksum: checksum,
+	})
+	if err != nil {
+		t.Fatalf("PrepareUpload() error = %v", err)
+	}
+	if resumed.ID != 99 || resumed.ReceivedSize != 5 {
+		t.Fatalf("resumed session = %#v", resumed)
+	}
+}
+
+func TestAbortUploadDeletesResumableBuffer(t *testing.T) {
+	controller := gomock.NewController(t)
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	objectStorage := &fakeStorage{partials: map[string][]byte{"7/99": []byte("notes")}}
+	service := &Service{uploadSessions: sessions, storage: objectStorage}
+	session := &model.UploadSession{
+		Model: db.Model{ID: 99}, OwnerID: 7, ExpectedSize: 5,
+		ExpectedChecksum: checksumOf("notes"), Status: model.UploadStatusInitiated,
+		ExpiresAt: time.Now().Add(time.Hour),
+	}
+	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil)
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+	if err := service.AbortUpload(context.Background(), 7, 99); err != nil {
+		t.Fatalf("AbortUpload() error = %v", err)
+	}
+	if _, ok := objectStorage.partials["7/99"]; ok {
+		t.Fatal("resumable buffer still present after abort")
+	}
+	if len(objectStorage.deletedPartials) != 1 || objectStorage.deletedPartials[0] != "7/99" {
+		t.Fatalf("deleted partials = %#v", objectStorage.deletedPartials)
+	}
+}
+
+func TestUploadContentExpiresSessionAndDropsBuffer(t *testing.T) {
+	controller := gomock.NewController(t)
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	objectStorage := &fakeStorage{partials: map[string][]byte{"7/99": []byte("no")}}
+	service := &Service{uploadSessions: sessions, storage: objectStorage}
+	session := &model.UploadSession{
+		Model: db.Model{ID: 99}, OwnerID: 7, ExpectedSize: 5,
+		ExpectedChecksum: checksumOf("notes"), Status: model.UploadStatusInitiated,
+		ExpiresAt: time.Now().Add(-time.Minute),
+	}
+	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil)
+	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
+	err := service.UploadContent(context.Background(), 7, 99, 0, strings.NewReader("notes"))
+	if !errors.Is(err, drive.ErrUploadExpired) {
+		t.Fatalf("UploadContent() error = %v", err)
+	}
+	if _, ok := objectStorage.partials["7/99"]; ok {
+		t.Fatal("expired upload kept its resumable buffer")
+	}
+}
+
 type fakeStorage struct {
-	contents string
-	deleted  string
+	contents        string
+	deleted         string
+	partials        map[string][]byte
+	deletedPartials []string
 }
 
 func (s *fakeStorage) Put(_ context.Context, content io.Reader) (storage.StoredObject, error) {
@@ -456,6 +625,51 @@ func (s *fakeStorage) Delete(_ context.Context, key string) error {
 	s.deleted = key
 	return nil
 }
+
+func (s *fakeStorage) PartialSize(_ context.Context, key string) (uint64, error) {
+	return uint64(len(s.partials[key])), nil
+}
+
+func (s *fakeStorage) OpenPartial(_ context.Context, key string, offset uint64) (storage.PartialWriter, error) {
+	if s.partials == nil {
+		s.partials = make(map[string][]byte)
+	}
+	data := append([]byte(nil), s.partials[key]...)
+	if offset > uint64(len(data)) {
+		return nil, storage.ErrPartialOffset
+	}
+	s.partials[key] = data[:offset]
+	return &fakePartialWriter{storage: s, key: key}, nil
+}
+
+func (s *fakeStorage) CommitPartial(_ context.Context, key string) (storage.StoredObject, error) {
+	data, ok := s.partials[key]
+	if !ok {
+		return storage.StoredObject{}, storage.ErrPartialNotFound
+	}
+	delete(s.partials, key)
+	s.contents = string(data)
+	checksum := checksumOf(s.contents)
+	return storage.StoredObject{Key: checksum, ETag: checksum, Checksum: checksum, Size: uint64(len(data)), Created: true}, nil
+}
+
+func (s *fakeStorage) DeletePartial(_ context.Context, key string) error {
+	delete(s.partials, key)
+	s.deletedPartials = append(s.deletedPartials, key)
+	return nil
+}
+
+type fakePartialWriter struct {
+	storage *fakeStorage
+	key     string
+}
+
+func (w *fakePartialWriter) Write(p []byte) (int, error) {
+	w.storage.partials[w.key] = append(w.storage.partials[w.key], p...)
+	return len(p), nil
+}
+
+func (w *fakePartialWriter) Close() error { return nil }
 
 func checksumOf(content string) string {
 	checksum := sha256.Sum256([]byte(content))

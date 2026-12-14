@@ -35,6 +35,21 @@ func (m *MockObjectStorage) EXPECT() *MockObjectStorageMockRecorder {
 	return m.recorder
 }
 
+// CommitPartial mocks base method.
+func (m *MockObjectStorage) CommitPartial(ctx context.Context, key string) (StoredObject, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CommitPartial", ctx, key)
+	ret0, _ := ret[0].(StoredObject)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CommitPartial indicates an expected call of CommitPartial.
+func (mr *MockObjectStorageMockRecorder) CommitPartial(ctx, key interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CommitPartial", reflect.TypeOf((*MockObjectStorage)(nil).CommitPartial), ctx, key)
+}
+
 // Delete mocks base method.
 func (m *MockObjectStorage) Delete(ctx context.Context, key string) error {
 	m.ctrl.T.Helper()
@@ -47,6 +62,50 @@ func (m *MockObjectStorage) Delete(ctx context.Context, key string) error {
 func (mr *MockObjectStorageMockRecorder) Delete(ctx, key interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockObjectStorage)(nil).Delete), ctx, key)
+}
+
+// DeletePartial mocks base method.
+func (m *MockObjectStorage) DeletePartial(ctx context.Context, key string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeletePartial", ctx, key)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeletePartial indicates an expected call of DeletePartial.
+func (mr *MockObjectStorageMockRecorder) DeletePartial(ctx, key interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeletePartial", reflect.TypeOf((*MockObjectStorage)(nil).DeletePartial), ctx, key)
+}
+
+// OpenPartial mocks base method.
+func (m *MockObjectStorage) OpenPartial(ctx context.Context, key string, offset uint64) (PartialWriter, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "OpenPartial", ctx, key, offset)
+	ret0, _ := ret[0].(PartialWriter)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// OpenPartial indicates an expected call of OpenPartial.
+func (mr *MockObjectStorageMockRecorder) OpenPartial(ctx, key, offset interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OpenPartial", reflect.TypeOf((*MockObjectStorage)(nil).OpenPartial), ctx, key, offset)
+}
+
+// PartialSize mocks base method.
+func (m *MockObjectStorage) PartialSize(ctx context.Context, key string) (uint64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PartialSize", ctx, key)
+	ret0, _ := ret[0].(uint64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PartialSize indicates an expected call of PartialSize.
+func (mr *MockObjectStorageMockRecorder) PartialSize(ctx, key interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PartialSize", reflect.TypeOf((*MockObjectStorage)(nil).PartialSize), ctx, key)
 }
 
 // Put mocks base method.
@@ -167,4 +226,56 @@ func (m *MockObjectReader) Open(ctx context.Context, key string) (ReadSeekCloser
 func (mr *MockObjectReaderMockRecorder) Open(ctx, key interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Open", reflect.TypeOf((*MockObjectReader)(nil).Open), ctx, key)
+}
+
+// MockPartialWriter is a mock of PartialWriter interface.
+type MockPartialWriter struct {
+	ctrl     *gomock.Controller
+	recorder *MockPartialWriterMockRecorder
+}
+
+// MockPartialWriterMockRecorder is the mock recorder for MockPartialWriter.
+type MockPartialWriterMockRecorder struct {
+	mock *MockPartialWriter
+}
+
+// NewMockPartialWriter creates a new mock instance.
+func NewMockPartialWriter(ctrl *gomock.Controller) *MockPartialWriter {
+	mock := &MockPartialWriter{ctrl: ctrl}
+	mock.recorder = &MockPartialWriterMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockPartialWriter) EXPECT() *MockPartialWriterMockRecorder {
+	return m.recorder
+}
+
+// Close mocks base method.
+func (m *MockPartialWriter) Close() error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Close")
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Close indicates an expected call of Close.
+func (mr *MockPartialWriterMockRecorder) Close() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Close", reflect.TypeOf((*MockPartialWriter)(nil).Close))
+}
+
+// Write mocks base method.
+func (m *MockPartialWriter) Write(p []byte) (int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Write", p)
+	ret0, _ := ret[0].(int)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Write indicates an expected call of Write.
+func (mr *MockPartialWriterMockRecorder) Write(p interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Write", reflect.TypeOf((*MockPartialWriter)(nil).Write), p)
 }

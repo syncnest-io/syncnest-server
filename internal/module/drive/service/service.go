@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"sync"
 
 	"github.com/samber/do/v2"
 
@@ -23,6 +24,10 @@ type Service struct {
 	summaries      drive.SummaryDAO
 	storage        storage.ObjectStorage
 	policies       user.Service
+
+	// uploadLocks serializes content writes for one upload session in this
+	// process so resumed requests cannot interleave at the same offset.
+	uploadLocks sync.Map
 }
 
 var _ drive.Service = (*Service)(nil)

@@ -410,11 +410,16 @@ func (s *Service) PrepareUpload(ctx context.Context, request *desktopv1.PrepareU
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "upload preparation failed")
 	}
+	receivedSize := session.ReceivedSize
+	if receivedSize > session.ExpectedSize {
+		receivedSize = session.ExpectedSize
+	}
 	return &desktopv1.PrepareUploadResponse{
-		UploadId:  strconv.FormatInt(session.ID, 10),
-		UploadUrl: "/files/uploads/" + strconv.FormatInt(session.ID, 10),
-		ExpiresAt: timestamppb.New(session.ExpiresAt),
+		UploadId:      strconv.FormatInt(session.ID, 10),
+		UploadUrl:     "/files/uploads/" + strconv.FormatInt(session.ID, 10),
+		ExpiresAt:     timestamppb.New(session.ExpiresAt),
 		UploadSkipped: session.Status == drivemodel.UploadStatusCompleting && session.TemporaryKey != "" && !session.StorageCreated,
+		ReceivedSize:  receivedSize,
 	}, nil
 }
 

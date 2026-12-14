@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
@@ -28,6 +29,14 @@ func (s *Service) PrepareUpload(ctx context.Context, params model.PrepareUploadP
 	params.ExpectedContentHash = strings.ToLower(strings.TrimSpace(params.ExpectedContentHash))
 	if err := validatePrepareUpload(params); err != nil {
 		return model.UploadSession{}, err
+	}
+	// An identical request that is still open belongs to a paused transfer.
+	// Returning the stored session lets the client continue from the offset the
+	// server already accepted instead of restarting the upload.
+	if resumed, ok, err := s.resumableUploadSession(ctx, params); err != nil {
+		return model.UploadSession{}, err
+	} else if ok {
+		return *resumed, nil
 	}
 	policy, err := s.policy(ctx, params.OwnerID)
 	if err != nil {
@@ -155,22 +164,46 @@ func (s *Service) findReusableBlob(ctx context.Context, checksum string, size ui
 	return blob, nil
 }
 
-func (s *Service) UploadContent(ctx context.Context, ownerID, uploadID int64, content io.Reader) error {
+func (s *Service) UploadContent(ctx context.Context, ownerID, uploadID int64, offset uint64, content io.Reader) error {
+	unlock := s.lockUploadSession(uploadID)
+	defer unlock()
+
 	session, err := s.findUploadSession(ctx, ownerID, uploadID)
 	if err != nil {
 		return err
 	}
+	switch session.Status {
+	case model.UploadStatusCompleted:
+		// The content was already accepted; a resumed data-plane request is a
+		// no-op so the client can continue straight to CompleteUpload.
+		return nil
+	case model.UploadStatusCompleting:
+		if session.TemporaryKey != "" && session.ReceivedSize >= session.ExpectedSize {
+			return nil
+		}
+		return drive.ErrUploadState
+	case model.UploadStatusInitiated, model.UploadStatusUploading:
+	default:
+		return drive.ErrUploadState
+	}
 	if err := s.ensureUploadActive(ctx, session); err != nil {
 		return err
 	}
-	if session.Status == model.UploadStatusCompleting && session.TemporaryKey != "" {
-		return nil
+	if offset > session.ExpectedSize {
+		return fmt.Errorf("%w: offset %d exceeds expected size %d", drive.ErrUploadOffset, offset, session.ExpectedSize)
 	}
-	if session.Status != model.UploadStatusInitiated {
-		return drive.ErrUploadState
+
+	partialKey := uploadPartialKey(session)
+	stored, err := s.storage.PartialSize(ctx, partialKey)
+	if err != nil {
+		return fmt.Errorf("read upload progress: %w", err)
 	}
+	if offset > stored {
+		return fmt.Errorf("%w: server stored %d bytes but client resumed at %d", drive.ErrUploadOffset, stored, offset)
+	}
+
 	updated, err := s.uploadSessions.Update(ctx, &model.UploadSessionFilter{
-		ID: db.Eq(session.ID), OwnerID: db.Eq(ownerID), Status: db.Eq(model.UploadStatusInitiated),
+		ID: db.Eq(session.ID), OwnerID: db.Eq(ownerID), Status: db.Eq(session.Status),
 	}, map[string]any{"status": model.UploadStatusUploading})
 	if err != nil {
 		return fmt.Errorf("start upload content: %w", err)
@@ -179,50 +212,73 @@ func (s *Service) UploadContent(ctx context.Context, ownerID, uploadID int64, co
 		return drive.ErrUploadState
 	}
 
-	stored, err := s.storage.Put(ctx, io.LimitReader(content, int64(session.ExpectedSize)+1))
+	writer, err := s.storage.OpenPartial(ctx, partialKey, offset)
 	if err != nil {
-		_, _ = s.uploadSessions.Update(ctx, &model.UploadSessionFilter{
-			ID: db.Eq(session.ID), OwnerID: db.Eq(ownerID), Status: db.Eq(model.UploadStatusUploading),
-		}, map[string]any{"status": model.UploadStatusInitiated})
-		return fmt.Errorf("store uploaded file: %w", err)
+		s.resetUploadProgress(context.WithoutCancel(ctx), session, offset)
+		return fmt.Errorf("open upload buffer: %w", err)
 	}
-	if stored.Size != session.ExpectedSize || stored.Checksum != session.ExpectedChecksum {
-		if stored.Created {
-			_ = s.storage.Delete(context.WithoutCancel(ctx), stored.Key)
+	written, copyErr := copyUploadContent(ctx, writer, io.LimitReader(content, int64(session.ExpectedSize-offset)))
+	closeErr := writer.Close()
+	// The persisted buffer, not the copy result, is the resumable offset: bytes
+	// written before a cancelled request are still usable by the next attempt.
+	received := offset + uint64(written)
+	if size, sizeErr := s.storage.PartialSize(context.WithoutCancel(ctx), partialKey); sizeErr == nil {
+		received = size
+	}
+	if copyErr != nil || closeErr != nil {
+		s.resetUploadProgress(context.WithoutCancel(ctx), session, received)
+		if copyErr != nil {
+			return fmt.Errorf("receive upload content: %w", copyErr)
 		}
-		_, _ = s.uploadSessions.Update(ctx, &model.UploadSessionFilter{
+		return fmt.Errorf("flush upload content: %w", closeErr)
+	}
+	if received < session.ExpectedSize {
+		s.resetUploadProgress(context.WithoutCancel(ctx), session, received)
+		return fmt.Errorf("%w: received %d of %d bytes", drive.ErrUploadIncomplete, received, session.ExpectedSize)
+	}
+
+	object, err := s.storage.CommitPartial(ctx, partialKey)
+	if err != nil {
+		s.resetUploadProgress(context.WithoutCancel(ctx), session, received)
+		return fmt.Errorf("commit uploaded file: %w", err)
+	}
+	if object.Size != session.ExpectedSize || object.Checksum != session.ExpectedChecksum {
+		if object.Created {
+			_ = s.storage.Delete(context.WithoutCancel(ctx), object.Key)
+		}
+		_, _ = s.uploadSessions.Update(context.WithoutCancel(ctx), &model.UploadSessionFilter{
 			ID: db.Eq(session.ID), OwnerID: db.Eq(ownerID), Status: db.Eq(model.UploadStatusUploading),
-		}, map[string]any{"status": model.UploadStatusFailed})
+		}, map[string]any{"status": model.UploadStatusFailed, "received_size": received})
 		return drive.ErrChecksumMismatch
 	}
 	// Register the object before publishing its key on the session. The Blob row
 	// is the durable reservation that prevents an abort from deleting a reused
 	// content-addressed object while another upload is still completing.
-	blob, _, err := s.findOrCreateBlob(ctx, stored)
+	blob, _, err := s.findOrCreateBlob(ctx, object)
 	if err != nil {
-		if stored.Created {
-			_ = s.storage.Delete(context.WithoutCancel(ctx), stored.Key)
+		if object.Created {
+			_ = s.storage.Delete(context.WithoutCancel(ctx), object.Key)
 		}
-		_, _ = s.uploadSessions.Update(ctx, &model.UploadSessionFilter{
+		_, _ = s.uploadSessions.Update(context.WithoutCancel(ctx), &model.UploadSessionFilter{
 			ID: db.Eq(session.ID), OwnerID: db.Eq(ownerID), Status: db.Eq(model.UploadStatusUploading),
 		}, map[string]any{"status": model.UploadStatusFailed})
 		return fmt.Errorf("record uploaded object: %w", err)
 	}
-	if stored.Created && (blob.StorageBackend != "local" || blob.StorageKey != stored.Key) {
-		_ = s.storage.Delete(context.WithoutCancel(ctx), stored.Key)
+	if object.Created && (blob.StorageBackend != "local" || blob.StorageKey != object.Key) {
+		_ = s.storage.Delete(context.WithoutCancel(ctx), object.Key)
 	}
 	updated, err = s.uploadSessions.Update(ctx, &model.UploadSessionFilter{
 		ID: db.Eq(session.ID), OwnerID: db.Eq(ownerID), Status: db.Eq(model.UploadStatusUploading),
 	}, map[string]any{
-		"received_size":     stored.Size,
-		"storage_upload_id": stored.ETag,
-		"temporary_key":     stored.Key,
-		"storage_created":   stored.Created,
+		"received_size":     object.Size,
+		"storage_upload_id": object.ETag,
+		"temporary_key":     object.Key,
+		"storage_created":   object.Created,
 		"status":            model.UploadStatusCompleting,
 	})
 	if err != nil || updated == 0 {
-		if err != nil && stored.Created && (blob.StorageBackend != "local" || blob.StorageKey != stored.Key) {
-			_ = s.storage.Delete(context.WithoutCancel(ctx), stored.Key)
+		if err != nil && object.Created && (blob.StorageBackend != "local" || blob.StorageKey != object.Key) {
+			_ = s.storage.Delete(context.WithoutCancel(ctx), object.Key)
 		}
 		if err != nil {
 			return fmt.Errorf("record uploaded content: %w", err)
@@ -230,6 +286,135 @@ func (s *Service) UploadContent(ctx context.Context, ownerID, uploadID int64, co
 		return drive.ErrUploadState
 	}
 	return nil
+}
+
+// resumableUploadSessionStatuses lists sessions a paused transfer may resume.
+var resumableUploadSessionStatuses = []model.UploadStatus{
+	model.UploadStatusInitiated,
+	model.UploadStatusUploading,
+	model.UploadStatusCompleting,
+	model.UploadStatusCommitting,
+}
+
+// resumableUploadSession finds an earlier session for the exact same request.
+// Matching every immutable precondition keeps unrelated uploads of the same
+// file apart while still letting a paused transfer continue after a restart.
+func (s *Service) resumableUploadSession(ctx context.Context, params model.PrepareUploadParams) (*model.UploadSession, bool, error) {
+	sessions, err := s.uploadSessions.Find(ctx, &model.UploadSessionFilter{OwnerID: db.Eq(params.OwnerID)}, db.WithWhere(
+		`folder_id = ? AND parent_id = ? AND name = ? AND expected_size = ? AND expected_checksum = ? AND
+		 expected_entry_id = ? AND expected_revision = ? AND expected_content_hash = ? AND status IN ?`,
+		params.FolderID, params.ParentID, params.Name, params.ExpectedSize, params.ExpectedChecksum,
+		params.ExpectedEntryID, params.ExpectedRevision, params.ExpectedContentHash, resumableUploadSessionStatuses,
+	), db.WithOrder("id DESC", nil))
+	if err != nil {
+		return nil, false, fmt.Errorf("find resumable upload session: %w", err)
+	}
+	expectedUpdatedAt := sql.NullTime{}
+	if !params.ClientUpdatedAt.IsZero() {
+		expectedUpdatedAt = sql.NullTime{Time: params.ClientUpdatedAt, Valid: true}
+	}
+	for _, session := range sessions {
+		if session == nil || !sameClientUpdatedAt(session.ClientUpdatedAt, expectedUpdatedAt) {
+			continue
+		}
+		switch session.Status {
+		case model.UploadStatusCommitting:
+			entry, recovered, recoverErr := s.recoverCommittedUpload(ctx, session)
+			if recoverErr != nil {
+				return nil, false, recoverErr
+			}
+			if recovered && entry.ContentHash == params.ExpectedChecksum && entry.Size == params.ExpectedSize {
+				session.Status = model.UploadStatusCompleted
+				session.ReceivedSize = session.ExpectedSize
+				return session, true, nil
+			}
+		case model.UploadStatusCompleting:
+			if !session.ExpiresAt.After(time.Now()) {
+				s.expireUploadSession(ctx, session)
+				continue
+			}
+			if session.ReceivedSize != session.ExpectedSize {
+				session.ReceivedSize = session.ExpectedSize
+			}
+			return session, true, nil
+		default:
+			if !session.ExpiresAt.After(time.Now()) {
+				s.expireUploadSession(ctx, session)
+				continue
+			}
+			if _, err := s.resolveUploadTarget(ctx, params); err != nil {
+				// The remote side changed while the transfer was paused; fall
+				// through so the fresh prepare reports the same conflict.
+				return nil, false, err
+			}
+			received, sizeErr := s.storage.PartialSize(ctx, uploadPartialKey(session))
+			if sizeErr != nil {
+				return nil, false, fmt.Errorf("read upload progress: %w", sizeErr)
+			}
+			session.ReceivedSize = received
+			return session, true, nil
+		}
+	}
+	return nil, false, nil
+}
+
+func uploadPartialKey(session *model.UploadSession) string {
+	return fmt.Sprintf("%d/%d", session.OwnerID, session.ID)
+}
+
+// resetUploadProgress returns the session to a writable state after a cancelled
+// or incomplete attempt while keeping the bytes stored so far.
+func (s *Service) resetUploadProgress(ctx context.Context, session *model.UploadSession, received uint64) {
+	_, _ = s.uploadSessions.Update(ctx, &model.UploadSessionFilter{
+		ID: db.Eq(session.ID), OwnerID: db.Eq(session.OwnerID), Status: db.Eq(model.UploadStatusUploading),
+	}, map[string]any{"status": model.UploadStatusInitiated, "received_size": received})
+}
+
+func (s *Service) expireUploadSession(ctx context.Context, session *model.UploadSession) {
+	_, _ = s.uploadSessions.Update(ctx, &model.UploadSessionFilter{
+		ID: db.Eq(session.ID), OwnerID: db.Eq(session.OwnerID), Status: db.Eq(session.Status),
+	}, map[string]any{"status": model.UploadStatusExpired})
+	_ = s.storage.DeletePartial(context.WithoutCancel(ctx), uploadPartialKey(session))
+}
+
+func (s *Service) lockUploadSession(uploadID int64) func() {
+	if uploadID <= 0 {
+		return func() {}
+	}
+	value, _ := s.uploadLocks.LoadOrStore(uploadID, &sync.Mutex{})
+	mutex, ok := value.(*sync.Mutex)
+	if !ok {
+		return func() {}
+	}
+	mutex.Lock()
+	return mutex.Unlock
+}
+
+func copyUploadContent(ctx context.Context, destination io.Writer, source io.Reader) (int64, error) {
+	buffer := make([]byte, 128*1024)
+	var written int64
+	for {
+		if err := ctx.Err(); err != nil {
+			return written, err
+		}
+		read, readErr := source.Read(buffer)
+		if read > 0 {
+			count, writeErr := destination.Write(buffer[:read])
+			written += int64(count)
+			if writeErr != nil {
+				return written, writeErr
+			}
+			if count != read {
+				return written, io.ErrShortWrite
+			}
+		}
+		if readErr != nil {
+			if errors.Is(readErr, io.EOF) {
+				return written, nil
+			}
+			return written, readErr
+		}
+	}
 }
 
 func (s *Service) CompleteUpload(ctx context.Context, ownerID, uploadID int64) (model.Entry, error) {
@@ -349,6 +534,10 @@ func (s *Service) AbortUpload(ctx context.Context, ownerID, uploadID int64) erro
 }
 
 func (s *Service) cleanupAbortedUpload(ctx context.Context, session *model.UploadSession) error {
+	// Drop any resumable buffer left behind by a paused transfer. The buffer key
+	// does not depend on whether content was already committed, and deleting a
+	// missing buffer is a no-op.
+	_ = s.storage.DeletePartial(context.WithoutCancel(ctx), uploadPartialKey(session))
 	if session.StorageCreated && session.TemporaryKey != "" {
 		_, err := s.blobs.FindOne(ctx, &model.BlobFilter{
 			StorageBackend: db.Eq(session.StorageBackend),
@@ -535,9 +724,9 @@ func (s *Service) findUploadSession(ctx context.Context, ownerID, uploadID int64
 
 func (s *Service) ensureUploadActive(ctx context.Context, session *model.UploadSession) error {
 	if !session.ExpiresAt.After(time.Now()) {
-		_, _ = s.uploadSessions.Update(ctx, &model.UploadSessionFilter{
-			ID: db.Eq(session.ID), OwnerID: db.Eq(session.OwnerID), Status: db.Eq(session.Status),
-		}, map[string]any{"status": model.UploadStatusExpired})
+		// Route through the single expiry helper so an expired session also drops
+		// its resumable buffer instead of leaking it in storage.
+		s.expireUploadSession(ctx, session)
 		return drive.ErrUploadExpired
 	}
 	return nil

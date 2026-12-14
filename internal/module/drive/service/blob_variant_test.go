@@ -182,6 +182,22 @@ func (s *variantStorage) Delete(_ context.Context, key string) error {
 	return nil
 }
 
+func (s *variantStorage) PartialSize(context.Context, string) (uint64, error) {
+	return 0, nil
+}
+
+func (s *variantStorage) OpenPartial(context.Context, string, uint64) (storage.PartialWriter, error) {
+	return nil, storage.ErrPartialNotFound
+}
+
+func (s *variantStorage) CommitPartial(context.Context, string) (storage.StoredObject, error) {
+	return storage.StoredObject{}, storage.ErrPartialNotFound
+}
+
+func (s *variantStorage) DeletePartial(context.Context, string) error {
+	return nil
+}
+
 func (s *variantStorage) Open(_ context.Context, key string) (storage.ReadSeekCloser, error) {
 	content, ok := s.objects[key]
 	if !ok {
