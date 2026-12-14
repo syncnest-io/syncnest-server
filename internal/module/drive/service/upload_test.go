@@ -1,18 +1,22 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"errors"
 	"io"
+	"log"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/golang/mock/gomock"
+	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
@@ -531,6 +535,39 @@ func TestUploadContentRejectsOffsetAheadOfBuffer(t *testing.T) {
 	err := service.UploadContent(context.Background(), 7, 99, 5, strings.NewReader("ignored"))
 	if !errors.Is(err, drive.ErrUploadOffset) {
 		t.Fatalf("UploadContent() error = %v", err)
+	}
+}
+
+func TestResumableUploadSessionOrdersNewestFirst(t *testing.T) {
+	var output bytes.Buffer
+	conn, err := gorm.Open(mysql.New(mysql.Config{
+		DSN:                       "gorm:gorm@tcp(localhost:9910)/gorm?charset=utf8&parseTime=True&loc=Local",
+		SkipInitializeWithVersion: true,
+	}), &gorm.Config{
+		DryRun:               true,
+		DisableAutomaticPing: true,
+		Logger: logger.New(log.New(&output, "", 0), logger.Config{
+			LogLevel: logger.Info,
+		}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := &Service{
+		uploadSessions: db.NewBaseDAO[model.UploadSession, model.UploadSessionFilter](conn),
+	}
+	_, ok, err := service.resumableUploadSession(context.Background(), model.PrepareUploadParams{
+		OwnerID: 7, FolderID: 50, ParentID: 12, Name: "notes.txt", ExpectedSize: 5,
+		ExpectedChecksum: checksumOf("notes"),
+	})
+	if err != nil {
+		t.Fatalf("resumableUploadSession() error = %v", err)
+	}
+	if ok {
+		t.Fatal("dry-run query unexpectedly returned a session")
+	}
+	if query := output.String(); !strings.Contains(query, "ORDER BY `id` DESC") {
+		t.Fatalf("query log = %q, want descending id order", query)
 	}
 }
 
