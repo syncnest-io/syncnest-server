@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Activity, Gauge, LayoutDashboard, LogOut, Settings, UsersRound } from '@lucide/vue'
+import { Activity, Gauge, LayoutDashboard, LogOut, Settings, SlidersHorizontal, UsersRound } from '@lucide/vue'
 import { useAuthStore } from '../../stores/auth'
 import { useNavigationStore } from '../../stores/navigation'
 import { userInitials } from '../../utils/user'
@@ -28,6 +28,7 @@ async function logout() {
       <RouterLink class="nav-item" active-class="nav-item-active" :to="{ name: 'transfers' }"><Activity :size="18" />传输活动<span v-if="navigation.metrics.activeTransfers" class="nav-count">{{ navigation.metrics.activeTransfers }}</span></RouterLink>
       <span class="nav-label nav-label-spaced">系统</span>
       <RouterLink class="nav-item" active-class="nav-item-active" :to="{ name: 'service-status' }"><Gauge :size="18" />服务状态</RouterLink>
+      <RouterLink class="nav-item" active-class="nav-item-active" :to="{ name: 'policy' }"><SlidersHorizontal :size="18" />策略设置</RouterLink>
       <RouterLink class="nav-item" active-class="nav-item-active" :to="{ name: 'settings' }"><Settings :size="18" />设置</RouterLink>
     </nav>
     <div class="sidebar-user">

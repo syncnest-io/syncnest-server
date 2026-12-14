@@ -314,16 +314,20 @@
 
 .transfer-pagination {
   min-height: 58px;
-  display: grid;
-  grid-template-columns: minmax(120px, 1fr) auto minmax(230px, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  gap: 10px 18px;
   padding: 10px 20px;
   color: #737e79;
   border-top: 1px solid #e4e8e6;
   background: #fbfcfb;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+
+.transfer-pagination > span:first-child {
+  margin-right: auto;
 }
 
 .transfer-page-size,
@@ -442,11 +446,12 @@
   .transfer-row > span:last-child::before { content: "状态"; }
 
   .transfer-pagination {
-    grid-template-columns: 1fr auto;
+    row-gap: 12px;
   }
 
   .transfer-page-controls {
-    grid-column: 1 / -1;
+    order: 3;
+    width: 100%;
     justify-content: center;
   }
 }
@@ -482,12 +487,16 @@
   }
 
   .transfer-pagination {
-    grid-template-columns: 1fr;
-    justify-items: center;
+    flex-direction: column;
+    align-items: center;
   }
 
-  .transfer-page-controls {
-    grid-column: auto;
+  .transfer-pagination > span:first-child {
+    margin-right: 0;
+  }
+
+  .transfer-page-size {
+    order: 4;
   }
 }
 

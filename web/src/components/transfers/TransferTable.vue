@@ -40,6 +40,13 @@ const lastVisible = computed(() => Math.min(props.page * props.pageSize, props.f
       </div>
       <footer class="transfer-pagination">
         <span>显示 {{ firstVisible }}-{{ lastVisible }} / {{ filteredTotal }}</span>
+        <nav class="transfer-page-controls" aria-label="最近活动分页">
+          <button type="button" :disabled="page === 1" title="第一页" aria-label="第一页" @click="emit('update:page', 1)"><ChevronsLeft :size="16" /></button>
+          <button type="button" :disabled="page === 1" title="上一页" aria-label="上一页" @click="emit('update:page', page - 1)"><ChevronLeft :size="16" /></button>
+          <span>第 {{ page }} / {{ totalPages }} 页</span>
+          <button type="button" :disabled="page === totalPages" title="下一页" aria-label="下一页" @click="emit('update:page', page + 1)"><ChevronRight :size="16" /></button>
+          <button type="button" :disabled="page === totalPages" title="最后一页" aria-label="最后一页" @click="emit('update:page', totalPages)"><ChevronsRight :size="16" /></button>
+        </nav>
         <div class="transfer-page-size">
           <label for="transfer-page-size">每页</label>
           <select id="transfer-page-size" :value="pageSize" @change="emit('update:page-size', Number(($event.target as HTMLSelectElement).value))">
@@ -48,13 +55,6 @@ const lastVisible = computed(() => Math.min(props.page * props.pageSize, props.f
             <option :value="50">50 条</option>
           </select>
         </div>
-        <nav class="transfer-page-controls" aria-label="最近活动分页">
-          <button type="button" :disabled="page === 1" title="第一页" aria-label="第一页" @click="emit('update:page', 1)"><ChevronsLeft :size="16" /></button>
-          <button type="button" :disabled="page === 1" title="上一页" aria-label="上一页" @click="emit('update:page', page - 1)"><ChevronLeft :size="16" /></button>
-          <span>第 {{ page }} / {{ totalPages }} 页</span>
-          <button type="button" :disabled="page === totalPages" title="下一页" aria-label="下一页" @click="emit('update:page', page + 1)"><ChevronRight :size="16" /></button>
-          <button type="button" :disabled="page === totalPages" title="最后一页" aria-label="最后一页" @click="emit('update:page', totalPages)"><ChevronsRight :size="16" /></button>
-        </nav>
       </footer>
     </template>
   </section>
