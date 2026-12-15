@@ -14,7 +14,11 @@ port = 8081
 jwt_secret = "change-this-development-jwt-secret-32bytes"
 
 [database]
-dsn = "root:syncnest@tcp(127.0.0.1:3306)/syncnest?charset=utf8mb4&parseTime=True&loc=Local"
+host = "127.0.0.1"
+port = 3306
+username = "root"
+password = "syncnest"
+name = "syncnest"
 max_idle_conns = 10
 max_open_conns = 100
 conn_max_lifetime = "1h"

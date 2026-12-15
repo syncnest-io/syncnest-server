@@ -19,7 +19,7 @@ type DatabaseClient struct {
 func NewDatabaseClient(i do.Injector) (*DatabaseClient, error) {
 	cfg := do.MustInvoke[Config](i)
 	dialector := mysql.New(mysql.Config{
-		DSN:                       cfg.Database.DSN,
+		DSN:                       cfg.Database.DSN(),
 		SkipInitializeWithVersion: true,
 	})
 	return newDatabaseClient(cfg.Database, dialector)

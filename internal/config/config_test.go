@@ -1,11 +1,15 @@
 package config
 
 import (
+	"bytes"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/go-sql-driver/mysql"
 )
 
 func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
@@ -16,7 +20,11 @@ func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
 	t.Setenv("SYNCNEST_SERVER_SHUTDOWN_TIMEOUT", "3s")
 	t.Setenv("SYNCNEST_LOG_LEVEL", "debug")
 	t.Setenv("SYNCNEST_AUTH_JWT_SECRET", "environment-jwt-secret-at-least-32-bytes")
-	t.Setenv("SYNCNEST_DATABASE_DSN", "syncnest:secret@tcp(database.internal:3306)/syncnest?parseTime=True")
+	t.Setenv("SYNCNEST_DATABASE_HOST", "database.internal")
+	t.Setenv("SYNCNEST_DATABASE_PORT", "3307")
+	t.Setenv("SYNCNEST_DATABASE_USERNAME", "syncnest")
+	t.Setenv("SYNCNEST_DATABASE_PASSWORD", "secret")
+	t.Setenv("SYNCNEST_DATABASE_NAME", "syncnest")
 	t.Setenv("SYNCNEST_DATABASE_MAX_IDLE_CONNS", "4")
 	t.Setenv("SYNCNEST_DATABASE_MAX_OPEN_CONNS", "20")
 	t.Setenv("SYNCNEST_DATABASE_CONN_MAX_LIFETIME", "30m")
@@ -45,6 +53,11 @@ func TestLoadAppliesEnvironmentOverrides(t *testing.T) {
 	}
 	if cfg.Auth.JWTSecret != "environment-jwt-secret-at-least-32-bytes" {
 		t.Fatalf("Auth = %#v", cfg.Auth)
+	}
+	if cfg.Database.Host != "database.internal" || cfg.Database.Port != 3307 ||
+		cfg.Database.Username != "syncnest" || cfg.Database.Password != "secret" ||
+		cfg.Database.Name != "syncnest" {
+		t.Fatalf("Database connection = %#v", cfg.Database)
 	}
 	if cfg.Database.MaxIdleConns != 4 || cfg.Database.MaxOpenConns != 20 || cfg.Database.ConnMaxLifetimeDuration != 30*time.Minute {
 		t.Fatalf("Database = %#v", cfg.Database)
@@ -132,6 +145,56 @@ func TestValidateRejectsSharedAddress(t *testing.T) {
 	}
 }
 
+func TestConfigLogRedactsSecrets(t *testing.T) {
+	cfg := Config{
+		Admin:    Endpoint{Host: "127.0.0.1", Port: 8080},
+		Auth:     Auth{JWTSecret: "log-redaction-jwt-secret-at-least-32-bytes"},
+		Database: Database{Host: "database.internal", Port: 3306, Username: "syncnest", Password: "db-password", Name: "syncnest"},
+		Redis:    Redis{Addr: "redis.internal:6380", Username: "syncnest", Password: "redis-password", DB: 3},
+	}
+	var output bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&output, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	logger.Debug("config info", "config", cfg)
+
+	logged := output.String()
+	for _, secret := range []string{"log-redaction-jwt-secret-at-least-32-bytes", "db-password", "redis-password"} {
+		if strings.Contains(logged, secret) {
+			t.Fatalf("log output contains secret %q: %s", secret, logged)
+		}
+	}
+	for _, expected := range []string{"127.0.0.1", "database.internal", "redis.internal:6380"} {
+		if !strings.Contains(logged, expected) {
+			t.Fatalf("log output missing %q: %s", expected, logged)
+		}
+	}
+}
+
+func TestDatabaseDSN(t *testing.T) {
+	database := Database{
+		Host:     "database.internal",
+		Port:     3306,
+		Username: "syncnest",
+		Password: "p@ss/word",
+		Name:     "syncnest",
+	}
+	parsed, err := mysql.ParseDSN(database.DSN())
+	if err != nil {
+		t.Fatalf("ParseDSN() error = %v", err)
+	}
+	if parsed.User != database.Username || parsed.Passwd != database.Password {
+		t.Fatalf("credentials = %q/%q, want %q/%q", parsed.User, parsed.Passwd, database.Username, database.Password)
+	}
+	if parsed.Addr != "database.internal:3306" || parsed.DBName != database.Name {
+		t.Fatalf("addr/db = %q/%q", parsed.Addr, parsed.DBName)
+	}
+	if !parsed.ParseTime || parsed.Loc != time.Local {
+		t.Fatalf("parseTime = %v, loc = %v", parsed.ParseTime, parsed.Loc)
+	}
+	if parsed.Params["charset"] != "utf8mb4" {
+		t.Fatalf("charset = %q, want utf8mb4", parsed.Params["charset"])
+	}
+}
+
 func writeTestConfig(t *testing.T) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "config.toml")
@@ -151,7 +214,11 @@ port = 8081
 jwt_secret = "test-jwt-secret-at-least-32-bytes"
 
 [database]
-dsn = "syncnest:secret@tcp(127.0.0.1:3306)/syncnest?parseTime=True"
+host = "127.0.0.1"
+port = 3306
+username = "syncnest"
+password = "secret"
+name = "syncnest"
 max_idle_conns = 5
 max_open_conns = 20
 conn_max_lifetime = "1h"

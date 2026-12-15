@@ -16,7 +16,11 @@ services:
     command: [ "serve", "--config", "/etc/syncnest/config.toml" ]
     environment:
       SYNCNEST_AUTH_JWT_SECRET: ${SYNCNEST_AUTH_JWT_SECRET:-local-development-jwt-secret-change-me}
-      SYNCNEST_DATABASE_DSN: syncnest:${SYNCNEST_MYSQL_PASSWORD:-syncnest}@tcp(mysql:3306)/syncnest?charset=utf8mb4&parseTime=True&loc=Local
+      SYNCNEST_DATABASE_HOST: mysql
+      SYNCNEST_DATABASE_PORT: "3306"
+      SYNCNEST_DATABASE_USERNAME: syncnest
+      SYNCNEST_DATABASE_PASSWORD: ${SYNCNEST_MYSQL_PASSWORD:-syncnest}
+      SYNCNEST_DATABASE_NAME: syncnest
       SYNCNEST_REDIS_ADDR: redis:6379
       SYNCNEST_STORAGE_PATH: /var/lib/syncnest/storage
       SYNCNEST_WEB_STATIC_DIR: /usr/share/syncnest/web 

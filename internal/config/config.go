@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/caarlos0/env/v8"
+	"github.com/go-sql-driver/mysql"
 	"github.com/pelletier/go-toml/v2"
 	"github.com/samber/do/v2"
 	"github.com/subosito/gotenv"
@@ -52,22 +53,40 @@ type Server struct {
 }
 
 type Auth struct {
-	JWTSecret string `toml:"jwt_secret" env:"JWT_SECRET"`
+	JWTSecret string `toml:"jwt_secret" env:"JWT_SECRET" json:"-"`
 }
 
 type Redis struct {
 	Addr     string `toml:"addr" env:"ADDR"`
 	Username string `toml:"username" env:"USERNAME"`
-	Password string `toml:"password" env:"PASSWORD"`
+	Password string `toml:"password" env:"PASSWORD" json:"-"`
 	DB       int    `toml:"db" env:"DB"`
 }
 
 type Database struct {
-	DSN                     string        `toml:"dsn" env:"DSN"`
+	Host                    string        `toml:"host" env:"HOST"`
+	Port                    int           `toml:"port" env:"PORT"`
+	Username                string        `toml:"username" env:"USERNAME"`
+	Password                string        `toml:"password" env:"PASSWORD" json:"-"`
+	Name                    string        `toml:"name" env:"NAME"`
 	MaxIdleConns            int           `toml:"max_idle_conns" env:"MAX_IDLE_CONNS"`
 	MaxOpenConns            int           `toml:"max_open_conns" env:"MAX_OPEN_CONNS"`
 	ConnMaxLifetime         string        `toml:"conn_max_lifetime" env:"CONN_MAX_LIFETIME"`
 	ConnMaxLifetimeDuration time.Duration `toml:"-"`
+}
+
+// DSN builds the MySQL connection string from the configured fields.
+func (d Database) DSN() string {
+	dsn := mysql.NewConfig()
+	dsn.User = d.Username
+	dsn.Passwd = d.Password
+	dsn.Net = "tcp"
+	dsn.Addr = net.JoinHostPort(d.Host, strconv.Itoa(d.Port))
+	dsn.DBName = d.Name
+	dsn.ParseTime = true
+	dsn.Loc = time.Local
+	dsn.Params = map[string]string{"charset": "utf8mb4"}
+	return dsn.FormatDSN()
 }
 
 type Storage struct {
@@ -177,8 +196,17 @@ func (c Config) Validate() error {
 	if len(c.Auth.JWTSecret) < 32 {
 		return errors.New("auth.jwt_secret must be at least 32 bytes")
 	}
-	if strings.TrimSpace(c.Database.DSN) == "" {
-		return errors.New("database.dsn is required")
+	if strings.TrimSpace(c.Database.Host) == "" {
+		return errors.New("database.host is required")
+	}
+	if c.Database.Port < 1 || c.Database.Port > 65535 {
+		return errors.New("database.port must be between 1 and 65535")
+	}
+	if strings.TrimSpace(c.Database.Username) == "" {
+		return errors.New("database.username is required")
+	}
+	if strings.TrimSpace(c.Database.Name) == "" {
+		return errors.New("database.name is required")
 	}
 	if c.Database.MaxIdleConns < 0 {
 		return errors.New("database.max_idle_conns must not be negative")
