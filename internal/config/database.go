@@ -46,12 +46,6 @@ func newDatabaseClient(cfg Database, dialector gorm.Dialector) (*DatabaseClient,
 	sqlDB.SetMaxOpenConns(cfg.MaxOpenConns)
 	sqlDB.SetConnMaxLifetime(cfg.ConnMaxLifetimeDuration)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err := sqlDB.PingContext(ctx); err != nil {
-		_ = sqlDB.Close()
-		return nil, fmt.Errorf("connect to database: %w", err)
-	}
 	return &DatabaseClient{DB: dbConn, sqlDB: sqlDB}, nil
 }
 
