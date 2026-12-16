@@ -292,10 +292,70 @@ func (s *Service) ListEntryChanges(ctx context.Context, request *desktopv1.ListE
 			Sequence: uint64(change.ID), EntryId: strconv.FormatInt(change.EntryID, 10),
 			RelativePath: change.RelativePath, Kind: string(change.Kind),
 			EntryKind: string(change.EntryKind), Revision: change.Revision,
-			ChangedAt: timestamppb.New(change.ChangedAt),
+			ChangedAt:            timestamppb.New(change.ChangedAt),
+			PreviousRelativePath: change.PreviousRelativePath,
 		})
 	}
 	return response, nil
+}
+
+func (s *Service) GetEntryChangeCursor(ctx context.Context, request *desktopv1.GetEntryChangeCursorRequest) (*desktopv1.GetEntryChangeCursorResponse, error) {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	folderID, err := parseID(request.GetFolderId())
+	if err != nil || folderID == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder ID")
+	}
+	sequence, err := s.drive.LatestEntryChangeCursor(ctx, currentUser.ID, folderID)
+	if errors.Is(err, drive.ErrFolderNotFound) {
+		return nil, connect.NewError(connect.CodeNotFound, "folder not found")
+	}
+	if errors.Is(err, drive.ErrInvalidFolder) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "entry cursor lookup failed")
+	}
+	return &desktopv1.GetEntryChangeCursorResponse{Sequence: sequence}, nil
+}
+
+func (s *Service) MoveEntry(ctx context.Context, request *desktopv1.MoveEntryRequest) (*desktopv1.MoveEntryResponse, error) {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	folderID, folderErr := parseID(request.GetFolderId())
+	entryID, entryErr := parseID(request.GetEntryId())
+	parentID, parentErr := parseID(request.GetParentId())
+	if folderErr != nil || entryErr != nil || parentErr != nil ||
+		folderID == 0 || entryID == 0 || parentID < 0 || request.GetExpectedRevision() == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder, entry, parent, or revision")
+	}
+	entry, err := s.drive.MoveEntry(ctx, drivemodel.MoveEntryParams{
+		OwnerID: currentUser.ID, FolderID: folderID, EntryID: entryID,
+		ExpectedRevision: request.GetExpectedRevision(), ParentID: parentID, Name: request.GetName(),
+	})
+	switch {
+	case errors.Is(err, drive.ErrEntryNotFound), errors.Is(err, drive.ErrDirectoryNotFound), errors.Is(err, drive.ErrFolderNotFound):
+		return nil, connect.NewError(connect.CodeNotFound, "entry not found")
+	case errors.Is(err, drive.ErrEntryExists):
+		return nil, connect.NewError(connect.CodeAlreadyExists, "destination name already exists")
+	case errors.Is(err, drive.ErrRevisionConflict):
+		return nil, connect.NewError(connect.CodeAborted, "entry revision changed")
+	case errors.Is(err, drive.ErrInvalidFolder):
+		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
+	case err != nil:
+		return nil, connect.NewError(connect.CodeInternal, "entry move failed")
+	}
+	return &desktopv1.MoveEntryResponse{Entry: entryToProto(entry)}, nil
 }
 
 func (s *Service) DeleteEntry(ctx context.Context, request *desktopv1.DeleteEntryRequest) (*desktopv1.DeleteEntryResponse, error) {

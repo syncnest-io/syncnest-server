@@ -603,8 +603,17 @@ func (s *Service) commitUploadEntry(ctx context.Context, params model.PrepareUpl
 	if !params.ClientUpdatedAt.IsZero() {
 		entry.ClientUpdatedAt = sql.NullTime{Time: params.ClientUpdatedAt, Valid: true}
 	}
+	relativePath, err := s.entryRelativePath(ctx, params.OwnerID, params.FolderID, &entry)
+	if err != nil {
+		return model.Entry{}, err
+	}
 	if existing == nil {
-		if err := s.entries.Create(ctx, &entry); err != nil {
+		change := &model.EntryChange{
+			RelativePath: relativePath,
+			Kind:         model.EntryChangeKindCreated,
+			ChangedAt:    time.Now().UTC(),
+		}
+		if err := s.entries.CreateWithChange(ctx, &entry, change); err != nil {
 			return model.Entry{}, fmt.Errorf("create drive entry: %w", err)
 		}
 		return entry, nil
@@ -615,7 +624,17 @@ func (s *Service) commitUploadEntry(ctx context.Context, params model.PrepareUpl
 		clientUpdatedAt = params.ClientUpdatedAt
 	}
 	nextRevision := existing.Revision + 1
-	updated, err := s.entries.Update(ctx, &model.EntryFilter{
+	change := &model.EntryChange{
+		OwnerID:      params.OwnerID,
+		FolderID:     params.FolderID,
+		EntryID:      existing.ID,
+		EntryKind:    model.EntryKindFile,
+		Revision:     nextRevision,
+		RelativePath: relativePath,
+		Kind:         model.EntryChangeKindUpdated,
+		ChangedAt:    time.Now().UTC(),
+	}
+	updated, err := s.entries.UpdateWithChange(ctx, &model.EntryFilter{
 		ID:       db.Eq(existing.ID),
 		OwnerID:  db.Eq(params.OwnerID),
 		FolderID: db.Eq(params.FolderID),
@@ -628,7 +647,7 @@ func (s *Service) commitUploadEntry(ctx context.Context, params model.PrepareUpl
 		"media_type":        params.MediaType,
 		"revision":          nextRevision,
 		"client_updated_at": clientUpdatedAt,
-	})
+	}, change)
 	if err != nil {
 		return model.Entry{}, fmt.Errorf("update drive entry: %w", err)
 	}

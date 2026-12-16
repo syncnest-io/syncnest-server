@@ -39,9 +39,11 @@ type Service interface {
 	RenameFolder(ctx context.Context, ownerID, folderID int64, name string, expectedRevision uint64) (model.Folder, error)
 	AddDirectory(ctx context.Context, params model.AddDirectoryParams) (model.Entry, error)
 	DeleteEntry(ctx context.Context, ownerID, folderID, entryID int64, expectedRevision uint64) error
+	MoveEntry(ctx context.Context, params model.MoveEntryParams) (model.Entry, error)
 	DeleteFolder(ctx context.Context, ownerID, folderID int64, expectedRevision uint64) error
 	ListDirectory(ctx context.Context, ownerID, folderID int64, relativePath string) ([]model.Entry, error)
 	ListEntryChanges(ctx context.Context, ownerID, folderID int64, afterSequence uint64, pageSize uint32) (model.EntryChangesPage, error)
+	LatestEntryChangeCursor(ctx context.Context, ownerID, folderID int64) (uint64, error)
 	ResolveDownload(ctx context.Context, ownerID, folderID int64, relativePath string) (model.Entry, error)
 	OpenDownload(ctx context.Context, ownerID, entryID int64, revision uint64) (model.Entry, ReadSeekCloser, error)
 	PutBlobVariant(ctx context.Context, ownerID int64, params model.PutBlobVariantParams) (model.BlobVariant, error)

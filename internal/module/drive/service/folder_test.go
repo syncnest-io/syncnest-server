@@ -96,14 +96,22 @@ func TestAddDirectoryCreatesEntryWithinFolder(t *testing.T) {
 	entries := drive.NewMockEntryDAO(controller)
 	service := &Service{folders: folders, entries: entries}
 	folders.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Folder{Model: db.Model{ID: 50}, OwnerID: 7}, nil)
-	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, filter *model.EntryFilter, _ ...db.Option) (*model.Entry, error) {
-		if filter.ID.Args[0] != int64(12) || filter.FolderID.Args[0] != int64(50) {
-			t.Fatalf("parent filter = %#v", filter)
+	gomock.InOrder(
+		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, filter *model.EntryFilter, _ ...db.Option) (*model.Entry, error) {
+			if filter.ID.Args[0] != int64(12) || filter.FolderID.Args[0] != int64(50) {
+				t.Fatalf("parent filter = %#v", filter)
+			}
+			return &model.Entry{FolderID: 50, Name: "Projects", Kind: model.EntryKindDirectory}, nil
+		}),
+		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound),
+		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(
+			&model.Entry{FolderID: 50, Name: "Projects", Kind: model.EntryKindDirectory}, nil,
+		),
+	)
+	entries.EXPECT().CreateWithChange(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, entry *model.Entry, change *model.EntryChange) error {
+		if change.Kind != model.EntryChangeKindCreated || change.RelativePath != "Projects/Design" {
+			t.Fatalf("change = %#v", change)
 		}
-		return &model.Entry{FolderID: 50, Kind: model.EntryKindDirectory}, nil
-	})
-	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(nil, gorm.ErrRecordNotFound)
-	entries.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, entry *model.Entry, _ ...db.Option) error {
 		entry.ID = 30
 		return nil
 	})

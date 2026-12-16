@@ -410,6 +410,20 @@ func (mr *MockEntryDAOMockRecorder) Create(ctx, m interface{}, opts ...interface
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockEntryDAO)(nil).Create), varargs...)
 }
 
+// CreateWithChange mocks base method.
+func (m *MockEntryDAO) CreateWithChange(ctx context.Context, entry *model.Entry, change *model.EntryChange) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateWithChange", ctx, entry, change)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CreateWithChange indicates an expected call of CreateWithChange.
+func (mr *MockEntryDAOMockRecorder) CreateWithChange(ctx, entry, change interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateWithChange", reflect.TypeOf((*MockEntryDAO)(nil).CreateWithChange), ctx, entry, change)
+}
+
 // Delete mocks base method.
 func (m *MockEntryDAO) Delete(ctx context.Context, filter *model.EntryFilter) (int64, error) {
 	m.ctrl.T.Helper()
@@ -509,6 +523,21 @@ func (mr *MockEntryDAOMockRecorder) FindOneByID(ctx, id interface{}) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindOneByID", reflect.TypeOf((*MockEntryDAO)(nil).FindOneByID), ctx, id)
 }
 
+// MoveWithChange mocks base method.
+func (m *MockEntryDAO) MoveWithChange(ctx context.Context, ownerID, folderID, entryID int64, expectedRevision uint64, newParentID int64, newName string, change *model.EntryChange) (model.Entry, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "MoveWithChange", ctx, ownerID, folderID, entryID, expectedRevision, newParentID, newName, change)
+	ret0, _ := ret[0].(model.Entry)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// MoveWithChange indicates an expected call of MoveWithChange.
+func (mr *MockEntryDAOMockRecorder) MoveWithChange(ctx, ownerID, folderID, entryID, expectedRevision, newParentID, newName, change interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MoveWithChange", reflect.TypeOf((*MockEntryDAO)(nil).MoveWithChange), ctx, ownerID, folderID, entryID, expectedRevision, newParentID, newName, change)
+}
+
 // Update mocks base method.
 func (m *MockEntryDAO) Update(ctx context.Context, filter *model.EntryFilter, update map[string]any) (int64, error) {
 	m.ctrl.T.Helper()
@@ -536,6 +565,21 @@ func (m_2 *MockEntryDAO) UpdateOne(ctx context.Context, m *model.Entry, update m
 func (mr *MockEntryDAOMockRecorder) UpdateOne(ctx, m, update interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOne", reflect.TypeOf((*MockEntryDAO)(nil).UpdateOne), ctx, m, update)
+}
+
+// UpdateWithChange mocks base method.
+func (m *MockEntryDAO) UpdateWithChange(ctx context.Context, filter *model.EntryFilter, update map[string]any, change *model.EntryChange) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateWithChange", ctx, filter, update, change)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateWithChange indicates an expected call of UpdateWithChange.
+func (mr *MockEntryDAOMockRecorder) UpdateWithChange(ctx, filter, update, change interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateWithChange", reflect.TypeOf((*MockEntryDAO)(nil).UpdateWithChange), ctx, filter, update, change)
 }
 
 // MockEntryChangeDAO is a mock of EntryChangeDAO interface.

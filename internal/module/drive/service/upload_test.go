@@ -87,7 +87,11 @@ func TestUploadLifecycleCreatesBlobAndEntry(t *testing.T) {
 			blob.ID = 11
 			return nil
 		}),
-		entries.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, entry *model.Entry, _ ...db.Option) error {
+		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Entry{FolderID: 50, Name: "Projects", Kind: model.EntryKindDirectory}, nil),
+		entries.EXPECT().CreateWithChange(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, entry *model.Entry, change *model.EntryChange) error {
+			if change.Kind != model.EntryChangeKindCreated || change.RelativePath != "Projects/notes.txt" {
+				t.Fatalf("change = %#v", change)
+			}
 			entry.ID = 22
 			return nil
 		}),
@@ -247,7 +251,11 @@ func TestCompleteUploadRecoversAfterSessionMarkerFailure(t *testing.T) {
 			created.ID = blob.ID
 			return nil
 		}),
-		entries.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, created *model.Entry, _ ...db.Option) error {
+		entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.Entry{FolderID: 50, Name: "Projects", Kind: model.EntryKindDirectory}, nil),
+		entries.EXPECT().CreateWithChange(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, created *model.Entry, change *model.EntryChange) error {
+			if change.Kind != model.EntryChangeKindCreated || change.RelativePath != "Projects/notes.txt" {
+				t.Fatalf("change = %#v", change)
+			}
 			created.ID = entry.ID
 			return nil
 		}),
@@ -269,6 +277,43 @@ func TestCompleteUploadRecoversAfterSessionMarkerFailure(t *testing.T) {
 	}
 	if recovered.ID != 22 || recovered.ContentHash != checksum {
 		t.Fatalf("recovered entry = %#v", recovered)
+	}
+}
+
+func TestCommitUploadEntryUpdatesExistingEntryWithUpdatedChange(t *testing.T) {
+	controller := gomock.NewController(t)
+	entries := drive.NewMockEntryDAO(controller)
+	service := &Service{entries: entries}
+	existing := &model.Entry{
+		Model: db.Model{ID: 22}, OwnerID: 7, FolderID: 50, ParentID: 12,
+		Name: "notes.txt", Kind: model.EntryKindFile, Revision: 2,
+	}
+
+	entries.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(
+		&model.Entry{FolderID: 50, Name: "Projects", Kind: model.EntryKindDirectory}, nil,
+	)
+	entries.EXPECT().UpdateWithChange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, filter *model.EntryFilter, update map[string]any, change *model.EntryChange) (int64, error) {
+			if change.Kind != model.EntryChangeKindUpdated || change.RelativePath != "Projects/notes.txt" {
+				t.Fatalf("change = %#v", change)
+			}
+			if update["revision"] != uint64(3) {
+				t.Fatalf("update = %#v", update)
+			}
+			return int64(1), nil
+		},
+	)
+
+	blob := &model.Blob{Model: db.Model{ID: 11}}
+	updated, err := service.commitUploadEntry(context.Background(), model.PrepareUploadParams{
+		OwnerID: 7, FolderID: 50, ParentID: 12, Name: "notes.txt",
+		ExpectedEntryID: 22, ExpectedRevision: 2,
+	}, existing, blob, storage.StoredObject{Size: 5, Checksum: checksumOf("notes")})
+	if err != nil {
+		t.Fatalf("commitUploadEntry() error = %v", err)
+	}
+	if updated.Revision != 3 || updated.BlobID != 11 {
+		t.Fatalf("updated = %#v", updated)
 	}
 }
 

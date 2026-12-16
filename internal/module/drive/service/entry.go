@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/syncnest-io/syncnest-server/internal/module/drive"
 	"github.com/syncnest-io/syncnest-server/internal/module/drive/model"
@@ -133,4 +134,98 @@ func (s *Service) entryRelativePath(ctx context.Context, ownerID, folderID int64
 		parentID = parent.ParentID
 	}
 	return path.Join(parts...), nil
+}
+
+// MoveEntry renames an entry or moves it below another directory while keeping
+// its stable entry identity. Paths of a moved directory's descendants change
+// implicitly because they are derived from the parent chain.
+func (s *Service) MoveEntry(ctx context.Context, params model.MoveEntryParams) (model.Entry, error) {
+	params.Name = strings.TrimSpace(params.Name)
+	if params.OwnerID <= 0 || params.FolderID <= 0 || params.EntryID <= 0 || params.ExpectedRevision == 0 {
+		return model.Entry{}, fmt.Errorf("%w: owner, folder, entry, and revision are required", drive.ErrInvalidFolder)
+	}
+	if params.ParentID < 0 {
+		return model.Entry{}, fmt.Errorf("%w: invalid parent", drive.ErrInvalidFolder)
+	}
+	if err := validateEntryName(params.Name, "entry", drive.ErrInvalidFolder); err != nil {
+		return model.Entry{}, err
+	}
+	if _, err := s.validateFolder(ctx, params.OwnerID, params.FolderID, drive.ErrFolderNotFound); err != nil {
+		return model.Entry{}, err
+	}
+	if _, err := s.validateParent(ctx, params.OwnerID, params.FolderID, params.ParentID, drive.ErrInvalidFolder); err != nil {
+		return model.Entry{}, err
+	}
+
+	entry, err := s.entries.FindOne(ctx, &model.EntryFilter{
+		ID:       db.Eq(params.EntryID),
+		OwnerID:  db.Eq(params.OwnerID),
+		FolderID: db.Eq(params.FolderID),
+	})
+	if db.IsRecordNotFound(err) {
+		return model.Entry{}, drive.ErrEntryNotFound
+	}
+	if err != nil {
+		return model.Entry{}, fmt.Errorf("find drive entry: %w", err)
+	}
+	if entry.Revision != params.ExpectedRevision {
+		return model.Entry{}, drive.ErrRevisionConflict
+	}
+	if entry.ParentID == params.ParentID && entry.Name == params.Name {
+		return *entry, nil
+	}
+	if err := s.validateMoveDestination(ctx, params.OwnerID, params.FolderID, entry.ID, params.ParentID); err != nil {
+		return model.Entry{}, err
+	}
+
+	previousPath, err := s.entryRelativePath(ctx, params.OwnerID, params.FolderID, entry)
+	if err != nil {
+		return model.Entry{}, err
+	}
+	target := model.Entry{Name: params.Name, ParentID: params.ParentID}
+	relativePath, err := s.entryRelativePath(ctx, params.OwnerID, params.FolderID, &target)
+	if err != nil {
+		return model.Entry{}, err
+	}
+
+	moved, err := s.entries.MoveWithChange(
+		ctx, params.OwnerID, params.FolderID, params.EntryID, params.ExpectedRevision,
+		params.ParentID, params.Name,
+		&model.EntryChange{
+			RelativePath:         relativePath,
+			PreviousRelativePath: previousPath,
+			Kind:                 model.EntryChangeKindMoved,
+			ChangedAt:            time.Now().UTC(),
+		},
+	)
+	if err != nil {
+		return model.Entry{}, fmt.Errorf("move drive entry: %w", err)
+	}
+	return moved, nil
+}
+
+// validateMoveDestination prevents moving a directory into itself or one of its
+// descendants, which would create an unreachable cycle.
+func (s *Service) validateMoveDestination(ctx context.Context, ownerID, folderID, entryID, parentID int64) error {
+	seen := map[int64]struct{}{}
+	for parentID != 0 {
+		if parentID == entryID {
+			return fmt.Errorf("%w: cannot move an entry into itself", drive.ErrInvalidFolder)
+		}
+		if _, exists := seen[parentID]; exists {
+			return fmt.Errorf("%w: directory cycle", drive.ErrInvalidFolder)
+		}
+		seen[parentID] = struct{}{}
+		parent, err := s.entries.FindOne(ctx, &model.EntryFilter{
+			ID: db.Eq(parentID), OwnerID: db.Eq(ownerID), FolderID: db.Eq(folderID),
+		})
+		if db.IsRecordNotFound(err) {
+			return fmt.Errorf("%w: parent directory does not exist", drive.ErrInvalidFolder)
+		}
+		if err != nil {
+			return fmt.Errorf("find move destination parent: %w", err)
+		}
+		parentID = parent.ParentID
+	}
+	return nil
 }

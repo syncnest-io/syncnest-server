@@ -124,7 +124,16 @@ func (s *Service) AddDirectory(ctx context.Context, params model.AddDirectoryPar
 	if !params.ClientUpdatedAt.IsZero() {
 		entry.ClientUpdatedAt = sql.NullTime{Time: params.ClientUpdatedAt, Valid: true}
 	}
-	if err := s.entries.Create(ctx, &entry); err != nil {
+	relativePath, err := s.entryRelativePath(ctx, params.OwnerID, params.FolderID, &entry)
+	if err != nil {
+		return model.Entry{}, err
+	}
+	change := &model.EntryChange{
+		RelativePath: relativePath,
+		Kind:         model.EntryChangeKindCreated,
+		ChangedAt:    time.Now().UTC(),
+	}
+	if err := s.entries.CreateWithChange(ctx, &entry, change); err != nil {
 		return model.Entry{}, fmt.Errorf("create directory entry: %w", err)
 	}
 	return entry, nil

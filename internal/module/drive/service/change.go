@@ -55,3 +55,25 @@ func (s *Service) ListEntryChanges(
 	}
 	return page, nil
 }
+
+// LatestEntryChangeCursor returns the newest visible change sequence for a
+// folder. Mounting clients use it after establishing a full baseline so their
+// first incremental request does not replay unrelated history.
+func (s *Service) LatestEntryChangeCursor(ctx context.Context, ownerID, folderID int64) (uint64, error) {
+	if ownerID <= 0 || folderID <= 0 {
+		return 0, fmt.Errorf("%w: owner and folder are required", drive.ErrInvalidFolder)
+	}
+	if _, err := s.validateFolder(ctx, ownerID, folderID, drive.ErrFolderNotFound); err != nil {
+		return 0, err
+	}
+	records, err := s.entryChanges.Find(ctx, &model.EntryChangeFilter{
+		OwnerID: db.Eq(ownerID), FolderID: db.Eq(folderID),
+	}, db.WithOrder("-id", []string{"id"}), db.WithPaging(1, 1))
+	if err != nil {
+		return 0, fmt.Errorf("find latest drive entry change: %w", err)
+	}
+	if len(records) == 0 {
+		return 0, nil
+	}
+	return uint64(records[0].ID), nil
+}

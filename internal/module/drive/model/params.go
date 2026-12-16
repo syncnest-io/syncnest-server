@@ -16,6 +16,15 @@ type AddDirectoryParams struct {
 	ClientUpdatedAt time.Time
 }
 
+type MoveEntryParams struct {
+	OwnerID          int64
+	FolderID         int64
+	EntryID          int64
+	ExpectedRevision uint64
+	ParentID         int64
+	Name             string
+}
+
 type PrepareUploadParams struct {
 	OwnerID             int64
 	FolderID            int64

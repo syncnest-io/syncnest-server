@@ -191,7 +191,7 @@ func TestDeleteEntryDeletesCurrentUsersRemoteEntry(t *testing.T) {
 	}
 }
 
-func TestListEntryChangesReturnsDeletionTombstones(t *testing.T) {
+func TestListEntryChangesReturnsCursorPageWithPreviousPath(t *testing.T) {
 	controller := gomock.NewController(t)
 	drives := drive.NewMockService(controller)
 	users := user.NewMockService(controller)
@@ -199,8 +199,9 @@ func TestListEntryChangesReturnsDeletionTombstones(t *testing.T) {
 	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
 	drives.EXPECT().ListEntryChanges(gomock.Any(), int64(7), int64(30), uint64(4), uint32(100)).Return(model.EntryChangesPage{
 		Changes: []model.EntryChange{{
-			Model: db.Model{ID: 5}, EntryID: 40, RelativePath: "notes.txt",
-			Kind: model.EntryChangeKindDeleted, EntryKind: model.EntryKindFile,
+			Model: db.Model{ID: 5}, EntryID: 40, RelativePath: "Projects/notes.txt",
+			PreviousRelativePath: "notes.txt",
+			Kind:                 model.EntryChangeKindMoved, EntryKind: model.EntryKindFile,
 			Revision: 3, ChangedAt: changedAt,
 		}},
 		NextSequence: 5,
@@ -217,6 +218,8 @@ func TestListEntryChangesReturnsDeletionTombstones(t *testing.T) {
 	}
 	if len(response.GetChanges()) != 1 || response.GetNextSequence() != 5 ||
 		response.GetChanges()[0].GetEntryId() != "40" ||
+		response.GetChanges()[0].GetKind() != "moved" ||
+		response.GetChanges()[0].GetPreviousRelativePath() != "notes.txt" ||
 		!response.GetChanges()[0].GetChangedAt().AsTime().Equal(changedAt) {
 		t.Fatalf("ListEntryChanges() response = %#v", response)
 	}
