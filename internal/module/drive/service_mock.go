@@ -403,15 +403,15 @@ func (mr *MockServiceMockRecorder) ResolveDownload(ctx, ownerID, folderID, relat
 }
 
 // UploadContent mocks base method.
-func (m *MockService) UploadContent(ctx context.Context, ownerID, uploadID int64, offset uint64, content io.Reader) error {
+func (m *MockService) UploadContent(ctx context.Context, ownerID, uploadID int64, offset, end, total uint64, contentLength int64, content io.Reader) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UploadContent", ctx, ownerID, uploadID, offset, content)
+	ret := m.ctrl.Call(m, "UploadContent", ctx, ownerID, uploadID, offset, end, total, contentLength, content)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // UploadContent indicates an expected call of UploadContent.
-func (mr *MockServiceMockRecorder) UploadContent(ctx, ownerID, uploadID, offset, content interface{}) *gomock.Call {
+func (mr *MockServiceMockRecorder) UploadContent(ctx, ownerID, uploadID, offset, end, total, contentLength, content interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UploadContent", reflect.TypeOf((*MockService)(nil).UploadContent), ctx, ownerID, uploadID, offset, content)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UploadContent", reflect.TypeOf((*MockService)(nil).UploadContent), ctx, ownerID, uploadID, offset, end, total, contentLength, content)
 }

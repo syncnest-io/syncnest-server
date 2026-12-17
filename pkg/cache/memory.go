@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"container/list"
 	"context"
+	"strconv"
 	"sync"
 	"time"
 )
@@ -59,6 +60,33 @@ func (m *Memory) Set(ctx context.Context, key string, value []byte, ttl time.Dur
 		m.removeElement(m.recency.Back())
 	}
 	return nil
+}
+
+func (m *Memory) Increment(ctx context.Context, key string, ttl time.Duration) (int64, error) {
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if element, ok := m.entries[key]; ok {
+		entry, valid := m.get(key)
+		if valid {
+			value, err := strconv.ParseInt(string(entry.value), 10, 64)
+			if err != nil {
+				return 0, err
+			}
+			value++
+			entry.value = []byte(strconv.FormatInt(value, 10))
+			m.recency.MoveToFront(element)
+			return value, nil
+		}
+	}
+	entry := &memoryEntry{key: key, value: []byte("1"), expiresAt: expiresAt(m.currentTime(), ttl)}
+	m.entries[key] = m.recency.PushFront(entry)
+	if m.recency.Len() > m.capacity {
+		m.removeElement(m.recency.Back())
+	}
+	return 1, nil
 }
 
 func (m *Memory) Get(ctx context.Context, key string) ([]byte, error) {

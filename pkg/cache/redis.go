@@ -23,6 +23,13 @@ return 1`
 local current = redis.call("GET", KEYS[1])
 if not current or current ~= ARGV[1] then return 0 end
 return redis.call("DEL", KEYS[1])`
+	incrementLua = `
+local value = redis.call("INCR", KEYS[1])
+if value == 1 then
+  local ttl = tonumber(ARGV[1])
+  if ttl > 0 then redis.call("PEXPIRE", KEYS[1], ttl) end
+end
+return value`
 )
 
 type Redis struct {
@@ -37,6 +44,10 @@ func NewRedis(client redisclient.Cmdable) *Redis {
 
 func (r *Redis) Set(ctx context.Context, key string, value []byte, ttl time.Duration) error {
 	return r.client.Set(ctx, key, value, ttl).Err()
+}
+
+func (r *Redis) Increment(ctx context.Context, key string, ttl time.Duration) (int64, error) {
+	return r.client.Eval(ctx, incrementLua, []string{key}, ttlMilliseconds(ttl)).Int64()
 }
 
 func (r *Redis) Get(ctx context.Context, key string) ([]byte, error) {

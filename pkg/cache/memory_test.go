@@ -75,6 +75,20 @@ func TestMemoryCompareOperations(t *testing.T) {
 	}
 }
 
+func TestMemoryIncrementUsesAtomicFixedWindow(t *testing.T) {
+	ctx := context.Background()
+	store := NewMemory()
+	if count, err := store.Increment(ctx, "counter", time.Minute); err != nil || count != 1 {
+		t.Fatalf("Increment() first = %d, %v", count, err)
+	}
+	if count, err := store.Increment(ctx, "counter", time.Second); err != nil || count != 2 {
+		t.Fatalf("Increment() second = %d, %v", count, err)
+	}
+	if got, err := store.Get(ctx, "counter"); err != nil || string(got) != "2" {
+		t.Fatalf("Get(counter) = %q, %v", got, err)
+	}
+}
+
 func TestMemoryEvictsLeastRecentlyUsed(t *testing.T) {
 	ctx := context.Background()
 	store := NewMemoryWithCapacity(2)

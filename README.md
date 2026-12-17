@@ -128,6 +128,8 @@ Web 认证使用 `syncnest.admin.v1.AdminService` 的 ConnectRPC 方法：
 - `GetCurrentUser`
 - `Logout`
 
+登录接口内置了按对端 IP 和用户名的共享缓存限流，并记录失败凭据次数。连续失败达到阈值后，用户名会进入短暂冷却窗口，接口返回 `ResourceExhausted` 和 `Retry-After`。生产环境使用反向代理时，还应在代理层按真实客户端 IP 做请求速率和并发限制，示例见 `deployments/nginx-admin-rate-limit.conf.example`。代理必须覆盖客户端可伪造的转发头，并将可信代理之外的请求阻断或规范化。
+
 ## Docker Compose
 
 `deployments/docker-compose.yml` 包含 SyncNest Server、MySQL 和 Redis：

@@ -36,12 +36,23 @@ func (s *Service) uploadContent(w http.ResponseWriter, r *http.Request) {
 		writeFileError(w, http.StatusBadRequest, "invalid upload ID")
 		return
 	}
-	offset, err := parseContentRangeOffset(r.Header.Get("Content-Range"))
+	contentRange, err := parseContentRange(r.Header.Get("Content-Range"))
 	if err != nil {
 		writeFileError(w, http.StatusBadRequest, "invalid Content-Range header")
 		return
 	}
-	if err := s.drive.UploadContent(r.Context(), currentUser.ID, uploadID, offset, r.Body); err != nil {
+	if r.ContentLength < 0 {
+		writeFileError(w, http.StatusBadRequest, "Content-Length header is required")
+		return
+	}
+	if contentRange.present {
+		rangeLength := contentRange.end - contentRange.offset + 1
+		if uint64(r.ContentLength) != rangeLength {
+			writeFileError(w, http.StatusBadRequest, "Content-Length does not match Content-Range")
+			return
+		}
+	}
+	if err := s.drive.UploadContent(r.Context(), currentUser.ID, uploadID, contentRange.offset, contentRange.end, contentRange.total, r.ContentLength, r.Body); err != nil {
 		switch {
 		case errors.Is(err, drive.ErrUploadNotFound):
 			writeFileError(w, http.StatusNotFound, "upload session not found")
@@ -133,28 +144,57 @@ func writeFileError(w http.ResponseWriter, status int, message string) {
 	http.Error(w, message, status)
 }
 
-// parseContentRangeOffset extracts the first byte of a PUT Content-Range such as
+type parsedContentRange struct {
+	offset  uint64
+	end     uint64
+	total   uint64
+	present bool
+}
+
+// parseContentRange parses a PUT Content-Range such as
 // "bytes 1048576-2097151/2097152". An empty header is treated as a fresh
 // full-content upload starting at offset zero.
-func parseContentRangeOffset(header string) (uint64, error) {
+func parseContentRange(header string) (parsedContentRange, error) {
 	header = strings.TrimSpace(header)
 	if header == "" {
-		return 0, nil
+		return parsedContentRange{}, nil
 	}
 	spec, ok := strings.CutPrefix(header, "bytes ")
 	if !ok {
-		return 0, errors.New("content range must start with bytes")
+		return parsedContentRange{}, errors.New("content range must start with bytes")
 	}
-	rangePart, _, ok := strings.Cut(spec, "/")
+	rangePart, totalPart, ok := strings.Cut(spec, "/")
 	if !ok {
-		return 0, errors.New("content range is missing the complete length")
+		return parsedContentRange{}, errors.New("content range is missing the complete length")
 	}
 	start, end, ok := strings.Cut(rangePart, "-")
 	if !ok {
-		return 0, errors.New("content range is missing the byte range")
+		return parsedContentRange{}, errors.New("content range is missing the byte range")
 	}
-	if _, err := strconv.ParseUint(end, 10, 64); err != nil {
+	offset, err := strconv.ParseUint(start, 10, 64)
+	if err != nil {
+		return parsedContentRange{}, err
+	}
+	last, err := strconv.ParseUint(end, 10, 64)
+	if err != nil {
+		return parsedContentRange{}, err
+	}
+	total, err := strconv.ParseUint(totalPart, 10, 64)
+	if err != nil {
+		return parsedContentRange{}, err
+	}
+	if total == 0 || last < offset || last >= total {
+		return parsedContentRange{}, errors.New("content range is outside the complete length")
+	}
+	return parsedContentRange{offset: offset, end: last, total: total, present: true}, nil
+}
+
+// parseContentRangeOffset retains the offset-only helper for callers that do
+// not need the rest of the range metadata.
+func parseContentRangeOffset(header string) (uint64, error) {
+	parsed, err := parseContentRange(header)
+	if err != nil {
 		return 0, err
 	}
-	return strconv.ParseUint(start, 10, 64)
+	return parsed.offset, nil
 }

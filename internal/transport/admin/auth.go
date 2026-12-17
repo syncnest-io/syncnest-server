@@ -3,8 +3,10 @@ package admin
 import (
 	"context"
 	"errors"
+	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
@@ -14,34 +16,59 @@ import (
 )
 
 func (s *Service) Login(ctx context.Context, request *adminv1.LoginRequest) (*adminv1.LoginResponse, error) {
+	if s.login != nil {
+		allowed, retryAfter, err := s.login.allow(ctx, request.GetUsername())
+		if err != nil {
+			return nil, connect.NewError(connect.CodeUnavailable, "login protection unavailable")
+		}
+		if !allowed {
+			return nil, rateLimitedError(ctx, retryAfter)
+		}
+	}
 	currentUser, tokens, err := s.users.Login(ctx, request.GetUsername(), request.GetPassword())
 	if errors.Is(err, user.ErrInvalidCredentials) {
+		if s.login != nil {
+			locked, count, protectionErr := s.login.recordFailure(ctx, request.GetUsername())
+			if protectionErr != nil {
+				return nil, connect.NewError(connect.CodeUnavailable, "login protection unavailable")
+			}
+			s.login.logFailure(ctx, request.GetUsername(), count)
+			if locked {
+				return nil, rateLimitedError(ctx, loginFailureWindow)
+			}
+		}
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid credentials")
 	}
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "login failed")
 	}
+	if s.login != nil {
+		s.login.clearFailure(ctx, request.GetUsername())
+	}
+	setAuthCookies(ctx, tokens)
 
 	return &adminv1.LoginResponse{
 		User:                  userToProto(currentUser),
-		AccessToken:           tokens.AccessToken,
-		RefreshToken:          tokens.RefreshToken,
 		AccessTokenExpiresAt:  timestamppb.New(tokens.AccessTokenExpiresAt),
 		RefreshTokenExpiresAt: timestamppb.New(tokens.RefreshTokenExpiresAt),
 	}, nil
 }
 
 func (s *Service) RefreshToken(ctx context.Context, request *adminv1.RefreshTokenRequest) (*adminv1.RefreshTokenResponse, error) {
-	tokens, err := s.users.Refresh(ctx, request.GetRefreshToken())
+	refreshToken := requestCookie(ctx, refreshCookieName)
+	if refreshToken == "" {
+		refreshToken = request.GetRefreshToken()
+	}
+	tokens, err := s.users.Refresh(ctx, refreshToken)
 	if errors.Is(err, user.ErrInvalidSession) {
+		clearAuthCookies(ctx)
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid refresh token")
 	}
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "token refresh failed")
 	}
+	setAuthCookies(ctx, tokens)
 	return &adminv1.RefreshTokenResponse{
-		AccessToken:           tokens.AccessToken,
-		RefreshToken:          tokens.RefreshToken,
 		AccessTokenExpiresAt:  timestamppb.New(tokens.AccessTokenExpiresAt),
 		RefreshTokenExpiresAt: timestamppb.New(tokens.RefreshTokenExpiresAt),
 	}, nil
@@ -72,8 +99,9 @@ func (s *Service) ChangePassword(ctx context.Context, request *adminv1.ChangePas
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "change password failed")
 	}
+	setAuthCookies(ctx, tokens)
 	return &adminv1.ChangePasswordResponse{
-		User: userToProto(currentUser), AccessToken: tokens.AccessToken, RefreshToken: tokens.RefreshToken,
+		User:                 userToProto(currentUser),
 		AccessTokenExpiresAt: timestamppb.New(tokens.AccessTokenExpiresAt), RefreshTokenExpiresAt: timestamppb.New(tokens.RefreshTokenExpiresAt),
 	}, nil
 }
@@ -116,20 +144,93 @@ func (s *Service) RevokeOtherSessions(ctx context.Context, _ *adminv1.RevokeOthe
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "revoke other sessions failed")
 	}
+	setAuthCookies(ctx, tokens)
 	return &adminv1.RevokeOtherSessionsResponse{
-		AccessToken: tokens.AccessToken, RefreshToken: tokens.RefreshToken,
 		AccessTokenExpiresAt: timestamppb.New(tokens.AccessTokenExpiresAt), RefreshTokenExpiresAt: timestamppb.New(tokens.RefreshTokenExpiresAt),
 	}, nil
 }
 
 func (s *Service) Logout(ctx context.Context, request *adminv1.LogoutRequest) (*adminv1.LogoutResponse, error) {
-	if request.GetRefreshToken() == "" {
-		return &adminv1.LogoutResponse{}, nil
+	refreshToken := requestCookie(ctx, refreshCookieName)
+	if refreshToken == "" {
+		refreshToken = request.GetRefreshToken()
 	}
-	if err := s.users.Logout(ctx, request.GetRefreshToken()); err != nil && !errors.Is(err, user.ErrInvalidSession) {
+	if err := s.users.Logout(ctx, refreshToken); err != nil && !errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeInternal, "logout failed")
 	}
+	clearAuthCookies(ctx)
 	return &adminv1.LogoutResponse{}, nil
+}
+
+const (
+	accessCookieName  = "syncnest_admin_access"
+	refreshCookieName = "syncnest_admin_refresh"
+)
+
+func setAuthCookies(ctx context.Context, tokens usermodel.TokenPair) {
+	callInfo, ok := connect.CallInfoForServerContext(ctx)
+	if !ok {
+		return
+	}
+	// Authentication cookies must never be sent over an unencrypted connection.
+	secure := true
+	callInfo.ResponseHeader().Set("Cache-Control", "no-store")
+	callInfo.ResponseHeader().Add("Set-Cookie", (&http.Cookie{
+		Name:     accessCookieName,
+		Value:    tokens.AccessToken,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   secure,
+		SameSite: http.SameSiteStrictMode,
+		Expires:  tokens.AccessTokenExpiresAt,
+		MaxAge:   cookieMaxAge(tokens.AccessTokenExpiresAt),
+	}).String())
+	callInfo.ResponseHeader().Add("Set-Cookie", (&http.Cookie{
+		Name:     refreshCookieName,
+		Value:    tokens.RefreshToken,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   secure,
+		SameSite: http.SameSiteStrictMode,
+		Expires:  tokens.RefreshTokenExpiresAt,
+		MaxAge:   cookieMaxAge(tokens.RefreshTokenExpiresAt),
+	}).String())
+}
+
+func clearAuthCookies(ctx context.Context) {
+	callInfo, ok := connect.CallInfoForServerContext(ctx)
+	if !ok {
+		return
+	}
+	secure := true
+	callInfo.ResponseHeader().Set("Cache-Control", "no-store")
+	for _, name := range []string{accessCookieName, refreshCookieName} {
+		callInfo.ResponseHeader().Add("Set-Cookie", (&http.Cookie{
+			Name: name, Value: "", Path: "/", HttpOnly: true, Secure: secure,
+			SameSite: http.SameSiteStrictMode, MaxAge: -1, Expires: time.Unix(1, 0),
+		}).String())
+	}
+}
+
+func cookieMaxAge(expiresAt time.Time) int {
+	seconds := int(time.Until(expiresAt).Seconds())
+	if seconds < 1 {
+		return 1
+	}
+	return seconds
+}
+
+func requestCookie(ctx context.Context, name string) string {
+	callInfo, ok := connect.CallInfoForServerContext(ctx)
+	if !ok {
+		return ""
+	}
+	request := &http.Request{Header: http.Header{"Cookie": callInfo.RequestHeader().Values("Cookie")}}
+	cookie, err := request.Cookie(name)
+	if err != nil {
+		return ""
+	}
+	return cookie.Value
 }
 
 func userToProto(currentUser usermodel.User) *adminv1.User {
@@ -149,12 +250,15 @@ func userToProto(currentUser usermodel.User) *adminv1.User {
 func bearerToken(ctx context.Context) string {
 	callInfo, ok := connect.CallInfoForServerContext(ctx)
 	if !ok {
-		return ""
+		return requestCookie(ctx, accessCookieName)
 	}
 	authorization := strings.TrimSpace(callInfo.RequestHeader().Get("Authorization"))
 	scheme, token, ok := strings.Cut(authorization, " ")
 	if !ok || !strings.EqualFold(scheme, "Bearer") {
-		return ""
+		return requestCookie(ctx, accessCookieName)
 	}
-	return strings.TrimSpace(token)
+	if token = strings.TrimSpace(token); token == "" {
+		return requestCookie(ctx, accessCookieName)
+	}
+	return token
 }

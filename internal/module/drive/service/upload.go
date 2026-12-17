@@ -164,7 +164,7 @@ func (s *Service) findReusableBlob(ctx context.Context, checksum string, size ui
 	return blob, nil
 }
 
-func (s *Service) UploadContent(ctx context.Context, ownerID, uploadID int64, offset uint64, content io.Reader) error {
+func (s *Service) UploadContent(ctx context.Context, ownerID, uploadID int64, offset, end, total uint64, contentLength int64, content io.Reader) error {
 	unlock := s.lockUploadSession(uploadID)
 	defer unlock()
 
@@ -191,6 +191,21 @@ func (s *Service) UploadContent(ctx context.Context, ownerID, uploadID int64, of
 	}
 	if offset > session.ExpectedSize {
 		return fmt.Errorf("%w: offset %d exceeds expected size %d", drive.ErrUploadOffset, offset, session.ExpectedSize)
+	}
+	if contentLength < 0 {
+		return fmt.Errorf("%w: Content-Length is required", drive.ErrInvalidUpload)
+	}
+	if total != 0 {
+		if total != session.ExpectedSize || end < offset || end >= total {
+			return fmt.Errorf("%w: content range does not match expected size", drive.ErrInvalidUpload)
+		}
+	}
+	expectedLength := session.ExpectedSize - offset
+	if total != 0 {
+		expectedLength = end - offset + 1
+	}
+	if uint64(contentLength) != expectedLength {
+		return fmt.Errorf("%w: content length %d does not match expected range length %d", drive.ErrInvalidUpload, contentLength, expectedLength)
 	}
 
 	partialKey := uploadPartialKey(session)

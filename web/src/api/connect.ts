@@ -1,50 +1,50 @@
 import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
-import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from '../constants/auth'
 import { AdminService } from '../gen/admin/v1/admin_pb'
 
-const publicTransport = createConnectTransport({ baseUrl: window.location.origin })
+const transportOptions = { baseUrl: window.location.origin, fetch: withCredentials }
+const publicTransport = createConnectTransport(transportOptions)
 export const publicAdminClient = createClient(AdminService, publicTransport)
 
 let refreshPromise: Promise<string> | null = null
 
+function withCredentials(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  return globalThis.fetch(input, { ...init, credentials: 'include' })
+}
+
 export function clearTokens(): void {
-  localStorage.removeItem(ACCESS_TOKEN_KEY)
-  localStorage.removeItem(REFRESH_TOKEN_KEY)
+  // Authentication state is held by HttpOnly cookies and cannot be read by JavaScript.
 }
 
 async function refreshAccessToken(): Promise<string> {
   if (refreshPromise) return refreshPromise
-  refreshPromise = (async () => {
-    const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY)
-    if (!refreshToken) throw new ConnectError('refresh token is missing', Code.Unauthenticated)
+  refreshPromise = withRefreshLock(async () => {
     try {
-      const response = await publicAdminClient.refreshToken({ refreshToken })
-      if (!response.accessToken || !response.refreshToken) {
-        throw new ConnectError('response did not include refreshed tokens', Code.Internal)
-      }
-      localStorage.setItem(ACCESS_TOKEN_KEY, response.accessToken)
-      localStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken)
-      return response.accessToken
+      await publicAdminClient.refreshToken({})
+      return 'cookie'
     } catch (error) {
       clearTokens()
       throw error
-    } finally {
-      refreshPromise = null
     }
-  })()
+  }).finally(() => {
+    refreshPromise = null
+  })
   return refreshPromise
 }
 
+async function withRefreshLock<T>(refresh: () => Promise<T>): Promise<T> {
+  if ('locks' in navigator) {
+    return navigator.locks.request('syncnest-admin-token-refresh', { mode: 'exclusive' }, refresh)
+  }
+  return refresh()
+}
+
 const authInterceptor: Interceptor = (next) => async (request) => {
-  const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY)
-  if (accessToken) request.header.set('Authorization', `Bearer ${accessToken}`)
   try {
     return await next(request)
   } catch (error) {
     if (!(error instanceof ConnectError) || error.code !== Code.Unauthenticated || request.stream) throw error
-    const refreshedAccessToken = await refreshAccessToken()
-    request.header.set('Authorization', `Bearer ${refreshedAccessToken}`)
+    await refreshAccessToken()
     try {
       return await next(request)
     } catch (retryError) {
@@ -56,6 +56,7 @@ const authInterceptor: Interceptor = (next) => async (request) => {
 
 const authenticatedTransport = createConnectTransport({
   baseUrl: window.location.origin,
+  fetch: withCredentials,
   interceptors: [authInterceptor],
 })
 

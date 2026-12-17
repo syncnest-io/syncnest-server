@@ -145,10 +145,13 @@ func TestHTTPUploadStreamsRawRequestBody(t *testing.T) {
 	drives := drive.NewMockService(controller)
 	users := user.NewMockService(controller)
 	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
-	drives.EXPECT().UploadContent(gomock.Any(), int64(7), int64(99), uint64(0), gomock.Any()).DoAndReturn(
-		func(_ context.Context, _ int64, _ int64, offset uint64, content io.Reader) error {
+	drives.EXPECT().UploadContent(gomock.Any(), int64(7), int64(99), uint64(0), uint64(0), uint64(0), int64(5), gomock.Any()).DoAndReturn(
+		func(_ context.Context, _ int64, _ int64, offset, end, total uint64, contentLength int64, content io.Reader) error {
 			if offset != 0 {
 				t.Fatalf("offset = %d", offset)
+			}
+			if end != 0 || total != 0 || contentLength != 5 {
+				t.Fatalf("range metadata = %d-%d/%d length %d", offset, end, total, contentLength)
 			}
 			data, err := io.ReadAll(content)
 			if err != nil || string(data) != "notes" {
@@ -172,10 +175,13 @@ func TestHTTPUploadResumesAtContentRangeOffset(t *testing.T) {
 	drives := drive.NewMockService(controller)
 	users := user.NewMockService(controller)
 	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
-	drives.EXPECT().UploadContent(gomock.Any(), int64(7), int64(99), uint64(3), gomock.Any()).DoAndReturn(
-		func(_ context.Context, _ int64, _ int64, offset uint64, content io.Reader) error {
+	drives.EXPECT().UploadContent(gomock.Any(), int64(7), int64(99), uint64(3), uint64(4), uint64(5), int64(2), gomock.Any()).DoAndReturn(
+		func(_ context.Context, _ int64, _ int64, offset, end, total uint64, contentLength int64, content io.Reader) error {
 			if offset != 3 {
 				t.Fatalf("offset = %d", offset)
+			}
+			if end != 4 || total != 5 || contentLength != 2 {
+				t.Fatalf("range metadata = %d-%d/%d length %d", offset, end, total, contentLength)
 			}
 			data, err := io.ReadAll(content)
 			if err != nil || string(data) != "es" {
@@ -211,12 +217,44 @@ func TestHTTPUploadRejectsInvalidContentRange(t *testing.T) {
 	}
 }
 
+func TestHTTPUploadRejectsContentLengthMismatch(t *testing.T) {
+	controller := gomock.NewController(t)
+	drives := drive.NewMockService(controller)
+	users := user.NewMockService(controller)
+	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
+	service := &Service{drive: drives, users: users}
+	request := httptest.NewRequest(http.MethodPut, "/files/uploads/99", bytes.NewBufferString("e"))
+	request.Header.Set("Authorization", "Bearer access-token")
+	request.Header.Set("Content-Range", "bytes 3-4/5")
+	response := httptest.NewRecorder()
+	service.fileHandler().ServeHTTP(response, request)
+	if response.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, body = %q", response.Code, response.Body.String())
+	}
+}
+
+func TestHTTPUploadRequiresContentLength(t *testing.T) {
+	controller := gomock.NewController(t)
+	drives := drive.NewMockService(controller)
+	users := user.NewMockService(controller)
+	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
+	service := &Service{drive: drives, users: users}
+	request := httptest.NewRequest(http.MethodPut, "/files/uploads/99", bytes.NewBufferString("notes"))
+	request.ContentLength = -1
+	request.Header.Set("Authorization", "Bearer access-token")
+	response := httptest.NewRecorder()
+	service.fileHandler().ServeHTTP(response, request)
+	if response.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, body = %q", response.Code, response.Body.String())
+	}
+}
+
 func TestHTTPUploadReportsIncompleteAsRetryableConflict(t *testing.T) {
 	controller := gomock.NewController(t)
 	drives := drive.NewMockService(controller)
 	users := user.NewMockService(controller)
 	users.EXPECT().Current(gomock.Any(), "access-token").Return(usermodel.User{Model: db.Model{ID: 7}}, nil)
-	drives.EXPECT().UploadContent(gomock.Any(), int64(7), int64(99), uint64(0), gomock.Any()).Return(drive.ErrUploadIncomplete)
+	drives.EXPECT().UploadContent(gomock.Any(), int64(7), int64(99), uint64(0), uint64(0), uint64(0), int64(2), gomock.Any()).Return(drive.ErrUploadIncomplete)
 	service := &Service{drive: drives, users: users}
 	request := httptest.NewRequest(http.MethodPut, "/files/uploads/99", bytes.NewBufferString("no"))
 	request.Header.Set("Authorization", "Bearer access-token")

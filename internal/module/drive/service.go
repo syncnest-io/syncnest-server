@@ -54,8 +54,11 @@ type Service interface {
 	GetSystemSummary(ctx context.Context, since time.Time) (model.SystemSummary, error)
 	PrepareUpload(ctx context.Context, params model.PrepareUploadParams) (model.UploadSession, error)
 	// UploadContent appends content to a resumable upload session starting at
-	// offset. The stored bytes survive cancellation so the next call continues.
-	UploadContent(ctx context.Context, ownerID, uploadID int64, offset uint64, content io.Reader) error
+	// offset. A zero total means that the request did not include Content-Range.
+	// When a total is present, the range and content length are checked against
+	// the upload session metadata before any bytes are stored. The stored bytes
+	// survive cancellation so the next call continues.
+	UploadContent(ctx context.Context, ownerID, uploadID int64, offset, end, total uint64, contentLength int64, content io.Reader) error
 	CompleteUpload(ctx context.Context, ownerID, uploadID int64) (model.Entry, error)
 	AbortUpload(ctx context.Context, ownerID, uploadID int64) error
 }

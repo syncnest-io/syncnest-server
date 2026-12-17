@@ -15,8 +15,8 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/samber/do/v2"
-	desktopv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1"
 	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/admin/v1"
+	desktopv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/desktop/v1"
 )
 
 type DesktopFileRoutes struct {
@@ -27,7 +27,7 @@ func NewAdminHandler(i do.Injector, allowedOrigins []string, webRoutes http.Hand
 	service := do.MustInvoke[adminv1.AdminServiceHandler](i)
 	connectServer := connect.NewServer()
 	adminv1.RegisterAdminServiceHandler(connectServer, service)
-	return corsMiddleware(allowedOrigins, newHandler(connectServer, nil, webRoutes, logger))
+	return securityHeadersMiddleware(corsMiddleware(allowedOrigins, newHandler(connectServer, nil, webRoutes, logger)))
 }
 
 func NewDesktopHandler(i do.Injector, logger *slog.Logger) http.Handler {
@@ -107,6 +107,17 @@ func newHandler(connectServer *connect.Server, fileRoutes, fallbackRoutes http.H
 	return recoverMiddleware(logger, requestLoggerMiddleware(logger, mux))
 }
 
+func securityHeadersMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		next.ServeHTTP(w, r)
+	})
+}
+
 func requestLoggerMiddleware(logger *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		startedAt := time.Now()
@@ -154,7 +165,7 @@ func corsMiddleware(allowedOrigins []string, next http.Handler) http.Handler {
 		w.Header().Add("Vary", "Origin")
 		w.Header().Set("Access-Control-Allow-Origin", origin)
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
-		w.Header().Set("Access-Control-Expose-Headers", "Grpc-Message, Grpc-Status, Grpc-Status-Details-Bin")
+		w.Header().Set("Access-Control-Expose-Headers", "Grpc-Message, Grpc-Status, Grpc-Status-Details-Bin, Retry-After")
 		if r.Method == http.MethodOptions {
 			w.Header().Add("Vary", "Access-Control-Request-Method")
 			w.Header().Add("Vary", "Access-Control-Request-Headers")

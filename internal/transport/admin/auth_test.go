@@ -2,6 +2,8 @@ package admin_test
 
 import (
 	"context"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -61,19 +63,25 @@ func TestAuthenticationRPCs(t *testing.T) {
 		t.Fatalf("Login() error = %v, want unauthenticated", err)
 	}
 
-	loginResponse, err := rpcClient.Login(context.Background(), &adminv1.LoginRequest{Username: "admin", Password: "secret"})
+	loginContext, loginCall := connect.NewClientContext(context.Background())
+	loginResponse, err := rpcClient.Login(loginContext, &adminv1.LoginRequest{Username: "admin", Password: "secret"})
 	if err != nil {
 		t.Fatalf("Login() error = %v", err)
 	}
 	if loginResponse.GetUser().GetUsername() != "admin" {
 		t.Fatalf("Login() user = %#v", loginResponse.GetUser())
 	}
-	if loginResponse.GetAccessToken() == "" || loginResponse.GetRefreshToken() == "" {
-		t.Fatalf("Login() tokens = %q, %q", loginResponse.GetAccessToken(), loginResponse.GetRefreshToken())
+	if loginResponse.GetAccessToken() != "" || loginResponse.GetRefreshToken() != "" {
+		t.Fatalf("Login() must not return tokens in the response")
 	}
+	cookies := loginCall.ResponseHeader().Values("Set-Cookie")
+	if len(cookies) != 2 {
+		t.Fatalf("Login() Set-Cookie count = %d, want 2", len(cookies))
+	}
+	loginCookieHeader := cookieHeader(t, cookies)
 
 	currentContext, currentCall := connect.NewClientContext(context.Background())
-	currentCall.RequestHeader().Set("Authorization", "Bearer "+loginResponse.GetAccessToken())
+	currentCall.RequestHeader().Set("Cookie", loginCookieHeader)
 	currentResponse, err := rpcClient.GetCurrentUser(currentContext, &adminv1.GetCurrentUserRequest{})
 	if err != nil {
 		t.Fatalf("GetCurrentUser() error = %v", err)
@@ -82,21 +90,46 @@ func TestAuthenticationRPCs(t *testing.T) {
 		t.Fatalf("GetCurrentUser() user = %#v", currentResponse.GetUser())
 	}
 
-	refreshResponse, err := rpcClient.RefreshToken(context.Background(), &adminv1.RefreshTokenRequest{RefreshToken: loginResponse.GetRefreshToken()})
-	if err != nil || refreshResponse.GetAccessToken() == "" || refreshResponse.GetRefreshToken() == "" {
+	refreshContext, refreshCall := connect.NewClientContext(context.Background())
+	refreshCall.RequestHeader().Set("Cookie", loginCookieHeader)
+	refreshResponse, err := rpcClient.RefreshToken(refreshContext, &adminv1.RefreshTokenRequest{})
+	if err != nil || refreshResponse.GetAccessToken() != "" || refreshResponse.GetRefreshToken() != "" {
 		t.Fatalf("RefreshToken() = %#v, %v", refreshResponse, err)
 	}
-	if _, err := rpcClient.RefreshToken(context.Background(), &adminv1.RefreshTokenRequest{RefreshToken: loginResponse.GetRefreshToken()}); connect.CodeOf(err) != connect.CodeUnauthenticated {
+	rotatedCookies := refreshCall.ResponseHeader().Values("Set-Cookie")
+	if len(rotatedCookies) != 2 {
+		t.Fatalf("RefreshToken() Set-Cookie count = %d, want 2", len(rotatedCookies))
+	}
+	rotatedCookieHeader := cookieHeader(t, rotatedCookies)
+	if _, err := rpcClient.RefreshToken(context.Background(), &adminv1.RefreshTokenRequest{RefreshToken: ""}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("RefreshToken(old token) error = %v, want unauthenticated", err)
 	}
 
-	if _, err := rpcClient.Logout(context.Background(), &adminv1.LogoutRequest{RefreshToken: refreshResponse.GetRefreshToken()}); err != nil {
+	logoutContext, logoutCall := connect.NewClientContext(context.Background())
+	logoutCall.RequestHeader().Set("Cookie", rotatedCookieHeader)
+	if _, err := rpcClient.Logout(logoutContext, &adminv1.LogoutRequest{}); err != nil {
 		t.Fatalf("Logout() error = %v", err)
 	}
 
 	staleContext, staleCall := connect.NewClientContext(context.Background())
-	staleCall.RequestHeader().Set("Authorization", "Bearer "+refreshResponse.GetAccessToken())
+	staleCall.RequestHeader().Set("Cookie", rotatedCookieHeader)
 	if _, err := rpcClient.GetCurrentUser(staleContext, &adminv1.GetCurrentUserRequest{}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetCurrentUser() after logout error = %v, want unauthenticated", err)
 	}
+}
+
+func cookieHeader(t *testing.T, values []string) string {
+	t.Helper()
+	parts := make([]string, 0, len(values))
+	for _, value := range values {
+		cookie, err := http.ParseSetCookie(value)
+		if err != nil {
+			t.Fatalf("ParseSetCookie(%q): %v", value, err)
+		}
+		if !cookie.HttpOnly || !cookie.Secure || cookie.SameSite != http.SameSiteStrictMode {
+			t.Fatalf("cookie %q missing security attributes: %#v", cookie.Name, cookie)
+		}
+		parts = append(parts, cookie.Name+"="+cookie.Value)
+	}
+	return strings.Join(parts, "; ")
 }

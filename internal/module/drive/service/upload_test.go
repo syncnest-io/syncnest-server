@@ -68,7 +68,7 @@ func TestUploadLifecycleCreatesBlobAndEntry(t *testing.T) {
 		return nil
 	})
 	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
-	if err := service.UploadContent(context.Background(), 7, session.ID, 0, strings.NewReader(content)); err != nil {
+	if err := service.UploadContent(context.Background(), 7, session.ID, 0, 0, 0, int64(len(content)), strings.NewReader(content)); err != nil {
 		t.Fatalf("UploadContent() error = %v", err)
 	}
 
@@ -166,7 +166,7 @@ func TestUploadContentRejectsChecksumMismatchAndDeletesNewObject(t *testing.T) {
 	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
 	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
 
-	err := service.UploadContent(context.Background(), 7, 99, 0, strings.NewReader("notes"))
+	err := service.UploadContent(context.Background(), 7, 99, 0, 0, 0, int64(len("notes")), strings.NewReader("notes"))
 	if !errors.Is(err, drive.ErrChecksumMismatch) {
 		t.Fatalf("UploadContent() error = %v", err)
 	}
@@ -207,7 +207,7 @@ func TestUploadContentRegistersBlobBeforeSessionReference(t *testing.T) {
 		),
 	)
 
-	if err := service.UploadContent(context.Background(), 7, 99, 0, strings.NewReader(content)); err != nil {
+	if err := service.UploadContent(context.Background(), 7, 99, 0, 0, 0, int64(len(content)), strings.NewReader(content)); err != nil {
 		t.Fatalf("UploadContent() error = %v", err)
 	}
 	if objectStorage.deleted != "" {
@@ -510,7 +510,7 @@ func TestUploadContentResumesFromStoredOffset(t *testing.T) {
 	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil)
 	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
 	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
-	if err := service.UploadContent(context.Background(), 7, 99, 0, strings.NewReader(content[:half])); !errors.Is(err, drive.ErrUploadIncomplete) {
+	if err := service.UploadContent(context.Background(), 7, 99, 0, uint64(half-1), uint64(len(content)), int64(half), strings.NewReader(content[:half])); !errors.Is(err, drive.ErrUploadIncomplete) {
 		t.Fatalf("first UploadContent() error = %v", err)
 	}
 	if got := string(objectStorage.partials["7/99"]); got != content[:half] {
@@ -526,7 +526,7 @@ func TestUploadContentResumesFromStoredOffset(t *testing.T) {
 		return nil
 	})
 	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
-	if err := service.UploadContent(context.Background(), 7, 99, uint64(half), strings.NewReader(content[half:])); err != nil {
+	if err := service.UploadContent(context.Background(), 7, 99, uint64(half), uint64(len(content)-1), uint64(len(content)), int64(len(content))-int64(half), strings.NewReader(content[half:])); err != nil {
 		t.Fatalf("resumed UploadContent() error = %v", err)
 	}
 	if objectStorage.contents != content {
@@ -559,7 +559,7 @@ func TestUploadContentCommitsCompleteBufferWithEmptyBody(t *testing.T) {
 		return nil
 	})
 	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
-	if err := service.UploadContent(context.Background(), 7, 99, 5, strings.NewReader("")); err != nil {
+	if err := service.UploadContent(context.Background(), 7, 99, 5, 0, 0, 0, strings.NewReader("")); err != nil {
 		t.Fatalf("UploadContent() error = %v", err)
 	}
 	if objectStorage.contents != "notes" {
@@ -577,7 +577,7 @@ func TestUploadContentRejectsOffsetAheadOfBuffer(t *testing.T) {
 		ExpiresAt: time.Now().Add(time.Hour),
 	}
 	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil)
-	err := service.UploadContent(context.Background(), 7, 99, 5, strings.NewReader("ignored"))
+	err := service.UploadContent(context.Background(), 7, 99, 5, 0, 0, 5, strings.NewReader("ignored"))
 	if !errors.Is(err, drive.ErrUploadOffset) {
 		t.Fatalf("UploadContent() error = %v", err)
 	}
@@ -699,6 +699,24 @@ func TestAbortUploadDeletesResumableBuffer(t *testing.T) {
 	}
 }
 
+func TestUploadContentRangeRejectsTotalSizeMismatch(t *testing.T) {
+	controller := gomock.NewController(t)
+	sessions := drive.NewMockUploadSessionDAO(controller)
+	service := &Service{uploadSessions: sessions}
+	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(&model.UploadSession{
+		Model:        db.Model{ID: 99},
+		OwnerID:      7,
+		ExpectedSize: 5,
+		Status:       model.UploadStatusInitiated,
+		ExpiresAt:    time.Now().Add(time.Hour),
+	}, nil)
+
+	err := service.UploadContent(context.Background(), 7, 99, 0, 4, 6, 5, strings.NewReader("notes"))
+	if !errors.Is(err, drive.ErrInvalidUpload) {
+		t.Fatalf("UploadContent() error = %v", err)
+	}
+}
+
 func TestUploadContentExpiresSessionAndDropsBuffer(t *testing.T) {
 	controller := gomock.NewController(t)
 	sessions := drive.NewMockUploadSessionDAO(controller)
@@ -711,7 +729,7 @@ func TestUploadContentExpiresSessionAndDropsBuffer(t *testing.T) {
 	}
 	sessions.EXPECT().FindOne(gomock.Any(), gomock.Any()).Return(session, nil)
 	sessions.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any()).Return(int64(1), nil)
-	err := service.UploadContent(context.Background(), 7, 99, 0, strings.NewReader("notes"))
+	err := service.UploadContent(context.Background(), 7, 99, 0, 0, 0, int64(len("notes")), strings.NewReader("notes"))
 	if !errors.Is(err, drive.ErrUploadExpired) {
 		t.Fatalf("UploadContent() error = %v", err)
 	}
