@@ -28,7 +28,11 @@ const (
 
 func (s *Service) PutBlobVariant(ctx context.Context, ownerID int64, params model.PutBlobVariantParams) (model.BlobVariant, error) {
 	params.ContentHash = strings.ToLower(strings.TrimSpace(params.ContentHash))
-	if err := validateBlobVariant(params); err != nil {
+	if model.EncryptionVersion(ctx) == 1 {
+		if params.EntryID <= 0 || params.EntryRevision == 0 || params.Variant != gridBlobVariant || params.MediaType != "application/octet-stream" || params.Width != 0 || params.Height != 0 || len(params.Content) < 41 || len(params.Content) > maxBlobVariantBytes || fmt.Sprintf("%x", sha256.Sum256(params.Content)) != params.ContentHash {
+			return model.BlobVariant{}, drive.ErrInvalidBlobVariant
+		}
+	} else if err := validateBlobVariant(params); err != nil {
 		return model.BlobVariant{}, err
 	}
 	entry, err := s.entries.FindOne(ctx, &model.EntryFilter{
@@ -39,6 +43,9 @@ func (s *Service) PutBlobVariant(ctx context.Context, ownerID int64, params mode
 	}
 	if err != nil {
 		return model.BlobVariant{}, fmt.Errorf("find variant entry: %w", err)
+	}
+	if model.EncryptionVersion(ctx) > 1 || (len(entry.EncryptedMetadata) > 0) != (model.EncryptionVersion(ctx) == 1) {
+		return model.BlobVariant{}, drive.ErrInvalidBlobVariant
 	}
 	if entry.Kind != model.EntryKindFile || entry.BlobID == 0 {
 		return model.BlobVariant{}, drive.ErrInvalidBlobVariant

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/hex"
@@ -86,8 +87,10 @@ func (s *Service) PrepareUpload(ctx context.Context, params model.PrepareUploadP
 			return model.UploadSession{}, fmt.Errorf("%w: daily upload limit reached", drive.ErrInvalidUpload)
 		}
 	}
-	if _, err := s.validateFolder(ctx, params.OwnerID, params.FolderID, drive.ErrInvalidUpload); err != nil {
+	if root, err := s.validateFolder(ctx, params.OwnerID, params.FolderID, drive.ErrInvalidUpload); err != nil {
 		return model.UploadSession{}, err
+	} else if !validUploadMode(ctx, root, params) {
+		return model.UploadSession{}, drive.ErrInvalidUpload
 	}
 	if _, err := s.validateParent(ctx, params.OwnerID, params.FolderID, params.ParentID, drive.ErrInvalidUpload); err != nil {
 		return model.UploadSession{}, err
@@ -107,6 +110,7 @@ func (s *Service) PrepareUpload(ctx context.Context, params model.PrepareUploadP
 		ParentID:            params.ParentID,
 		Name:                params.Name,
 		MediaType:           params.MediaType,
+		EncryptedMetadata:   params.EncryptedMetadata,
 		ExpectedSize:        params.ExpectedSize,
 		ChecksumAlgorithm:   "sha256",
 		ExpectedChecksum:    params.ExpectedChecksum,
@@ -329,7 +333,7 @@ func (s *Service) resumableUploadSession(ctx context.Context, params model.Prepa
 		expectedUpdatedAt = sql.NullTime{Time: params.ClientUpdatedAt, Valid: true}
 	}
 	for _, session := range sessions {
-		if session == nil || !sameClientUpdatedAt(session.ClientUpdatedAt, expectedUpdatedAt) {
+		if session == nil || !bytes.Equal(session.EncryptedMetadata, params.EncryptedMetadata) || !sameClientUpdatedAt(session.ClientUpdatedAt, expectedUpdatedAt) {
 			continue
 		}
 		switch session.Status {
@@ -604,16 +608,17 @@ func (s *Service) hasActiveUploadReference(ctx context.Context, session *model.U
 
 func (s *Service) commitUploadEntry(ctx context.Context, params model.PrepareUploadParams, existing *model.Entry, blob *model.Blob, stored storage.StoredObject) (model.Entry, error) {
 	entry := model.Entry{
-		OwnerID:     params.OwnerID,
-		FolderID:    params.FolderID,
-		ParentID:    params.ParentID,
-		Name:        params.Name,
-		Kind:        model.EntryKindFile,
-		BlobID:      blob.ID,
-		Size:        stored.Size,
-		MediaType:   params.MediaType,
-		Revision:    1,
-		ContentHash: stored.Checksum,
+		OwnerID:           params.OwnerID,
+		FolderID:          params.FolderID,
+		ParentID:          params.ParentID,
+		Name:              params.Name,
+		Kind:              model.EntryKindFile,
+		BlobID:            blob.ID,
+		Size:              stored.Size,
+		MediaType:         params.MediaType,
+		EncryptedMetadata: params.EncryptedMetadata,
+		Revision:          1,
+		ContentHash:       stored.Checksum,
 	}
 	if !params.ClientUpdatedAt.IsZero() {
 		entry.ClientUpdatedAt = sql.NullTime{Time: params.ClientUpdatedAt, Valid: true}
@@ -657,11 +662,12 @@ func (s *Service) commitUploadEntry(ctx context.Context, params model.PrepareUpl
 		Name:     db.Eq(params.Name),
 		Revision: db.Eq(params.ExpectedRevision),
 	}, map[string]any{
-		"blob_id":           blob.ID,
-		"size":              stored.Size,
-		"media_type":        params.MediaType,
-		"revision":          nextRevision,
-		"client_updated_at": clientUpdatedAt,
+		"blob_id":            blob.ID,
+		"size":               stored.Size,
+		"media_type":         params.MediaType,
+		"encrypted_metadata": params.EncryptedMetadata,
+		"revision":           nextRevision,
+		"client_updated_at":  clientUpdatedAt,
 	}, change)
 	if err != nil {
 		return model.Entry{}, fmt.Errorf("update drive entry: %w", err)
@@ -672,6 +678,7 @@ func (s *Service) commitUploadEntry(ctx context.Context, params model.PrepareUpl
 	existing.BlobID = blob.ID
 	existing.Size = stored.Size
 	existing.MediaType = params.MediaType
+	existing.EncryptedMetadata = params.EncryptedMetadata
 	existing.Revision = nextRevision
 	existing.ClientUpdatedAt = entry.ClientUpdatedAt
 	existing.ContentHash = stored.Checksum
@@ -769,7 +776,7 @@ func (s *Service) ensureUploadActive(ctx context.Context, session *model.UploadS
 func uploadParamsFromSession(session *model.UploadSession) model.PrepareUploadParams {
 	params := model.PrepareUploadParams{
 		OwnerID: session.OwnerID, FolderID: session.FolderID, ParentID: session.ParentID,
-		Name: session.Name, MediaType: session.MediaType, ExpectedSize: session.ExpectedSize,
+		EncryptedMetadata: session.EncryptedMetadata, Name: session.Name, MediaType: session.MediaType, ExpectedSize: session.ExpectedSize,
 		ExpectedChecksum: session.ExpectedChecksum, ExpectedEntryID: session.ExpectedEntryID,
 		ExpectedRevision: session.ExpectedRevision, ExpectedContentHash: session.ExpectedContentHash,
 	}
@@ -824,7 +831,7 @@ func (s *Service) recoverCommittedUpload(ctx context.Context, session *model.Upl
 		}
 	}
 	if entry.Kind != model.EntryKindFile || entry.Revision != wantRevision || entry.BlobID == 0 ||
-		entry.MediaType != session.MediaType || entry.Size != session.ExpectedSize ||
+		!bytes.Equal(entry.EncryptedMetadata, session.EncryptedMetadata) || entry.MediaType != session.MediaType || entry.Size != session.ExpectedSize ||
 		!sameClientUpdatedAt(entry.ClientUpdatedAt, session.ClientUpdatedAt) {
 		return model.Entry{}, false, nil
 	}

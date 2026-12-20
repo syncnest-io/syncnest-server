@@ -146,6 +146,7 @@ func (d *SummaryDao) ListRootFolders(ctx context.Context, ownerID int64) ([]mode
 			f.id,
 			f.owner_id,
 			f.name,
+ f.key_envelope,
 			f.revision,
 			f.client_updated_at,
 			f.created_at,
@@ -177,6 +178,7 @@ func (d *SummaryDao) ListRootFolders(ctx context.Context, ownerID int64) ([]mode
 	summaries := make([]model.FolderSummary, 0, len(rows))
 	for _, row := range rows {
 		folder := model.Folder{
+			KeyEnvelope: row.KeyEnvelope,
 			Model: dbkit.Model{
 				ID:        row.ID,
 				CreatedAt: row.CreatedAt,
@@ -214,6 +216,7 @@ type ownerSummaryRow struct {
 }
 
 type folderSummaryRow struct {
+	KeyEnvelope     []byte
 	ID              int64        `gorm:"column:id"`
 	OwnerID         int64        `gorm:"column:owner_id"`
 	Name            string       `gorm:"column:name"`

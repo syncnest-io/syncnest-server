@@ -23,11 +23,12 @@ const (
 // UploadSession persists upload progress so retries and resumable uploads are
 // idempotent. EntryID and BlobID are populated only after finalization.
 type UploadSession struct {
+	EncryptedMetadata []byte `gorm:"type:blob" json:"-"`
 	db.Model
 	OwnerID             int64        `gorm:"type:bigint unsigned;not null;default:0;index:idx_drive_uploads_owner_status,priority:1" json:"owner_id,string"`
 	FolderID            int64        `gorm:"type:bigint unsigned;not null;default:0;index:idx_drive_uploads_folder" json:"folder_id,string"`
 	ParentID            int64        `gorm:"type:bigint unsigned;not null;default:0" json:"parent_id,string"`
-	Name                string       `gorm:"type:varchar(255);not null;default:''" json:"name"`
+	Name                string       `gorm:"type:varchar(512);not null;default:''" json:"name"`
 	MediaType           string       `gorm:"type:varchar(255);not null;default:''" json:"media_type"`
 	ExpectedSize        uint64       `gorm:"type:bigint unsigned;not null;default:0" json:"expected_size"`
 	ReceivedSize        uint64       `gorm:"type:bigint unsigned;not null;default:0" json:"received_size"`

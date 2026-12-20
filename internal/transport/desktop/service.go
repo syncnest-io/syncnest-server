@@ -92,6 +92,7 @@ func (s *Service) AddFolder(ctx context.Context, request *desktopv1.AddFolderReq
 	}
 
 	folder, err := s.drive.AddFolder(ctx, drivemodel.AddFolderParams{
+		KeyEnvelope:     request.GetKeyEnvelope(),
 		OwnerID:         currentUser.ID,
 		Name:            request.GetName(),
 		ClientUpdatedAt: modifiedAt,
@@ -124,6 +125,15 @@ func (s *Service) ListFolders(ctx context.Context, request *desktopv1.ListFolder
 		return nil, connect.NewError(connect.CodeInternal, "folder list failed")
 	}
 
+	if request.GetEncryptionVersion() != 1 {
+		visible := folders[:0]
+		for _, summary := range folders {
+			if len(summary.Folder.KeyEnvelope) == 0 {
+				visible = append(visible, summary)
+			}
+		}
+		folders = visible
+	}
 	pageSize := int(request.GetPageSize())
 	if pageSize <= 0 || pageSize > 200 {
 		pageSize = 100
@@ -137,8 +147,9 @@ func (s *Service) ListFolders(ctx context.Context, request *desktopv1.ListFolder
 	}
 	end := min(offset+pageSize, len(folders))
 	response := &desktopv1.ListFoldersResponse{
-		Folders:    make([]*desktopv1.Folder, 0, end-offset),
-		TotalCount: int64(len(folders)),
+		EncryptionVersion: 1,
+		Folders:           make([]*desktopv1.Folder, 0, end-offset),
+		TotalCount:        int64(len(folders)),
 	}
 	for _, summary := range folders[offset:end] {
 		response.Folders = append(response.Folders, folderToProto(summary.Folder))
@@ -150,6 +161,7 @@ func (s *Service) ListFolders(ctx context.Context, request *desktopv1.ListFolder
 }
 
 func (s *Service) RenameFolder(ctx context.Context, request *desktopv1.RenameFolderRequest) (*desktopv1.RenameFolderResponse, error) {
+	ctx = drivemodel.WithEncryptionVersion(ctx, request.GetEncryptionVersion())
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -184,6 +196,7 @@ func (s *Service) RenameFolder(ctx context.Context, request *desktopv1.RenameFol
 }
 
 func (s *Service) AddDirectory(ctx context.Context, request *desktopv1.AddDirectoryRequest) (*desktopv1.AddDirectoryResponse, error) {
+	ctx = drivemodel.WithEncryptionVersion(ctx, request.GetEncryptionVersion())
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -325,6 +338,7 @@ func (s *Service) GetEntryChangeCursor(ctx context.Context, request *desktopv1.G
 }
 
 func (s *Service) MoveEntry(ctx context.Context, request *desktopv1.MoveEntryRequest) (*desktopv1.MoveEntryResponse, error) {
+	ctx = drivemodel.WithEncryptionVersion(ctx, request.GetEncryptionVersion())
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -359,6 +373,7 @@ func (s *Service) MoveEntry(ctx context.Context, request *desktopv1.MoveEntryReq
 }
 
 func (s *Service) DeleteEntry(ctx context.Context, request *desktopv1.DeleteEntryRequest) (*desktopv1.DeleteEntryResponse, error) {
+	ctx = drivemodel.WithEncryptionVersion(ctx, request.GetEncryptionVersion())
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -387,6 +402,7 @@ func (s *Service) DeleteEntry(ctx context.Context, request *desktopv1.DeleteEntr
 }
 
 func (s *Service) DeleteFolder(ctx context.Context, request *desktopv1.DeleteFolderRequest) (*desktopv1.DeleteFolderResponse, error) {
+	ctx = drivemodel.WithEncryptionVersion(ctx, request.GetEncryptionVersion())
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -445,7 +461,11 @@ func (s *Service) PrepareUpload(ctx context.Context, request *desktopv1.PrepareU
 		modifiedAt = request.GetModifiedAt().AsTime()
 	}
 
+	if len(request.GetEncryptedMetadata()) > 0 {
+		ctx = drivemodel.WithEncryptionVersion(ctx, 1)
+	}
 	session, err := s.drive.PrepareUpload(ctx, drivemodel.PrepareUploadParams{
+		EncryptedMetadata:   request.GetEncryptedMetadata(),
 		OwnerID:             currentUser.ID,
 		FolderID:            folderID,
 		ParentID:            parentID,
@@ -563,6 +583,7 @@ func (s *Service) PrepareDownload(ctx context.Context, request *desktopv1.Prepar
 }
 
 func (s *Service) PutBlobVariant(ctx context.Context, request *desktopv1.PutBlobVariantRequest) (*desktopv1.PutBlobVariantResponse, error) {
+	ctx = drivemodel.WithEncryptionVersion(ctx, request.GetEncryptionVersion())
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
@@ -651,15 +672,16 @@ func bearerTokenFromAuthorization(authorization string) string {
 
 func entryToProto(entry drivemodel.Entry) *desktopv1.DriveEntry {
 	response := &desktopv1.DriveEntry{
-		Id:          strconv.FormatInt(entry.ID, 10),
-		FolderId:    strconv.FormatInt(entry.FolderID, 10),
-		ParentId:    strconv.FormatInt(entry.ParentID, 10),
-		Name:        entry.Name,
-		Size:        entry.Size,
-		MediaType:   entry.MediaType,
-		Revision:    entry.Revision,
-		ContentHash: entry.ContentHash,
-		Kind:        string(entry.Kind),
+		EncryptedMetadata: entry.EncryptedMetadata,
+		Id:                strconv.FormatInt(entry.ID, 10),
+		FolderId:          strconv.FormatInt(entry.FolderID, 10),
+		ParentId:          strconv.FormatInt(entry.ParentID, 10),
+		Name:              entry.Name,
+		Size:              entry.Size,
+		MediaType:         entry.MediaType,
+		Revision:          entry.Revision,
+		ContentHash:       entry.ContentHash,
+		Kind:              string(entry.Kind),
 	}
 	if entry.ClientUpdatedAt.Valid {
 		response.ModifiedAt = timestamppb.New(entry.ClientUpdatedAt.Time)
@@ -669,9 +691,10 @@ func entryToProto(entry drivemodel.Entry) *desktopv1.DriveEntry {
 
 func folderToProto(folder drivemodel.Folder) *desktopv1.Folder {
 	response := &desktopv1.Folder{
-		Id:       strconv.FormatInt(folder.ID, 10),
-		Name:     folder.Name,
-		Revision: folder.Revision,
+		KeyEnvelope: folder.KeyEnvelope,
+		Id:          strconv.FormatInt(folder.ID, 10),
+		Name:        folder.Name,
+		Revision:    folder.Revision,
 	}
 	if folder.ClientUpdatedAt.Valid {
 		response.ModifiedAt = timestamppb.New(folder.ClientUpdatedAt.Time)

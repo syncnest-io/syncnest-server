@@ -24,7 +24,14 @@ func (s *Service) AddFolder(ctx context.Context, params model.AddFolderParams) (
 		return model.Folder{}, err
 	}
 
-	folder := model.Folder{OwnerID: params.OwnerID, Name: params.Name, Revision: 1}
+	if len(params.KeyEnvelope) > 0 {
+		if len(params.KeyEnvelope) != 145 || params.KeyEnvelope[0] != 1 || !encryptedName.MatchString(params.Name) || !params.ClientUpdatedAt.IsZero() {
+			return model.Folder{}, drive.ErrInvalidFolder
+		}
+	} else if len([]rune(params.Name)) > 255 {
+		return model.Folder{}, drive.ErrInvalidFolder
+	}
+	folder := model.Folder{KeyEnvelope: params.KeyEnvelope, OwnerID: params.OwnerID, Name: params.Name, Revision: 1}
 	if !params.ClientUpdatedAt.IsZero() {
 		folder.ClientUpdatedAt = sql.NullTime{Time: params.ClientUpdatedAt, Valid: true}
 	}
@@ -57,6 +64,9 @@ func (s *Service) RenameFolder(
 	}
 	if err != nil {
 		return model.Folder{}, fmt.Errorf("find folder: %w", err)
+	}
+	if !validMutation(ctx, folder, name) {
+		return model.Folder{}, drive.ErrInvalidFolder
 	}
 	if folder.Revision != expectedRevision {
 		return model.Folder{}, drive.ErrRevisionConflict
@@ -103,8 +113,10 @@ func (s *Service) AddDirectory(ctx context.Context, params model.AddDirectoryPar
 	if err := validateEntryName(params.Name, "directory", drive.ErrInvalidFolder); err != nil {
 		return model.Entry{}, err
 	}
-	if _, err := s.validateFolder(ctx, params.OwnerID, params.FolderID, drive.ErrInvalidFolder); err != nil {
+	if root, err := s.validateFolder(ctx, params.OwnerID, params.FolderID, drive.ErrInvalidFolder); err != nil {
 		return model.Entry{}, err
+	} else if !validMutation(ctx, root, params.Name) || (len(root.KeyEnvelope) > 0 && !params.ClientUpdatedAt.IsZero()) {
+		return model.Entry{}, drive.ErrInvalidFolder
 	}
 	if _, err := s.validateParent(ctx, params.OwnerID, params.FolderID, params.ParentID, drive.ErrInvalidFolder); err != nil {
 		return model.Entry{}, err
@@ -152,6 +164,9 @@ func (s *Service) DeleteFolder(ctx context.Context, ownerID, folderID int64, exp
 	}
 	if err != nil {
 		return fmt.Errorf("find folder: %w", err)
+	}
+	if !validMutation(ctx, registeredFolder, "") {
+		return drive.ErrInvalidFolder
 	}
 	if registeredFolder.Revision != expectedRevision {
 		return drive.ErrRevisionConflict

@@ -16,7 +16,7 @@ func validateEntryName(name, kind string, invalidErr error) error {
 	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\\`) || strings.ContainsRune(name, 0) {
 		return fmt.Errorf("%w: invalid %s name", invalidErr, kind)
 	}
-	if len([]rune(name)) > 255 {
+	if len([]rune(name)) > 255 && !encryptedName.MatchString(name) {
 		return fmt.Errorf("%w: %s name is too long", invalidErr, kind)
 	}
 	return nil
@@ -80,8 +80,10 @@ func (s *Service) DeleteEntry(
 	if ownerID <= 0 || folderID <= 0 || entryID <= 0 || expectedRevision == 0 {
 		return fmt.Errorf("%w: owner, folder, entry, and revision are required", drive.ErrInvalidFolder)
 	}
-	if _, err := s.validateFolder(ctx, ownerID, folderID, drive.ErrFolderNotFound); err != nil {
+	if root, err := s.validateFolder(ctx, ownerID, folderID, drive.ErrFolderNotFound); err != nil {
 		return err
+	} else if !validMutation(ctx, root, "") {
+		return drive.ErrInvalidFolder
 	}
 	entry, err := s.entries.FindOne(ctx, &model.EntryFilter{
 		ID:       db.Eq(entryID),
@@ -150,8 +152,10 @@ func (s *Service) MoveEntry(ctx context.Context, params model.MoveEntryParams) (
 	if err := validateEntryName(params.Name, "entry", drive.ErrInvalidFolder); err != nil {
 		return model.Entry{}, err
 	}
-	if _, err := s.validateFolder(ctx, params.OwnerID, params.FolderID, drive.ErrFolderNotFound); err != nil {
+	if root, err := s.validateFolder(ctx, params.OwnerID, params.FolderID, drive.ErrFolderNotFound); err != nil {
 		return model.Entry{}, err
+	} else if !validMutation(ctx, root, params.Name) {
+		return model.Entry{}, drive.ErrInvalidFolder
 	}
 	if _, err := s.validateParent(ctx, params.OwnerID, params.FolderID, params.ParentID, drive.ErrInvalidFolder); err != nil {
 		return model.Entry{}, err

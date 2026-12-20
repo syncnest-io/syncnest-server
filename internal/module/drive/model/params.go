@@ -3,6 +3,7 @@ package model
 import "time"
 
 type AddFolderParams struct {
+	KeyEnvelope     []byte
 	OwnerID         int64
 	Name            string
 	ClientUpdatedAt time.Time
@@ -26,6 +27,7 @@ type MoveEntryParams struct {
 }
 
 type PrepareUploadParams struct {
+	EncryptedMetadata   []byte
 	OwnerID             int64
 	FolderID            int64
 	ParentID            int64
