@@ -52,12 +52,14 @@ func (s *Service) LoginWithDevice(ctx context.Context, username, password string
 	}
 	device = normalizeSessionDevice(device)
 	state := model.SessionCache{
-		Username:       stored.Username,
-		RefreshTokenID: refreshTokenID,
-		SessionVersion: effectiveSessionVersion(stored.SessionVersion),
-		DeviceName:     device.Name,
-		Platform:       device.Platform,
-		AppVersion:     device.AppVersion,
+		Username:                  stored.Username,
+		RefreshTokenID:            refreshTokenID,
+		SessionVersion:            effectiveSessionVersion(stored.SessionVersion),
+		DeviceName:                device.Name,
+		Platform:                  device.Platform,
+		AppVersion:                device.AppVersion,
+		DeviceEncryptionPublicKey: append([]byte(nil), device.EncryptionPublicKey...),
+		DeviceSigningPublicKey:    append([]byte(nil), device.SigningPublicKey...),
 	}
 	if err := s.sessions.Create(ctx, sessionID, state, refreshTokenTTL); err != nil {
 		return model.User{}, model.TokenPair{}, fmt.Errorf("store session: %w", err)
@@ -93,12 +95,14 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (model.Token
 		return model.TokenPair{}, err
 	}
 	nextState := model.SessionCache{
-		Username:       state.Username,
-		RefreshTokenID: refreshTokenID,
-		SessionVersion: state.SessionVersion,
-		DeviceName:     state.DeviceName,
-		Platform:       state.Platform,
-		AppVersion:     state.AppVersion,
+		Username:                  state.Username,
+		RefreshTokenID:            refreshTokenID,
+		SessionVersion:            state.SessionVersion,
+		DeviceName:                state.DeviceName,
+		Platform:                  state.Platform,
+		AppVersion:                state.AppVersion,
+		DeviceEncryptionPublicKey: append([]byte(nil), state.DeviceEncryptionPublicKey...),
+		DeviceSigningPublicKey:    append([]byte(nil), state.DeviceSigningPublicKey...),
 	}
 	rotated, err := s.sessions.Rotate(ctx, claims.SessionID, state, nextState, refreshTokenTTL)
 	if err != nil {
@@ -388,7 +392,9 @@ func (s *Service) persistSession(ctx context.Context, userID int64, sessionID, r
 	return s.sessionDAO.Create(ctx, &model.Session{
 		UserID: userID, SessionID: sessionID, TokenHash: hashSessionValue(refreshTokenID),
 		DeviceName: device.Name, Platform: device.Platform, AppVersion: device.AppVersion,
-		ExpiresAt: now.Add(refreshTokenTTL), LastSeenAt: now,
+		DeviceEncryptionPublicKey: append([]byte(nil), device.EncryptionPublicKey...),
+		DeviceSigningPublicKey:    append([]byte(nil), device.SigningPublicKey...),
+		ExpiresAt:                 now.Add(refreshTokenTTL), LastSeenAt: now,
 	})
 }
 
@@ -415,14 +421,17 @@ func (s *Service) revokeCacheSession(ctx context.Context, sessionID string) erro
 }
 
 func sessionDeviceFromState(state model.SessionCache) model.SessionDevice {
-	return model.SessionDevice{Name: state.DeviceName, Platform: state.Platform, AppVersion: state.AppVersion}
+	return model.SessionDevice{Name: state.DeviceName, Platform: state.Platform, AppVersion: state.AppVersion,
+		EncryptionPublicKey: append([]byte(nil), state.DeviceEncryptionPublicKey...), SigningPublicKey: append([]byte(nil), state.DeviceSigningPublicKey...)}
 }
 
 func normalizeSessionDevice(device model.SessionDevice) model.SessionDevice {
 	return model.SessionDevice{
-		Name:       truncateSessionValue(device.Name, 120),
-		Platform:   truncateSessionValue(device.Platform, 40),
-		AppVersion: truncateSessionValue(device.AppVersion, 40),
+		Name:                truncateSessionValue(device.Name, 120),
+		Platform:            truncateSessionValue(device.Platform, 40),
+		AppVersion:          truncateSessionValue(device.AppVersion, 40),
+		EncryptionPublicKey: append([]byte(nil), device.EncryptionPublicKey...),
+		SigningPublicKey:    append([]byte(nil), device.SigningPublicKey...),
 	}
 }
 

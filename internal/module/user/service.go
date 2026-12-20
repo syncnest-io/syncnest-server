@@ -29,6 +29,10 @@ type Service interface {
 	RevokeSession(ctx context.Context, accessToken, sessionID string) error
 	RevokeOtherSessions(ctx context.Context, accessToken string) (model.TokenPair, error)
 	Logout(ctx context.Context, refreshToken string) error
+	BeginDevicePairing(ctx context.Context, accessToken string, encryptionPublicKey, signingPublicKey []byte, deviceName string) (model.DevicePairing, error)
+	GetDevicePairing(ctx context.Context, accessToken, pairingID string) (model.DevicePairingTarget, error)
+	ApproveDevicePairing(ctx context.Context, accessToken, pairingID string, encryptedBundle, signature, encryptionPublicKey, signingPublicKey []byte) error
+	CompleteDevicePairing(ctx context.Context, accessToken, pairingID string) (model.DevicePairingBundle, error)
 	GetPolicy(ctx context.Context, userID int64) (model.UserPolicy, error)
 	UpdatePolicy(ctx context.Context, params model.UserPolicyParams) (model.UserPolicy, error)
 	GetDefaultPolicy(ctx context.Context) (model.UserPolicy, error)

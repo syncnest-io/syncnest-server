@@ -37,6 +37,7 @@ type ReadSeekCloser interface {
 type Service interface {
 	AddFolder(ctx context.Context, params model.AddFolderParams) (model.Folder, error)
 	RenameFolder(ctx context.Context, ownerID, folderID int64, name string, expectedRevision uint64) (model.Folder, error)
+	RotateFolderKey(ctx context.Context, ownerID, folderID int64, expectedRevision uint64, keyEnvelope []byte) (model.Folder, error)
 	AddDirectory(ctx context.Context, params model.AddDirectoryParams) (model.Entry, error)
 	DeleteEntry(ctx context.Context, ownerID, folderID, entryID int64, expectedRevision uint64) error
 	MoveEntry(ctx context.Context, params model.MoveEntryParams) (model.Entry, error)

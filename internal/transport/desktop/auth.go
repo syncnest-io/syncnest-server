@@ -28,9 +28,11 @@ func NewAuth(i do.Injector) (desktopv1.DesktopAuthServiceHandler, error) {
 
 func (s *AuthService) Login(ctx context.Context, request *desktopv1.DesktopAuthServiceLoginRequest) (*desktopv1.DesktopAuthServiceLoginResponse, error) {
 	currentUser, tokens, err := s.users.LoginWithDevice(ctx, request.GetUsername(), request.GetPassword(), usermodel.SessionDevice{
-		Name:       request.GetDeviceName(),
-		Platform:   request.GetPlatform(),
-		AppVersion: request.GetAppVersion(),
+		Name:                request.GetDeviceName(),
+		Platform:            request.GetPlatform(),
+		AppVersion:          request.GetAppVersion(),
+		EncryptionPublicKey: request.GetDeviceEncryptionPublicKey(),
+		SigningPublicKey:    request.GetDeviceSigningPublicKey(),
 	})
 	if errors.Is(err, user.ErrInvalidCredentials) {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid credentials")
@@ -102,6 +104,60 @@ func (s *AuthService) Logout(ctx context.Context, request *desktopv1.DesktopAuth
 		return nil, connect.NewError(connect.CodeInternal, "logout failed")
 	}
 	return &desktopv1.DesktopAuthServiceLogoutResponse{}, nil
+}
+
+func (s *AuthService) BeginDevicePairing(ctx context.Context, request *desktopv1.BeginDevicePairingRequest) (*desktopv1.BeginDevicePairingResponse, error) {
+	pairing, err := s.users.BeginDevicePairing(ctx, bearerToken(ctx), request.GetDeviceEncryptionPublicKey(), request.GetDeviceSigningPublicKey(), request.GetDeviceName())
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid device pairing request")
+	}
+	return &desktopv1.BeginDevicePairingResponse{PairingId: pairing.ID, ExpiresAt: timestamppb.New(pairing.ExpiresAt)}, nil
+}
+
+func (s *AuthService) GetDevicePairing(ctx context.Context, request *desktopv1.GetDevicePairingRequest) (*desktopv1.GetDevicePairingResponse, error) {
+	target, err := s.users.GetDevicePairing(ctx, bearerToken(ctx), request.GetPairingId())
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeNotFound, "device pairing not found")
+	}
+	return &desktopv1.GetDevicePairingResponse{
+		TargetEncryptionPublicKey: target.EncryptionPublicKey,
+		TargetDeviceName:          target.DeviceName,
+		ExpiresAt:                 timestamppb.New(target.ExpiresAt),
+	}, nil
+}
+
+func (s *AuthService) ApproveDevicePairing(ctx context.Context, request *desktopv1.ApproveDevicePairingRequest) (*desktopv1.ApproveDevicePairingResponse, error) {
+	err := s.users.ApproveDevicePairing(ctx, bearerToken(ctx), request.GetPairingId(), request.GetEncryptedBundle(), request.GetSourceSignature(), request.GetSourceEncryptionPublicKey(), request.GetSourceSigningPublicKey())
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid device pairing")
+	}
+	return &desktopv1.ApproveDevicePairingResponse{}, nil
+}
+
+func (s *AuthService) CompleteDevicePairing(ctx context.Context, request *desktopv1.CompleteDevicePairingRequest) (*desktopv1.CompleteDevicePairingResponse, error) {
+	bundle, err := s.users.CompleteDevicePairing(ctx, bearerToken(ctx), request.GetPairingId())
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeNotFound, "device pairing is not ready")
+	}
+	return &desktopv1.CompleteDevicePairingResponse{
+		EncryptedBundle:        bundle.EncryptedBundle,
+		SourceSigningPublicKey: bundle.SourceSigningPublicKey,
+		SourceSignature:        bundle.SourceSignature,
+		SourceDeviceName:       bundle.SourceDeviceName,
+		ExpiresAt:              timestamppb.New(bundle.ExpiresAt),
+	}, nil
 }
 
 func (s *AuthService) ListSessions(ctx context.Context, _ *desktopv1.DesktopAuthServiceListSessionsRequest) (*desktopv1.DesktopAuthServiceListSessionsResponse, error) {

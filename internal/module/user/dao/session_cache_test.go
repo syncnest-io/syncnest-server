@@ -3,6 +3,7 @@ package dao
 import (
 	"context"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -22,7 +23,7 @@ func TestSessionCacheDaoLifecycle(t *testing.T) {
 		t.Fatalf("Create() error = %v", err)
 	}
 	got, err := sessions.Get(ctx, "session-1")
-	if err != nil || got != current {
+	if err != nil || !reflect.DeepEqual(got, current) {
 		t.Fatalf("Get() = %#v, %v", got, err)
 	}
 

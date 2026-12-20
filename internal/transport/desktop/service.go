@@ -432,6 +432,32 @@ func (s *Service) DeleteFolder(ctx context.Context, request *desktopv1.DeleteFol
 	return &desktopv1.DeleteFolderResponse{}, nil
 }
 
+func (s *Service) RotateFolderKey(ctx context.Context, request *desktopv1.RotateFolderKeyRequest) (*desktopv1.RotateFolderKeyResponse, error) {
+	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
+	if errors.Is(err, user.ErrInvalidSession) {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "authentication required")
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "user lookup failed")
+	}
+	folderID, err := parseID(request.GetFolderId())
+	if err != nil || folderID == 0 || request.GetExpectedRevision() == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid folder or revision")
+	}
+	folder, err := s.drive.RotateFolderKey(ctx, currentUser.ID, folderID, request.GetExpectedRevision(), request.GetKeyEnvelope())
+	switch {
+	case errors.Is(err, drive.ErrFolderNotFound):
+		return nil, connect.NewError(connect.CodeNotFound, "folder not found")
+	case errors.Is(err, drive.ErrInvalidFolder):
+		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
+	case errors.Is(err, drive.ErrRevisionConflict):
+		return nil, connect.NewError(connect.CodeAborted, "folder revision conflict")
+	case err != nil:
+		return nil, connect.NewError(connect.CodeInternal, "folder key rotation failed")
+	}
+	return &desktopv1.RotateFolderKeyResponse{Folder: folderToProto(folder)}, nil
+}
+
 func (s *Service) PrepareUpload(ctx context.Context, request *desktopv1.PrepareUploadRequest) (*desktopv1.PrepareUploadResponse, error) {
 	currentUser, err := s.users.Current(ctx, bearerToken(ctx))
 	if errors.Is(err, user.ErrInvalidSession) {

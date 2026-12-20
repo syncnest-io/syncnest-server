@@ -102,6 +102,34 @@ func (s *Service) RenameFolder(
 	return *folder, nil
 }
 
+func (s *Service) RotateFolderKey(ctx context.Context, ownerID, folderID int64, expectedRevision uint64, keyEnvelope []byte) (model.Folder, error) {
+	if ownerID <= 0 || folderID <= 0 || expectedRevision == 0 || len(keyEnvelope) != 145 || keyEnvelope[0] != 1 {
+		return model.Folder{}, fmt.Errorf("%w: invalid key envelope", drive.ErrInvalidFolder)
+	}
+	folder, err := s.folders.FindOne(ctx, &model.FolderFilter{ID: db.Eq(folderID), OwnerID: db.Eq(ownerID)})
+	if db.IsRecordNotFound(err) {
+		return model.Folder{}, drive.ErrFolderNotFound
+	}
+	if err != nil {
+		return model.Folder{}, fmt.Errorf("find folder: %w", err)
+	}
+	if len(folder.KeyEnvelope) == 0 || folder.Revision != expectedRevision {
+		return model.Folder{}, drive.ErrRevisionConflict
+	}
+	updated, err := s.folders.Update(ctx, &model.FolderFilter{
+		ID: db.Eq(folderID), OwnerID: db.Eq(ownerID), Revision: db.Eq(expectedRevision),
+	}, map[string]any{"key_envelope": keyEnvelope, "revision": expectedRevision + 1, "updated_at": time.Now()})
+	if err != nil {
+		return model.Folder{}, fmt.Errorf("rotate folder key: %w", err)
+	}
+	if updated == 0 {
+		return model.Folder{}, drive.ErrRevisionConflict
+	}
+	folder.KeyEnvelope = append([]byte(nil), keyEnvelope...)
+	folder.Revision = expectedRevision + 1
+	return *folder, nil
+}
+
 func (s *Service) AddDirectory(ctx context.Context, params model.AddDirectoryParams) (model.Entry, error) {
 	params.Name = strings.TrimSpace(params.Name)
 	if params.OwnerID <= 0 || params.FolderID <= 0 {

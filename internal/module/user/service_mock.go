@@ -35,6 +35,35 @@ func (m *MockService) EXPECT() *MockServiceMockRecorder {
 	return m.recorder
 }
 
+// ApproveDevicePairing mocks base method.
+func (m *MockService) ApproveDevicePairing(ctx context.Context, accessToken, pairingID string, encryptedBundle, signature, encryptionPublicKey, signingPublicKey []byte) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ApproveDevicePairing", ctx, accessToken, pairingID, encryptedBundle, signature, encryptionPublicKey, signingPublicKey)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ApproveDevicePairing indicates an expected call of ApproveDevicePairing.
+func (mr *MockServiceMockRecorder) ApproveDevicePairing(ctx, accessToken, pairingID, encryptedBundle, signature, encryptionPublicKey, signingPublicKey interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ApproveDevicePairing", reflect.TypeOf((*MockService)(nil).ApproveDevicePairing), ctx, accessToken, pairingID, encryptedBundle, signature, encryptionPublicKey, signingPublicKey)
+}
+
+// BeginDevicePairing mocks base method.
+func (m *MockService) BeginDevicePairing(ctx context.Context, accessToken string, encryptionPublicKey, signingPublicKey []byte, deviceName string) (model.DevicePairing, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "BeginDevicePairing", ctx, accessToken, encryptionPublicKey, signingPublicKey, deviceName)
+	ret0, _ := ret[0].(model.DevicePairing)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// BeginDevicePairing indicates an expected call of BeginDevicePairing.
+func (mr *MockServiceMockRecorder) BeginDevicePairing(ctx, accessToken, encryptionPublicKey, signingPublicKey, deviceName interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BeginDevicePairing", reflect.TypeOf((*MockService)(nil).BeginDevicePairing), ctx, accessToken, encryptionPublicKey, signingPublicKey, deviceName)
+}
+
 // ChangePassword mocks base method.
 func (m *MockService) ChangePassword(ctx context.Context, accessToken, currentPassword, newPassword string) (model.User, model.TokenPair, error) {
 	m.ctrl.T.Helper()
@@ -49,6 +78,21 @@ func (m *MockService) ChangePassword(ctx context.Context, accessToken, currentPa
 func (mr *MockServiceMockRecorder) ChangePassword(ctx, accessToken, currentPassword, newPassword interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChangePassword", reflect.TypeOf((*MockService)(nil).ChangePassword), ctx, accessToken, currentPassword, newPassword)
+}
+
+// CompleteDevicePairing mocks base method.
+func (m *MockService) CompleteDevicePairing(ctx context.Context, accessToken, pairingID string) (model.DevicePairingBundle, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CompleteDevicePairing", ctx, accessToken, pairingID)
+	ret0, _ := ret[0].(model.DevicePairingBundle)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CompleteDevicePairing indicates an expected call of CompleteDevicePairing.
+func (mr *MockServiceMockRecorder) CompleteDevicePairing(ctx, accessToken, pairingID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CompleteDevicePairing", reflect.TypeOf((*MockService)(nil).CompleteDevicePairing), ctx, accessToken, pairingID)
 }
 
 // Create mocks base method.
@@ -94,6 +138,21 @@ func (m *MockService) GetDefaultPolicy(ctx context.Context) (model.UserPolicy, e
 func (mr *MockServiceMockRecorder) GetDefaultPolicy(ctx interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetDefaultPolicy", reflect.TypeOf((*MockService)(nil).GetDefaultPolicy), ctx)
+}
+
+// GetDevicePairing mocks base method.
+func (m *MockService) GetDevicePairing(ctx context.Context, accessToken, pairingID string) (model.DevicePairingTarget, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetDevicePairing", ctx, accessToken, pairingID)
+	ret0, _ := ret[0].(model.DevicePairingTarget)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetDevicePairing indicates an expected call of GetDevicePairing.
+func (mr *MockServiceMockRecorder) GetDevicePairing(ctx, accessToken, pairingID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetDevicePairing", reflect.TypeOf((*MockService)(nil).GetDevicePairing), ctx, accessToken, pairingID)
 }
 
 // GetPolicy mocks base method.

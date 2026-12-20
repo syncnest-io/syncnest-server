@@ -38,7 +38,7 @@ type EntryChange struct {
 	RelativePath string `gorm:"type:text;not null" json:"relative_path"`
 	// PreviousRelativePath is set only for moved records. Consumers rename the
 	// local subtree from the previous path to RelativePath.
-	PreviousRelativePath string          `gorm:"type:text;not null;default:''" json:"previous_relative_path"`
+	PreviousRelativePath string          `gorm:"type:text;not null" json:"previous_relative_path"`
 	Kind                 EntryChangeKind `gorm:"type:varchar(16);not null;index:idx_drive_entry_changes_kind" json:"kind"`
 	EntryKind            EntryKind       `gorm:"type:varchar(16);not null" json:"entry_kind"`
 	Revision             uint64          `gorm:"type:bigint unsigned;not null" json:"revision"`
