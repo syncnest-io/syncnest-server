@@ -3,12 +3,14 @@ package admin
 import (
 	"context"
 	"errors"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/syncnest-io/syncnest-server/internal/module/user"
 	usermodel "github.com/syncnest-io/syncnest-server/internal/module/user/model"
 	adminv1 "github.com/syncnest-io/syncnest-server/pkg/proto/syncnest/admin/v1"
@@ -172,8 +174,7 @@ func setAuthCookies(ctx context.Context, tokens usermodel.TokenPair) {
 	if !ok {
 		return
 	}
-	// Authentication cookies must never be sent over an unencrypted connection.
-	secure := true
+	secure := secureAuthCookie(ctx)
 	callInfo.ResponseHeader().Set("Cache-Control", "no-store")
 	callInfo.ResponseHeader().Add("Set-Cookie", (&http.Cookie{
 		Name:     accessCookieName,
@@ -202,7 +203,7 @@ func clearAuthCookies(ctx context.Context) {
 	if !ok {
 		return
 	}
-	secure := true
+	secure := secureAuthCookie(ctx)
 	callInfo.ResponseHeader().Set("Cache-Control", "no-store")
 	for _, name := range []string{accessCookieName, refreshCookieName} {
 		callInfo.ResponseHeader().Add("Set-Cookie", (&http.Cookie{
@@ -210,6 +211,42 @@ func clearAuthCookies(ctx context.Context) {
 			SameSite: http.SameSiteStrictMode, MaxAge: -1, Expires: time.Unix(1, 0),
 		}).String())
 	}
+}
+
+// Local HTTP deployments are useful for development and private LANs where no
+// TLS terminator is configured. Keep Secure on for every other HTTP host and
+// for requests that arrived through HTTPS, including reverse proxies.
+func secureAuthCookie(ctx context.Context) bool {
+	serverInfo, ok := connecthttp.ServerInfoForContext(ctx)
+	if !ok || serverInfo.TLS() != nil {
+		return true
+	}
+	callInfo, ok := connect.CallInfoForServerContext(ctx)
+	if !ok {
+		return true
+	}
+	forwardedProto := strings.TrimSpace(strings.Split(callInfo.RequestHeader().Get("X-Forwarded-Proto"), ",")[0])
+	if strings.EqualFold(forwardedProto, "https") {
+		return true
+	}
+	return !isLocalHTTPHost(callInfo.RequestHeader().Get("Host"))
+}
+
+func isLocalHTTPHost(host string) bool {
+	host = strings.TrimSpace(host)
+	if host == "" {
+		return false
+	}
+	if parsedHost, _, err := net.SplitHostPort(host); err == nil {
+		host = parsedHost
+	} else {
+		host = strings.Trim(host, "[]")
+	}
+	if strings.EqualFold(host, "localhost") || strings.HasSuffix(strings.ToLower(host), ".localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsUnspecified())
 }
 
 func cookieMaxAge(expiresAt time.Time) int {
